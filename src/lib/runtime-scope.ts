@@ -20,7 +20,7 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		if (!c) continue;
 		const pass = rows.get(id)?.values.pass ?? null;
 		let w: Why;
-		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) === 'interpreter' ? 'interpreter' : 'compiler' };
+		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) };
 		else if (ui.lang !== 'all' && langOf(c) !== ui.lang) w = { kind: 'lang', text: langOf(c) };
 		else if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) w = { kind: 'spec', text: `no Wasm ${ui.wasmSpec}` };
 		else if (ui.reqFeatures?.length && featureSupport.missingFeatures(c, ui.reqFeatures).length) w = { kind: 'feature', text: `no ${featureSupport.missingFeatures(c, ui.reqFeatures).slice(0, 2).join(', ')}` };

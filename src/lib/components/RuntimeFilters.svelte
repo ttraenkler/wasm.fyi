@@ -45,7 +45,8 @@
 	const offMachine = $derived(CFG.filter((c) => !host[c.id]));
 	const shownCount = $derived(onMachine.filter((c) => !ui.scope.hide[c.id]).length);
 
-	const execCount = (k: 'compiler' | 'interpreter') => onMachine.filter((c) => execOf(c) === k).length;
+	const availableByExec = $derived(ui.exec === 'all' ? onMachine : onMachine.filter((c) => execOf(c) === ui.exec));
+	const execCount = (k: Exclude<Exec, 'all'>) => onMachine.filter((c) => execOf(c) === k).length;
 	const specCount = (s: WasmSpec) => onMachine.filter((c) => featureSupport.supportsSpec(c, s)).length;
 	const featCount = (fid: string) => onMachine.filter((c) => featureSupport.supportsFeature(c, fid, false)).length;
 	function toggleFeature(fid: string) {
@@ -56,7 +57,7 @@
 	});
 	const langs = $derived.by(() => {
 		const counts = new Map<string, number>();
-		for (const c of onMachine) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
+		for (const c of availableByExec) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
 		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 	});
 
@@ -117,13 +118,13 @@
 		<section>
 			<h3>Execution model</h3>
 			<Seg
-				options={[['all', `All ${onMachine.length}`], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]}
+				options={[['all', `All ${onMachine.length}`], ['compiler', `Compilers ${execCount('compiler')}`], ['transpiler', `Transpilers ${execCount('transpiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]}
 				value={ui.exec}
 				onselect={selectExec}
-				disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))}
+				disabled={(['compiler', 'transpiler', 'interpreter'] as const).filter((k) => !execCount(k))}
 				label="Execution model"
 			/>
-			<p class="hint">Compilers include JIT, baseline and AOT tiers.</p>
+			<p class="hint">Compilers include JIT and baseline tiers; transpilers emit C or Go AOT.</p>
 		</section>
 
 		{#if langs.length > 1}
@@ -260,8 +261,9 @@
 				{#each onMachine as c (c.id)}
 					{@const w = why.get(c.id)}
 					{@const on = w?.kind === 'shown'}
+					{@const blackout = w?.kind === 'exec' || w?.kind === 'lang' || w?.kind === 'spec' || w?.kind === 'feature'}
 					{@const pass = passOf(c.id)}
-					<li class:on animate:flip={{ duration: 200 }} use:engineDrag={{ id: c.id, group: 'panel', axis: 'y' }}>
+					<li class:on class:blackout animate:flip={{ duration: 200 }} use:engineDrag={{ id: c.id, group: 'panel', axis: 'y' }}>
 						<button class="rt" aria-pressed={on} onclick={() => toggle(c.id)} ondblclick={() => solo(c.id)}>
 							<span class="check" aria-hidden="true">
 								{#if on}<svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" /></svg>{/if}
@@ -674,6 +676,15 @@
 	}
 	li.on .rt {
 		color: var(--fg);
+	}
+	li.blackout .rt {
+		opacity: 0.28;
+		background: var(--bg);
+		filter: grayscale(1);
+	}
+	li.blackout .rt:hover {
+		opacity: 0.65;
+		filter: grayscale(0.4);
 	}
 	.check {
 		display: grid;

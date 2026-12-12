@@ -140,9 +140,12 @@ for(const c of CFG) {
 export function configIdentity(machine:MachineId,id:CfgId){const c=viewData.hosts[machine].configurations[id];return c?versionIdentity(c.version,c.source):{label:"not collected",url:null};}
 
 /** Execution model for the scope filter. Backend names decide; configurations without one fall back to runtimes that only interpret (e.g. LibWasm). */
-export type Exec = 'all' | 'compiler' | 'interpreter';
-export const execOf = (c: Cfg): Exclude<Exec, 'all'> =>
-	c.interp || /interp/i.test(c.label ?? c.be) || (!(c.label ?? c.be) && runtimeRegistry.find((r) => r.id === c.rt)?.exec.join() === 'Interpreter') ? 'interpreter' : 'compiler';
+export type Exec = 'all' | 'compiler' | 'transpiler' | 'interpreter';
+const TRANSPILER_RUNTIMES = new Set(['wasm2c', 'w2c2', 'wasm2go']);
+export const execOf = (c: Cfg): Exclude<Exec, 'all'> => {
+	if (TRANSPILER_RUNTIMES.has(c.rt) || runtimeRegistry.find((r) => r.id === c.rt)?.exec.join() === 'AOT') return 'transpiler';
+	return c.interp || /interp/i.test(c.label ?? c.be) || (!(c.label ?? c.be) && runtimeRegistry.find((r) => r.id === c.rt)?.exec.join() === 'Interpreter') ? 'interpreter' : 'compiler';
+};
 
 /** Implementation language of a runtime, for scope filter and profile cards. C and C++ form one group. */
 const EXTRA_LANG: Record<string, string> = { submilli: 'Rust', stitch: 'Rust', tinywasm: 'Rust', 'wasm-zero': 'Rust', endive: 'Java', chasm: 'Kotlin', wazy: 'Go', wizard: 'Virgil', graalwasm: 'Java', zwasm: 'Zig' };

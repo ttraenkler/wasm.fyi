@@ -32,10 +32,11 @@
 	const onMachine = $derived(CFG.filter((c) => viewData.hosts[ui.machine].configurations[c.id]));
 	const shown = $derived(onMachine.filter((c) => !ui.scope.hide[c.id]));
 	const why = $derived(exclusions(onMachine.map((c) => c.id)));
-	const execCount = (k: 'compiler' | 'interpreter') => onMachine.filter((c) => execOf(c) === k).length;
+	const availableByExec = $derived(ui.exec === 'all' ? onMachine : onMachine.filter((c) => execOf(c) === ui.exec));
+	const execCount = (k: Exclude<Exec, 'all'>) => onMachine.filter((c) => execOf(c) === k).length;
 	const langs = $derived.by(() => {
 		const counts = new Map<string, number>();
-		for (const c of onMachine) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
+		for (const c of availableByExec) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
 		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l);
 	});
 
@@ -44,7 +45,7 @@
 		if (!onMachine.length) return;
 		untrack(() => {
 			if (ui.exec !== 'all' && !onMachine.some((c) => execOf(c) === ui.exec)) ui.exec = 'all';
-			if (ui.lang !== 'all' && !onMachine.some((c) => langOf(c) === ui.lang)) ui.lang = 'all';
+			if (ui.lang !== 'all' && !availableByExec.some((c) => langOf(c) === ui.lang)) ui.lang = 'all';
 		});
 	});
 
@@ -59,7 +60,7 @@
 	/** Every constraint narrowing the comparison, each with its own undo. */
 	const pills = $derived.by(() => {
 		const out: { key: string; label: string; tip: string; clear: () => void }[] = [];
-		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
+		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : ui.exec === 'transpiler' ? 'Transpilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
 		if (ui.lang !== 'all') out.push({ key: 'lang', label: `Written in ${ui.lang}`, tip: 'Implementation language', clear: () => (ui.lang = 'all') });
 		if (ui.wasmSpec !== 'all') out.push({ key: 'spec', label: `Wasm ${ui.wasmSpec}`, tip: `Supports all Wasm ${ui.wasmSpec} features`, clear: () => (ui.wasmSpec = 'all') });
 		for (const fid of ui.reqFeatures) {
@@ -242,7 +243,7 @@
      scroll it slides up under the row, leaving the slim bar. -->
 <div class="tray" aria-label="Engines">
 	<div class="tray-head">
-		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
+		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['transpiler', `Transpilers ${execCount('transpiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'transpiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
 		{#if langs.length > 1}
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}
@@ -256,11 +257,14 @@
 		{#each onMachine as c (c.id)}
 			{@const w = why.get(c.id)}
 			{@const on = w?.kind === 'shown'}
+			{@const blackout = w?.kind === 'exec' || w?.kind === 'lang' || w?.kind === 'spec' || w?.kind === 'feature'}
+			{@const dim = !on && !blackout}
 			<button
 				class="engine"
 				animate:flip={{ duration: 220 }}
 				use:engineDrag={{ id: c.id, group: 'tray' }}
-				class:off={!on}
+				class:dim
+				class:blackout
 				aria-pressed={on}
 				onclick={() => toggleRuntime(c.id)}
 				ondblclick={(e) => { e.preventDefault(); soloRuntime(c.id); }}
@@ -331,12 +335,24 @@
 	.engine:active {
 		transform: scale(0.97);
 	}
-	.engine.off {
-		opacity: 0.38;
+	.engine.dim {
+		opacity: 0.48;
 		border-color: var(--line);
 	}
-	.engine.off:hover {
-		opacity: 0.75;
+	.engine.dim:hover {
+		opacity: 0.85;
+	}
+	.engine.blackout {
+		opacity: 0.16;
+		background: var(--bg);
+		color: var(--fg3);
+		border-color: transparent;
+		filter: grayscale(1);
+	}
+	.engine.blackout:hover {
+		opacity: 0.45;
+		filter: grayscale(0.4);
+		border-color: var(--line);
 	}
 	.ebe {
 		font-size: 11px;
