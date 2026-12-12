@@ -21,8 +21,12 @@ and release history. It's built for the entire wasm community :)
 > [!NOTE]
 > Hey there, just a quick disclaimer:
 > I'm the author of [wago](https://github.com/wago-org/wago) and also run these benchmarks.
-> However, I'm looking for other runtime authors to join this org and help democratize results.
-> Please message me or open an issue if you'd be interested
+> We're actively democratizing this project across the WebAssembly community — so far, the `wasm-fyi` org includes:
+> - [@Robbepop](https://github.com/Robbepop) — author of the `wasmi` interpreter
+> - [@Spotandjake](https://github.com/Spotandjake) — maintainer of the Grain language
+> - [@JairusSW](https://github.com/JairusSW) — author of the `wago` runtime
+>
+> Other runtime and language authors are welcome to join this org and help democratize results — please message me or open an issue if you'd be interested!
 
 **If you want to see your own runtime listed here — or want to own your runtime's adapter — please open a PR or issue! [here](https://github.com/wasm-fyi/wasm.fyi/issues)**
 

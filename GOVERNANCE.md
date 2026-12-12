@@ -6,6 +6,16 @@
 
 We do **not** present `wasm.fyi` as an anonymous "third-party" benchmark. Because the author of `wasm.fyi` also develops a WebAssembly runtime measured on the site, trust must come from **radical transparency, adversarial anti-overfitting checks, and full reproducibility** rather than anonymity.
 
+### Community Governance & Organization Members
+
+We are actively democratizing `wasm.fyi` across runtime and language authors in the WebAssembly ecosystem. Current members of the **`wasm-fyi`** GitHub organization include:
+
+- **[@Robbepop](https://github.com/Robbepop)** — author of the [`wasmi`](https://github.com/wasmi-labs/wasmi) interpreter
+- **[@Spotandjake](https://github.com/Spotandjake)** — maintainer of the [Grain](https://github.com/grain-lang/grain) language
+- **[@JairusSW](https://github.com/JairusSW)** — author of the [`wago`](https://github.com/wago-org/wago) runtime
+
+Other WebAssembly runtime and language maintainers are welcome to join the org and help steward methodology, corpora, and adapters — open an issue or reach out if you're interested.
+
 ---
 
 ## How We Mitigate Benchmark Bias

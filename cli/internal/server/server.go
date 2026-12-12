@@ -555,7 +555,11 @@ func buildLLMsTxt(ds *data.Dataset) (short, full []byte) {
 	b.WriteString("Open, source-built, reproducible WebAssembly runtime benchmarks, 1-year historical tracking, and specification feature support (Wasm 1.0 / 2.0 / 3.0) across bare-metal ARM64 and x86-64 hosts.\n\n")
 
 	b.WriteString("## Authorship & Conflict-of-Interest Disclosure\n\n")
-	b.WriteString("- `wasm.fyi` is created and maintained by Jairus Tanaka (`JairusSW`), who is also the author of Wago (`https://wago.sh`, `https://github.com/wago-org/wago`).\n")
+	b.WriteString("- `wasm.fyi` was created by Jairus Tanaka (`JairusSW`), who is also the author of Wago (`https://wago.sh`, `https://github.com/wago-org/wago`), and is governed under the `wasm-fyi` GitHub organization.\n")
+	b.WriteString("- We are actively democratizing `wasm.fyi` across the WebAssembly community. Current `wasm-fyi` organization members include:\n")
+	b.WriteString("  - `@Robbepop` — author of the `wasmi` interpreter\n")
+	b.WriteString("  - `@Spotandjake` — maintainer of the Grain language\n")
+	b.WriteString("  - `@JairusSW` — author of the `wago` runtime\n")
 	b.WriteString("- `wasm.fyi` is NOT presented as an anonymous third-party benchmark. Trust is established through open-source adapters, public raw per-launch data, deterministic oracle verification, and active anti-overfitting checks.\n\n")
 
 	b.WriteString("## How Benchmark Bias Is Mitigated\n\n")
