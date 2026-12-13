@@ -20,6 +20,14 @@ import (
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/stats"
 )
 
+// scorpEnabled reports whether blind-holdout scorp workloads & metadata should
+// be exposed in the public API. Set WASMFYI_DISABLE_SCORP=1 (e.g. on prod
+// before scorp launch) to serve only the public corpus.
+func scorpEnabled() bool {
+	v := strings.TrimSpace(os.Getenv("WASMFYI_DISABLE_SCORP"))
+	return v != "1" && !strings.EqualFold(v, "true")
+}
+
 // mapEngineToUI maps our canonical adapter-backend IDs to the exact engine names
 // expected by the untouched wasm.fyi SvelteKit frontend registry.
 func mapBackendToUI(engineID, backend string) string {
@@ -584,7 +592,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
 		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
-		if rep.Scorp != nil && cfgs[cI].Scorp == nil {
+	if scorpEnabled() && rep.Scorp != nil && cfgs[cI].Scorp == nil {
 			sm := &scorpMeta{
 				Tier:        rep.Scorp.ConfidenceTier,
 				PassCount:   rep.Scorp.Passed,
@@ -726,7 +734,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Also emit anonymized blind-holdout scorp/001..scorp/205 entries under "Secret Holdout (scorp)".
-		if rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+		if scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
 			swids := make([]string, 0, len(rep.Scorp.Workloads))
 			for swid := range rep.Scorp.Workloads {
 				swids = append(swids, swid)
@@ -889,7 +897,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 					m[wid] = v
 				}
 			}
-			if rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+			if scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
 				for swid, entry := range rep.Scorp.Workloads {
 					if entry.Status != "ok" || !entry.ChecksumOK {
 						continue
