@@ -60,7 +60,7 @@
 	/** Every constraint narrowing the comparison, each with its own undo. */
 	const pills = $derived.by(() => {
 		const out: { key: string; label: string; tip: string; clear: () => void }[] = [];
-		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : ui.exec === 'transpiler' ? 'Transpilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
+		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
 		if (ui.lang !== 'all') out.push({ key: 'lang', label: `Written in ${ui.lang}`, tip: 'Implementation language', clear: () => (ui.lang = 'all') });
 		if (ui.wasmSpec !== 'all') out.push({ key: 'spec', label: `Wasm ${ui.wasmSpec}`, tip: `Supports all Wasm ${ui.wasmSpec} features`, clear: () => (ui.wasmSpec = 'all') });
 		for (const fid of ui.reqFeatures) {
@@ -243,7 +243,7 @@
      scroll it slides up under the row, leaving the slim bar. -->
 <div class="tray" aria-label="Engines">
 	<div class="tray-head">
-		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['transpiler', `Transpilers ${execCount('transpiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'transpiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
+		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
 		{#if langs.length > 1}
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}

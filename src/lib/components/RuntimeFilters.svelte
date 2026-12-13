@@ -118,13 +118,13 @@
 		<section>
 			<h3>Execution model</h3>
 			<Seg
-				options={[['all', `All ${onMachine.length}`], ['compiler', `Compilers ${execCount('compiler')}`], ['transpiler', `Transpilers ${execCount('transpiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]}
+				options={[['all', `All ${onMachine.length}`], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]}
 				value={ui.exec}
 				onselect={selectExec}
-				disabled={(['compiler', 'transpiler', 'interpreter'] as const).filter((k) => !execCount(k))}
+				disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))}
 				label="Execution model"
 			/>
-			<p class="hint">Compilers include JIT and baseline tiers; transpilers emit C or Go AOT.</p>
+			<p class="hint">Compilers include JIT, baseline and AOT tiers.</p>
 		</section>
 
 		{#if langs.length > 1}

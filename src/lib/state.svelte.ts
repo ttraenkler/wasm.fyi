@@ -109,7 +109,7 @@ const FIELDS = {
 	machine: { codec: { param: 'm', def: 'm1' as MachineId, parse: (s: string) => parseMachineParam(s), ser: (v: MachineId) => formatMachineParam(v) } as Codec<MachineId>, routes: '*' },
 	snap: { codec: str('snap', 's1', ['s1', 's2']), routes: '*' },
 	hide: { codec: hideCodec, routes: '*' },
-	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'transpiler', 'interpreter']), routes: '*' },
+	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
 	lang: { codec: str('lang', 'all'), routes: '*' },
 	wasmSpec: { codec: str<WasmSpec>('spec', 'all', ['all', '1.0', '2.0', '3.0']), routes: '*' },
 	reqFeatures: {
