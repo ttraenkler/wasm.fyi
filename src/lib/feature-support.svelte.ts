@@ -21,6 +21,7 @@ type EngineFeatures = Record<string, { status: string; flag?: string }>;
 class FeatureSupportStore {
 	groups = $state<CatalogGroup[]>([]);
 	engines = $state<Record<string, EngineFeatures>>({});
+	notes = $state<Record<string, string[]>>({});
 	loaded = $state(false);
 	#loading = false;
 
@@ -33,10 +34,13 @@ class FeatureSupportStore {
 				if (!d) return;
 				this.groups = d.catalog?.groups ?? [];
 				const map: Record<string, EngineFeatures> = {};
+				const notesMap: Record<string, string[]> = {};
 				for (const eng of d.engines ?? []) {
 					if (eng?.id && eng.features) map[eng.id] = eng.features;
+					if (eng?.id && Array.isArray(eng.notes)) notesMap[eng.id] = eng.notes;
 				}
 				this.engines = map;
+				this.notes = notesMap;
 				this.loaded = true;
 			})
 			.catch(() => {})
@@ -45,11 +49,22 @@ class FeatureSupportStore {
 			});
 	}
 
+	#adapterKey(rtOrCfg: string | Cfg): string {
+		const raw = typeof rtOrCfg === 'string' ? rtOrCfg : rtOrCfg.rt;
+		const rtLower = raw.toLowerCase().replace(/\s+/g, '');
+		return rtLower === 'javascriptcore' ? 'jsc' : rtLower;
+	}
+
 	featuresOf(c: Cfg): EngineFeatures | null {
 		if (!this.loaded) return null;
-		const rtLower = c.rt.toLowerCase().replace(/\s+/g, '');
-		const key = rtLower === 'javascriptcore' ? 'jsc' : rtLower;
+		const key = this.#adapterKey(c);
 		return this.engines[key] ?? this.engines[key.split('-')[0]] ?? null;
+	}
+
+	notesOf(rtOrCfg: string | Cfg): string[] | null {
+		if (!this.loaded) return null;
+		const key = this.#adapterKey(rtOrCfg);
+		return this.notes[key] ?? this.notes[key.split('-')[0]] ?? null;
 	}
 
 	specFeatureIds(spec: WasmSpec): string[] {

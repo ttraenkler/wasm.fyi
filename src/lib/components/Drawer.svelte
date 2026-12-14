@@ -26,6 +26,7 @@
 	import { configIdentity } from '$lib/data/runtimes';
 	import { totalWorkloads, benchVal, isVisible, compileExcluded, absOf, cfgIndex, compatCell, cov, featureContracts, featureOutcome, kidCells, ratio, type PerfGroup } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
+	import { featureSupport } from '$lib/feature-support.svelte';
 	import Swatch from './Swatch.svelte';
 	import { viewCell, viewData, viewReason } from '$lib/view-data';
 	import { fade, fly } from 'svelte/transition';
@@ -811,7 +812,7 @@
 				{ k: 'Embeds in', v: info.embed.join(' · ') },
 				...(info.lic && info.lic !== 'not reviewed' ? [{ k: 'License', v: info.lic }] : [])
 			].filter((r) => r.v && r.v !== ST.na[0]) : [],
-			notes: info?.notes ?? [],
+			notes: featureSupport.notesOf(chosen ?? d.rt) ?? info?.notes ?? [],
 			machine: MACH[s.machine].l
 		};
 	});
