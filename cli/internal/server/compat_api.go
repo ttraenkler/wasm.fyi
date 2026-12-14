@@ -122,17 +122,19 @@ func (s *Server) registerCompatAPI(mux *http.ServeMux) {
 
 func (s *Server) resolveMachineFromPlatformParam(ds *data.Dataset, param string) string {
 	if param == "" {
-		// Prefer linux-amd64 (m1), else first sorted machine.
-		if _, ok := ds.Latest["linux-amd64"]; ok {
-			return "linux-amd64"
-		}
-		for mid := range ds.Latest {
-			return mid
-		}
-		return ""
+		return ds.DefaultMachineID()
 	}
 	if _, ok := ds.Latest[param]; ok {
 		return param
+	}
+	low := strings.ToLower(strings.TrimSpace(param))
+	for mid, spec := range ds.MachineSpecs {
+		if _, ok := ds.Latest[mid]; !ok {
+			continue
+		}
+		if strings.ToLower(spec.Slug) == low || strings.ToLower(spec.ID) == low {
+			return mid
+		}
 	}
 	for mid := range ds.Latest {
 		if platformDigest(mid) == param {
@@ -164,18 +166,22 @@ func (s *Server) handleCompatSummary(w http.ResponseWriter, r *http.Request) {
 	ds := snap.dataset
 	rev := fullHash("rev:" + snap.revision)
 
-	mids := make([]string, 0, len(ds.Latest))
-	for mid := range ds.Latest {
-		mids = append(mids, mid)
-	}
-	sort.Strings(mids)
+	mids := ds.OrderedMachines()
 
 	type platSummary struct {
 		ID                  string `json:"id"`
+		MachineID           string `json:"machineId,omitempty"`
+		Slug                string `json:"slug,omitempty"`
+		Tier                string `json:"tier,omitempty"`
+		Name                string `json:"name,omitempty"`
+		Owner               string `json:"owner,omitempty"`
+		Status              string `json:"status,omitempty"`
+		Default             bool   `json:"default,omitempty"`
 		OS                  string `json:"os"`
 		Arch                string `json:"arch"`
 		CPU                 string `json:"cpu"`
 		Cores               int    `json:"cores"`
+		MemoryBytes         int64  `json:"memoryBytes,omitempty"`
 		Kernel              string `json:"kernel"`
 		CapturedAt          string `json:"capturedAt"`
 		ImportedAt          string `json:"importedAt"`
@@ -233,12 +239,21 @@ func (s *Server) handleCompatSummary(w http.ResponseWriter, r *http.Request) {
 		if latestCap == "" {
 			latestCap = ds.LoadedAt
 		}
+		spec := ds.MachineSpecs[mid]
 		plats = append(plats, platSummary{
 			ID:                  platformDigest(mid),
+			MachineID:           mid,
+			Slug:                spec.Slug,
+			Tier:                spec.Tier,
+			Name:                spec.Name,
+			Owner:               spec.Owner.GitHub,
+			Status:              spec.Status,
+			Default:             spec.Default,
 			OS:                  mi.OS,
 			Arch:                mi.Arch,
 			CPU:                 mi.CPU,
 			Cores:               mi.Cores,
+			MemoryBytes:         spec.Hardware.MemoryBytes,
 			Kernel:              mi.Kernel,
 			CapturedAt:          latestCap,
 			ImportedAt:          ds.LoadedAt,

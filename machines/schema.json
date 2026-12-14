@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "wasm.fyi Machine Declaration",
+  "type": "object",
+  "required": ["id", "name", "label", "owner", "type", "status", "os", "arch", "hardware", "benchmark_policy"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Explicit canonical machine discriminator used across data/results/<id>, API paths, and CLI captures."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "URL-friendly subfolder-prefixed machine query parameter slug (?m=<subfolder>-<device>, e.g. official-ryzen-7-7800x3d or author-apple-m4-max)."
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["official", "author", "community"],
+      "description": "Subfolder tier under machines/ (e.g. machines/official/, machines/author/, machines/community/)."
+    },
+    "name": { "type": "string" },
+    "label": { "type": "string" },
+    "owner": {
+      "type": "object",
+      "required": ["github"],
+      "description": "Maintainer or organization hosting this physical machine (distinguishes identical hardware owned by different contributors).",
+      "properties": {
+        "github": { "type": "string" },
+        "name": { "type": "string" }
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": ["bare-metal-laptop", "bare-metal-desktop", "dedicated-server", "cloud-vm"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "offline", "retired"]
+    },
+    "default": { "type": "boolean" },
+    "os": { "type": "string", "enum": ["darwin", "linux", "windows"] },
+    "arch": { "type": "string", "enum": ["arm64", "amd64"] },
+    "kernel": { "type": "string" },
+    "hardware": {
+      "type": "object",
+      "required": ["cpu", "cores_total"],
+      "properties": {
+        "model": { "type": "string" },
+        "cpu": { "type": "string" },
+        "microarchitecture": { "type": "string" },
+        "cores_total": { "type": "integer", "minimum": 1 },
+        "cores_performance": { "type": "integer", "minimum": 0 },
+        "cores_efficiency": { "type": "integer", "minimum": 0 },
+        "threads": { "type": "integer", "minimum": 1 },
+        "smt": { "type": "string" },
+        "cache": {
+          "type": "object",
+          "properties": {
+            "l1i_bytes": { "type": "integer" },
+            "l1d_bytes": { "type": "integer" },
+            "l2_bytes": { "type": "integer" },
+            "l3_bytes": { "type": "integer" }
+          }
+        },
+        "memory_bytes": { "type": "integer" },
+        "memory_type": { "type": "string" }
+      }
+    },
+    "benchmark_policy": {
+      "type": "object",
+      "properties": {
+        "pinned_cpu": { "type": "string" },
+        "governor": { "type": "string" },
+        "turbo": { "type": "string" },
+        "perf_available": { "type": "boolean" },
+        "power_requirement": { "type": "string" }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

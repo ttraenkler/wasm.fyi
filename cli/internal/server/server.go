@@ -30,6 +30,7 @@ type Config struct {
 	AnalyticsDir   string
 	AdaptersDir    string
 	CorporaDir     string
+	MachinesDir    string
 	FrontendDir    string
 	SchedulesPath  string
 	SyncRepoURL    string
@@ -97,6 +98,15 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 	if err != nil {
 		return err
 	}
+	machinesDir := s.cfg.MachinesDir
+	if machinesDir == "" && s.cfg.AdaptersDir != "" {
+		machinesDir = filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "machines")
+	}
+	if machinesDir != "" {
+		if err := ds.LoadMachineSpecs(machinesDir); err != nil {
+			log.Printf("load machine specs from %s: %v", machinesDir, err)
+		}
+	}
 	if cur := s.snap.Load(); cur != nil && cur.revision == ds.Revision && len(cur.jsonCache) > 0 {
 		return nil
 	}
@@ -123,11 +133,20 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 	if ds.Corpus != nil {
 		snap.jsonCache["/api/v1/corpora.json"] = mustJSON(ds.Corpus)
 	}
-	// 5. Pre-bake /api/v1/machines.json
+	// 5. Pre-bake /api/v1/machines.json (full machine declarations from machines/<tier>/*.json)
+	orderedSpecs := make([]any, 0, len(ds.MachineOrder))
+	for _, mid := range ds.MachineOrder {
+		if spec, ok := ds.MachineSpecs[mid]; ok {
+			orderedSpecs = append(orderedSpecs, spec)
+		} else if mi, ok := ds.Machines[mid]; ok {
+			orderedSpecs = append(orderedSpecs, mi)
+		}
+	}
 	snap.jsonCache["/api/v1/machines.json"] = mustJSON(map[string]any{
-		"schema":   2,
-		"revision": ds.Revision,
-		"machines": ds.Machines,
+		"schema":       2,
+		"revision":     ds.Revision,
+		"machines":     ds.Machines,
+		"declarations": orderedSpecs,
 	})
 
 	// 6. Pre-bake default summaries & history for every machine + metric
@@ -427,17 +446,19 @@ func (s *Server) buildFeaturesJSON(ds *data.Dataset) []byte {
 func buildIndex(ds *data.Dataset) map[string]any {
 	type machEntry struct {
 		ID      string   `json:"id"`
+		Slug    string   `json:"slug,omitempty"`
+		Tier    string   `json:"tier,omitempty"`
+		Name    string   `json:"name,omitempty"`
 		Label   string   `json:"label"`
+		Owner   string   `json:"owner,omitempty"`
+		Status  string   `json:"status,omitempty"`
+		Default bool     `json:"default,omitempty"`
 		OS      string   `json:"os"`
 		Arch    string   `json:"arch"`
 		CPU     string   `json:"cpu"`
 		Engines []string `json:"engines"`
 	}
-	mids := make([]string, 0, len(ds.Latest))
-	for id := range ds.Latest {
-		mids = append(mids, id)
-	}
-	sort.Strings(mids)
+	mids := ds.OrderedMachines()
 	machines := make([]machEntry, 0, len(mids))
 	for _, mid := range mids {
 		engs := make([]string, 0, len(ds.Latest[mid]))
@@ -446,8 +467,20 @@ func buildIndex(ds *data.Dataset) map[string]any {
 		}
 		sort.Strings(engs)
 		mi := ds.Machines[mid]
+		spec := ds.MachineSpecs[mid]
 		machines = append(machines, machEntry{
-			ID: mid, Label: mi.Label, OS: mi.OS, Arch: mi.Arch, CPU: mi.CPU, Engines: engs,
+			ID:      mid,
+			Slug:    spec.Slug,
+			Tier:    spec.Tier,
+			Name:    spec.Name,
+			Label:   mi.Label,
+			Owner:   spec.Owner.GitHub,
+			Status:  spec.Status,
+			Default: spec.Default,
+			OS:      mi.OS,
+			Arch:    mi.Arch,
+			CPU:     mi.CPU,
+			Engines: engs,
 		})
 	}
 	corporaCount := 0
@@ -552,7 +585,7 @@ func mathRound2(x float64) float64 { return float64(int64(x*100+0.5)) / 100 }
 func buildLLMsTxt(ds *data.Dataset) (short, full []byte) {
 	var b strings.Builder
 	b.WriteString("# wasm.fyi — WebAssembly Runtime Benchmarks & Feature Support\n\n")
-	b.WriteString("Open, source-built, reproducible WebAssembly runtime benchmarks, 1-year historical tracking, and specification feature support (Wasm 1.0 / 2.0 / 3.0) across bare-metal ARM64 and x86-64 hosts.\n\n")
+	b.WriteString("Open, source-built, reproducible WebAssembly runtime benchmarks and specification feature support (Wasm 1.0 / 2.0 / 3.0) across bare-metal ARM64 and x86-64 hosts.\n\n")
 
 	b.WriteString("## Authorship & Conflict-of-Interest Disclosure\n\n")
 	b.WriteString("- `wasm.fyi` was created by Jairus Tanaka (`JairusSW`), who is also the author of Wago (`https://wago.sh`, `https://github.com/wago-org/wago`), and is governed under the `wasm-fyi` GitHub organization.\n")
@@ -566,27 +599,127 @@ func buildLLMsTxt(ds *data.Dataset) (short, full []byte) {
 	b.WriteString("- **Bytecode Diversification (`ocorp`)**: All runtimes are cross-checked with `ocorp` (`https://github.com/wasm-fyi/ocorp`), a seeded, semantics-preserving, performance-neutral WebAssembly bytecode diversifier that shuffles module layout, local indices, control-flow shapes, instruction schedules, data segments, and LEB128 encodings to defeat corpus-specific peephole/template pattern matching.\n")
 	b.WriteString("- **Blind Holdout Corpus (`scorp`)**: Results are validated against `scorp` (secret-corpus), a private blind-holdout set of unseen WebAssembly workloads to ensure performance improvements generalize beyond the public corpus.\n")
 	b.WriteString("- **Single Production-Safe Track**: Every runtime runs with full WebAssembly sandboxing (memory bounds checks / guard pages, stack overflow guards), strict IEEE-754 floating-point (`-fno-fast-math -ffp-contract=off`), single-threaded compilation, and fresh-process launches. Unsafe flags and fast-math are disallowed.\n")
-	b.WriteString("- **Source-Built MVP Corpora & Exact Oracles**: Every public `.wasm` passes `wasm-tools validate --features=mvp` and bit-for-bit native C reference oracle checks on every launch. Failures and unsupported workloads are recorded explicitly.\n")
+	b.WriteString("- **Source-Built MVP Corpora & Exact Oracles**: Every public `.wasm` passes `wasm-tools validate --features=mvp` and deterministic reference oracle verification on every launch. Failures, timeouts, and unsupported workloads are recorded explicitly.\n")
 	b.WriteString("- **Open Adapters & Public Raw Data**: All adapters live under `https://github.com/wasm-fyi/wasm.fyi/tree/main/adapters` (maintainers of any runtime are welcome to submit PRs), and all raw per-launch timing samples are published at `https://github.com/wasm-fyi/data`.\n")
 	b.WriteString("- **Full Governance & Methodology**: `https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md`\n\n")
 
-	b.WriteString("## Hardware Profiles & Methodology\n\n")
-	b.WriteString("- Hosts: `darwin-arm64` (Apple M4 Max), `linux-amd64` (AMD Ryzen 7 7800X3D), `linux-amd64-5950x` (AMD Ryzen 9 5950X).\n")
-	b.WriteString("- Corpus: 163 pure Wasm 1.0 (MVP) workloads across 33 categories (`kernels/`, `polybench/`, `classic/`, `realworld/`, `micro/`, `calls/`).\n")
-	b.WriteString("- Aggregation: Geometric mean default (with arithmetic mean toggle), 100%-passing shared workload cohort by default, Barrett warmup detection, Tukey IQR outlier filtering, and hierarchical bootstrap 95% confidence intervals.\n\n")
+	b.WriteString("## Machines (declared in `machines/<tier>/*.json`)\n\n")
+	if len(ds.MachineOrder) > 0 {
+		for _, mid := range ds.MachineOrder {
+			spec, hasSpec := ds.MachineSpecs[mid]
+			mi := ds.Machines[mid]
+			if hasSpec {
+				defTag := ""
+				if spec.Default {
+					defTag = " (default)"
+				}
+				memStr := ""
+				if spec.Hardware.MemoryBytes > 0 {
+					memStr = fmt.Sprintf(", %d GiB %s", spec.Hardware.MemoryBytes/(1024*1024*1024), strings.TrimSpace(spec.Hardware.MemoryType))
+				}
+				ownerStr := ""
+				if spec.Owner.GitHub != "" {
+					ownerStr = fmt.Sprintf(", owner `@%s`", spec.Owner.GitHub)
+				}
+				fmt.Fprintf(&b, "- `%s` (slug `%s`%s): %s — %s, %d cores%s, %s/%s, status `%s`%s.\n",
+					spec.ID, spec.Slug, defTag, spec.Name, spec.Hardware.CPU, spec.Hardware.CoresTotal,
+					strings.TrimRight(memStr, " "), spec.OS, spec.Arch, spec.Status, ownerStr)
+			} else {
+				fmt.Fprintf(&b, "- `%s`: %s (%s/%s, %d cores).\n", mid, mi.CPU, mi.OS, mi.Arch, mi.Cores)
+			}
+		}
+	} else {
+		for _, mid := range ds.OrderedMachines() {
+			mi := ds.Machines[mid]
+			fmt.Fprintf(&b, "- `%s`: %s (%s/%s, %d cores).\n", mid, mi.CPU, mi.OS, mi.Arch, mi.Cores)
+		}
+	}
+	b.WriteString("\n")
 
-	b.WriteString("## Machine-Readable JSON API (CORS enabled)\n\n")
-	b.WriteString("- Index: /api/v1/index.json\n")
-	b.WriteString("- Engines & Adapters: /api/v1/engines.json\n")
-	b.WriteString("- Feature Support Matrix (Wasm 1.0/2.0/3.0 + exact flags): /api/v1/features.json\n")
-	b.WriteString("- Wasm 1.0 Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)\n")
-	b.WriteString("- Machine Summaries (geomean ratios, 95% CIs, rank intervals, win/loss/tie): /api/v1/summary/{machine}.json\n")
-	b.WriteString("- Historical Snapshots: /api/v1/history/{machine}.json\n")
-	b.WriteString("- Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json\n")
-	b.WriteString("- Full Snapshot Table (Markdown): /llms-full.txt\n\n")
+	b.WriteString("## Corpora\n\n")
+	corpusCount := 152
+	if ds.Corpus != nil && len(ds.Corpus.Workloads) > 0 {
+		corpusCount = len(ds.Corpus.Workloads)
+	}
+	fmt.Fprintf(&b, "- **Public Corpus (`corpora/`)**: %d standalone pure WebAssembly 1.0 (MVP) projects — zero SIMD, zero WASI, zero host imports (except the 2 `calls/` host-boundary microbenchmarks). Built from real upstream libraries across C, C++, Rust, Zig, AssemblyScript (`json-as`, `utf-as`, `assemblyscript-json`, `as-base64`, `as-bignum`), MoonBit, and TinyGo.\n", corpusCount)
+	b.WriteString("- **Self-Contained Projects**: Every public workload lives in `https://github.com/wasm-fyi/wasm.fyi/tree/main/corpora/workloads/{id}` with its own `justfile`, `corpus.json` manifest (upstream version, license, export, expected oracle verdict), pre-baked static fixtures, and validated `out.wasm`.\n")
+	b.WriteString("- **Private Holdout (`scorp`)**: Additional unseen workloads toggled via `?corpora=all|public|private` in the UI and API.\n\n")
+
+	b.WriteString("## Metrics & Statistical Methodology\n\n")
+	b.WriteString("- **Compile (`compile`)**: Time to validate and compile/translate a `.wasm` module (for AOT/transpilers, includes translation + native compilation).\n")
+	b.WriteString("- **Instantiate (`inst`)**: Time to allocate linear memory, tables, globals, and initialize an instance.\n")
+	b.WriteString("- **Startup (`startup`)**: `compile + inst` cold-start latency before first execution.\n")
+	b.WriteString("- **First Call (`first`)**: Cold first invocation of the exported entry point.\n")
+	b.WriteString("- **Steady Execution (`steady`)**: Warmed-up invocation latency using Barrett warmup detection across fresh process launches.\n")
+	b.WriteString("- **End-to-End (`e2e`)**: Total `compile + inst + first + steady` single-shot latency.\n")
+	b.WriteString("- **Peak RSS (`peak_rss`)**: Kernel-reported process lifetime peak resident set size (MiB).\n")
+	b.WriteString("- **Host-Call Boundary (`calls/host-to-wasm`, `calls/wasm-to-host`)**: Reported in `ns/op` passing an `i32` across the host/Wasm boundary.\n")
+	b.WriteString("- **Aggregation & Uncertainty**: Category-weighted geometric mean default (arithmetic mean toggle available), 100%-passing shared workload cohort by default, Tukey 1.5×IQR outlier filtering, and hierarchical 1000× bootstrap 95% confidence intervals. Overlapping intervals are reported as ties / rank ranges.\n\n")
+
+	b.WriteString("## Pages & Machine-Readable JSON API (CORS enabled)\n\n")
+	b.WriteString("- Interactive Benchmarks: `/benchmarks` (filter by machine `?m=`, compiler/interpreter `?exec=`, language `?lang=`, corpora `?corpora=all|public|private`, Wasm spec `?spec=`)\n")
+	b.WriteString("- Feature Support Matrix: `/features` (Wasm 1.0 / 2.0 / 3.0 proposals + exact runtime flags)\n")
+	b.WriteString("- Per-Workload Detail: `/bench/{category}/{workload}/`\n")
+	b.WriteString("- API Index: `/api/v1/index.json`\n")
+	b.WriteString("- Engines & Adapters: `/api/v1/engines.json`\n")
+	b.WriteString("- Feature Support Matrix JSON: `/api/v1/features.json`\n")
+	b.WriteString("- Wasm 1.0 Corpora Manifest: `/api/v1/corpora.json` (and `/corpora/manifest.json`, binaries at `/corpora/wasm/...`)\n")
+	b.WriteString("- Machine Summaries (geomean ratios, 95% CIs, rank intervals, W/L/T): `/api/v1/summary/{machine}.json`\n")
+	b.WriteString("- Historical Snapshots: `/api/v1/history/{machine}.json`\n")
+	b.WriteString("- Raw Per-Launch Samples: `/api/v1/raw/{machine}/{engine}.json`\n")
+	b.WriteString("- Full Snapshot & Engine/Corpus Tables (Markdown): `/llms-full.txt`\n\n")
+
+	b.WriteString("## Local Reproduction (CLI)\n\n")
+	b.WriteString("- Verify all public corpora against native oracles: `wasmfyi corpora verify`\n")
+	b.WriteString("- Run a specific workload locally: `wasmfyi bench --engines wasmtime-cranelift,wago-railshot --corpora text/wasmparser-module-walk`\n")
+	b.WriteString("- Build any standalone workload from source: `cd corpora/workloads/{id} && just build`\n\n")
 
 	var fullBuf strings.Builder
 	fullBuf.WriteString(b.String())
+
+	if len(ds.Adapters) > 0 {
+		fullBuf.WriteString("## Active Adapters & Runtimes\n\n")
+		fullBuf.WriteString("| Adapter | Runtime | Language | Backends | Repository |\n")
+		fullBuf.WriteString("| --- | --- | --- | --- | --- |\n")
+		for _, a := range ds.Adapters {
+			backends := make([]string, 0, len(a.Backends))
+			for _, be := range a.Backends {
+				backends = append(backends, fmt.Sprintf("%s (%s)", be.ID, be.Kind))
+			}
+			fmt.Fprintf(&fullBuf, "| `%s` | %s | %s | %s | %s |\n",
+				a.ID, a.Name, a.Language, strings.Join(backends, ", "), a.Repository)
+		}
+		fullBuf.WriteString("\n")
+	}
+
+	if ds.Corpus != nil && len(ds.Corpus.Workloads) > 0 {
+		catWorkloads := map[string][]string{}
+		for _, w := range ds.Corpus.Workloads {
+			cat := w.Category
+			if cat == "" {
+				cat = "other"
+			}
+			catWorkloads[cat] = append(catWorkloads[cat], w.ID)
+		}
+		cats := make([]string, 0, len(catWorkloads))
+		for c := range catWorkloads {
+			cats = append(cats, c)
+		}
+		sort.Strings(cats)
+		fullBuf.WriteString("## Public Corpus Categories\n\n")
+		fullBuf.WriteString("| Category | Count | Example Workloads |\n")
+		fullBuf.WriteString("| --- | --- | --- |\n")
+		for _, c := range cats {
+			ids := catWorkloads[c]
+			sort.Strings(ids)
+			sample := ids
+			if len(sample) > 4 {
+				sample = sample[:4]
+			}
+			fmt.Fprintf(&fullBuf, "| %s | %d | `%s` |\n", c, len(ids), strings.Join(sample, "`, `"))
+		}
+		fullBuf.WriteString("\n")
+	}
 
 	mids := make([]string, 0, len(ds.Latest))
 	for id := range ds.Latest {
@@ -597,19 +730,36 @@ func buildLLMsTxt(ds *data.Dataset) (short, full []byte) {
 		sum := ds.ComputeSummary(mid, "steady", "")
 		fmt.Fprintf(&fullBuf, "## Machine: %s (%s)\n\n", sum.Machine.Label, mid)
 		fmt.Fprintf(&fullBuf, "Baseline: `%s` · Metric: steady execution (category-weighted geometric mean of ratios, lower is faster)\n\n", sum.Baseline)
-		fullBuf.WriteString("| Rank | Engine | Backend | Version | Cat-Weighted Ratio (95% CI) | W / L / T | Peak RSS |\n")
-		fullBuf.WriteString("| --- | --- | --- | --- | --- | --- | --- |\n")
+		fullBuf.WriteString("| Rank | Engine | Backend | Kind | Version | Cat-Weighted Ratio (95% CI) | W / L / T | Peak RSS |\n")
+		fullBuf.WriteString("| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 		for _, r := range sum.Rankings {
 			rankStr := fmt.Sprintf("#%d", r.Rank)
 			if r.RankLow != r.RankHigh {
 				rankStr = fmt.Sprintf("rank %d–%d", r.RankLow, r.RankHigh)
 			}
-			fmt.Fprintf(&fullBuf, "| %s | %s | %s | %s | %.3fx [%.3f, %.3f] | %d/%d/%d | %.1f MiB |\n",
-				rankStr, r.Engine.Name, r.Engine.Backend, r.Engine.Version,
+			fmt.Fprintf(&fullBuf, "| %s | %s | %s | %s | %s | %.3fx [%.3f, %.3f] | %d/%d/%d | %.1f MiB |\n",
+				rankStr, r.Engine.Name, r.Engine.Backend, r.Engine.Kind, r.Engine.Version,
 				r.CatWeightedRatio, r.CatWeightedCI95[0], r.CatWeightedCI95[1],
 				r.Wins, r.Losses, r.Ties, float64(r.AvgPeakRSSBytes)/(1024*1024))
 		}
 		fullBuf.WriteString("\n")
+
+		compSum := ds.ComputeSummary(mid, "compile", "")
+		if len(compSum.Rankings) > 0 {
+			fmt.Fprintf(&fullBuf, "### %s — Compilation Latency\n\n", mid)
+			fullBuf.WriteString("| Rank | Engine | Backend | Version | Compile Ratio (95% CI) |\n")
+			fullBuf.WriteString("| --- | --- | --- | --- | --- |\n")
+			for _, r := range compSum.Rankings {
+				rankStr := fmt.Sprintf("#%d", r.Rank)
+				if r.RankLow != r.RankHigh {
+					rankStr = fmt.Sprintf("rank %d–%d", r.RankLow, r.RankHigh)
+				}
+				fmt.Fprintf(&fullBuf, "| %s | %s | %s | %s | %.3fx [%.3f, %.3f] |\n",
+					rankStr, r.Engine.Name, r.Engine.Backend, r.Engine.Version,
+					r.CatWeightedRatio, r.CatWeightedCI95[0], r.CatWeightedCI95[1])
+			}
+			fullBuf.WriteString("\n")
+		}
 	}
 	return []byte(b.String()), []byte(fullBuf.String())
 }

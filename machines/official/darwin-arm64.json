@@ -1,0 +1,46 @@
+{
+  "$schema": "../schema.json",
+  "id": "darwin-arm64",
+  "slug": "official-apple-m4-max",
+  "tier": "official",
+  "name": "Apple M4 Max",
+  "label": "Apple M4 Max · darwin/arm64",
+  "owner": {
+    "github": "JairusSW",
+    "name": "Jairus Tanaka"
+  },
+  "type": "bare-metal-laptop",
+  "status": "active",
+  "default": false,
+  "os": "darwin",
+  "arch": "arm64",
+  "kernel": "Darwin 27.2.0",
+  "hardware": {
+    "model": "Mac16,5",
+    "cpu": "Apple M4 Max",
+    "microarchitecture": "Apple Silicon M4 (ARMv9.2-A)",
+    "cores_total": 16,
+    "cores_performance": 12,
+    "cores_efficiency": 4,
+    "threads": 16,
+    "smt": "none",
+    "cache": {
+      "l1i_bytes": 196608,
+      "l1d_bytes": 131072,
+      "l2_bytes": 16777216
+    },
+    "memory_bytes": 68719476736,
+    "memory_type": "Unified LPDDR5X"
+  },
+  "benchmark_policy": {
+    "pinned_cpu": "macos-unpinned (no strict CPU affinity API)",
+    "governor": "macos-qos",
+    "turbo": "managed",
+    "perf_available": false,
+    "power_requirement": "AC power, idle system, coordinated via kernel lock"
+  },
+  "notes": [
+    "Bare-metal Apple M4 Max host running macOS arm64.",
+    "macOS does not expose strict core pinning; processes run at high QoS on AC power under single-workload lock serialization."
+  ]
+}

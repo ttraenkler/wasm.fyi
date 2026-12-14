@@ -1,0 +1,43 @@
+{
+  "$schema": "../schema.json",
+  "id": "linux-amd64",
+  "slug": "official-ryzen-7-7800x3d",
+  "tier": "official",
+  "name": "AMD Ryzen 7 7800X3D",
+  "label": "AMD Ryzen 7 7800X3D · linux/amd64",
+  "owner": {
+    "github": "JairusSW",
+    "name": "Jairus Tanaka"
+  },
+  "type": "bare-metal-desktop",
+  "status": "offline",
+  "default": false,
+  "os": "linux",
+  "arch": "amd64",
+  "kernel": "Linux 7.0.0-44-generic",
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "microarchitecture": "AMD Zen 4 3D V-Cache (x86-64)",
+    "cores_total": 8,
+    "threads": 8,
+    "smt": "notsupported",
+    "cache": {
+      "l1i_bytes": 32768,
+      "l1d_bytes": 32768,
+      "l2_bytes": 1048576,
+      "l3_bytes": 100663296
+    },
+    "memory_type": "DDR5"
+  },
+  "benchmark_policy": {
+    "pinned_cpu": "cpu0",
+    "governor": "performance",
+    "turbo": "enabled",
+    "perf_available": false,
+    "power_requirement": "Bare-metal desktop host, performance governor, single-workload lock serialization"
+  },
+  "notes": [
+    "Bare-metal AMD Ryzen 7 7800X3D Linux desktop host (96 MiB 3D V-Cache).",
+    "Currently offline; historical and prior latest captures remain archived in wasm-fyi/data."
+  ]
+}

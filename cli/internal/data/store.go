@@ -373,22 +373,87 @@ func (s *Store) SaveReport(rep *runner.EngineReport, raw *runner.RawReport) (sum
 
 // Dataset holds all loaded reports, adapters, corpora, and a deterministic revision digest.
 type Dataset struct {
-	Revision string
-	LoadedAt string
-	Adapters []*adapter.Manifest
-	Corpus   *corpus.Manifest
-	Machines map[string]machine.Info
-	Latest   map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
-	History  map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
+	Revision     string
+	LoadedAt     string
+	Adapters     []*adapter.Manifest
+	Corpus       *corpus.Manifest
+	Machines     map[string]machine.Info
+	MachineSpecs map[string]machine.Declaration
+	MachineOrder []string
+	Latest       map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
+	History      map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
+}
+
+// LoadMachineSpecs loads canonical machine declarations from machines/<tier>/*.json
+// and overlays them onto ds.Machines while establishing canonical machine ordering.
+func (ds *Dataset) LoadMachineSpecs(dir string) error {
+	if ds.MachineSpecs == nil {
+		ds.MachineSpecs = map[string]machine.Declaration{}
+	}
+	decls, err := machine.Discover(dir)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	ds.MachineOrder = ds.MachineOrder[:0]
+	for _, d := range decls {
+		ds.MachineSpecs[d.ID] = d
+		ds.Machines[d.ID] = d.ToInfo(ds.Machines[d.ID])
+		ds.MachineOrder = append(ds.MachineOrder, d.ID)
+		seen[d.ID] = true
+	}
+	extra := make([]string, 0)
+	for mid := range ds.Latest {
+		if !seen[mid] {
+			extra = append(extra, mid)
+		}
+	}
+	sort.Strings(extra)
+	ds.MachineOrder = append(ds.MachineOrder, extra...)
+	return nil
+}
+
+// OrderedMachines returns machine IDs that have Latest results, in canonical declared order.
+func (ds *Dataset) OrderedMachines() []string {
+	out := make([]string, 0, len(ds.Latest))
+	seen := map[string]bool{}
+	for _, mid := range ds.MachineOrder {
+		if _, ok := ds.Latest[mid]; ok {
+			out = append(out, mid)
+			seen[mid] = true
+		}
+	}
+	extra := make([]string, 0)
+	for mid := range ds.Latest {
+		if !seen[mid] {
+			extra = append(extra, mid)
+		}
+	}
+	sort.Strings(extra)
+	return append(out, extra...)
+}
+
+// DefaultMachineID returns the declared default machine with Latest results, else the first ordered machine.
+func (ds *Dataset) DefaultMachineID() string {
+	for _, mid := range ds.OrderedMachines() {
+		if spec, ok := ds.MachineSpecs[mid]; ok && spec.Default {
+			return mid
+		}
+	}
+	if ordered := ds.OrderedMachines(); len(ordered) > 0 {
+		return ordered[0]
+	}
+	return ""
 }
 
 // LoadAll reads every latest and historical JSON report from Store, along with adapters and corpora.
 func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 	ds := &Dataset{
-		LoadedAt: time.Now().UTC().Format(time.RFC3339),
-		Machines: map[string]machine.Info{},
-		Latest:   map[string]map[string]*runner.EngineReport{},
-		History:  map[string]map[string]map[string]*runner.EngineReport{},
+		LoadedAt:     time.Now().UTC().Format(time.RFC3339),
+		Machines:     map[string]machine.Info{},
+		MachineSpecs: map[string]machine.Declaration{},
+		Latest:       map[string]map[string]*runner.EngineReport{},
+		History:      map[string]map[string]map[string]*runner.EngineReport{},
 	}
 	enabledAdapters := map[string]bool{}
 	if adaptersDir != "" {

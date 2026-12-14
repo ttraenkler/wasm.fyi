@@ -1,0 +1,43 @@
+{
+  "$schema": "../schema.json",
+  "id": "linux-amd64-5950x",
+  "slug": "official-ryzen-9-5950x",
+  "tier": "official",
+  "name": "AMD Ryzen 9 5950X",
+  "label": "AMD Ryzen 9 5950X · linux/amd64",
+  "owner": {
+    "github": "JairusSW",
+    "name": "Jairus Tanaka"
+  },
+  "type": "dedicated-server",
+  "status": "active",
+  "default": true,
+  "os": "linux",
+  "arch": "amd64",
+  "kernel": "Linux 5.4.0-216-generic",
+  "hardware": {
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor",
+    "microarchitecture": "AMD Zen 3 (x86-64)",
+    "cores_total": 8,
+    "threads": 8,
+    "smt": "notsupported",
+    "cache": {
+      "l1i_bytes": 32768,
+      "l1d_bytes": 32768,
+      "l2_bytes": 524288,
+      "l3_bytes": 67108864
+    },
+    "memory_type": "DDR4"
+  },
+  "benchmark_policy": {
+    "pinned_cpu": "cpu0",
+    "governor": "managed",
+    "turbo": "enabled",
+    "perf_available": false,
+    "power_requirement": "Dedicated remote Linux host, single-workload lock serialization"
+  },
+  "notes": [
+    "Default x86-64 Linux benchmark host (AMD Ryzen 9 5950X).",
+    "Benchmarks are pinned to cpu0 with fresh process launches and coordinated via host benchmark lock."
+  ]
+}

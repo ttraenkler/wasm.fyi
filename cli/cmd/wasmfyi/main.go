@@ -816,6 +816,7 @@ func cmdServe(args []string) {
 		analyticsDir   string
 		adaptersDir    string
 		corporaDir     string
+		machinesDir    string
 		frontendDir    string
 		syncRepo       string
 		refreshSec     int
@@ -830,6 +831,7 @@ func cmdServe(args []string) {
 	fs.StringVar(&analyticsDir, "analytics-dir", "", "directory for analytics.sqlite and session-secret (defaults outside git data dir)")
 	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
 	fs.StringVar(&corporaDir, "corpora", findRepoDir("corpora"), "corpora directory")
+	fs.StringVar(&machinesDir, "machines", findRepoDir("machines"), "machines declaration directory")
 	fs.StringVar(&frontendDir, "frontend", findRepoDir("build"), "built static SvelteKit frontend directory")
 	fs.StringVar(&syncRepo, "sync-repo", "", "optional git repo URL for periodic shallow background refresh")
 	fs.IntVar(&refreshSec, "refresh", 30, "background data re-bake check interval in seconds (0 disables)")
@@ -848,6 +850,7 @@ func cmdServe(args []string) {
 		AnalyticsDir:   analyticsDir,
 		AdaptersDir:    adaptersDir,
 		CorporaDir:     corporaDir,
+		MachinesDir:    machinesDir,
 		FrontendDir:    frontendDir,
 		SyncRepoURL:    syncRepo,
 		RefreshEvery:   time.Duration(refreshSec) * time.Second,

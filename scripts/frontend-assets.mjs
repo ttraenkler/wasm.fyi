@@ -15,7 +15,7 @@ await copyFile(resolve('static/install.sh'), resolve(output, 'install.sh'));
 await writeFile(resolve(output, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${publicRoot}sitemap.xml\n`);
 await writeFile(
 	resolve(output, 'llms.txt'),
-	`# wasm.fyi\n\nGET /api/v1/index.json discovers machines, adapters, corpora, and endpoints. GET /api/v1/summary/{machine}.json returns category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts. GET /api/v1/raw/{machine}/{engine}.json downloads raw per-launch timing samples.\n`,
+	`# wasm.fyi\n\nOpen, source-built, reproducible WebAssembly runtime benchmarks (152 standalone pure Wasm 1.0 MVP projects + private scorp holdout) and Wasm 1.0/2.0/3.0 feature support across bare-metal ARM64 (darwin-arm64: Apple M4 Max) and x86-64 (linux-amd64-5950x: AMD Ryzen 9 5950X, linux-amd64: AMD Ryzen 7 7800X3D) hosts.\n\n## Endpoints\n- GET /api/v1/index.json — machines, adapters, corpora, and endpoints\n- GET /api/v1/engines.json — active adapters, backends, versions, and repositories\n- GET /api/v1/features.json — Wasm 1.0/2.0/3.0 feature support matrix and flags\n- GET /api/v1/corpora.json — public pure Wasm 1.0 MVP corpora manifest\n- GET /api/v1/summary/{machine}.json — category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts\n- GET /api/v1/raw/{machine}/{engine}.json — raw per-launch timing samples\n- GET /llms-full.txt — expanded Markdown reference with live per-machine leaderboards, active engine inventory, and corpus categories\n`,
 );
 await copyFile(resolve(output, 'llms.txt'), resolve(output, 'llms-full.txt'));
 await writeFile(
