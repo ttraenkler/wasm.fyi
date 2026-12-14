@@ -80,6 +80,7 @@ export function resetScope() {
 	ui.runtimeFilters = emptyRuntimeFilters();
 	ui.exec = 'all';
 	ui.lang = 'all';
+	ui.corpusScope = 'all';
 	ui.wasmSpec = 'all';
 	ui.reqFeatures = [];
 	ui.passRate = 0;

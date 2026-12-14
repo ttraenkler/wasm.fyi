@@ -862,6 +862,10 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 	if cohortParam == "" {
 		cohortParam = "shared"
 	}
+	corporaParam := q.Get("corpora")
+	if corporaParam != "public" && corporaParam != "private" {
+		corporaParam = "all"
+	}
 	baselineParam := q.Get("baseline")
 	var requestedEngines map[string]bool
 	if ep := q.Get("engines"); ep != "" {
@@ -877,7 +881,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 	buildOne := func(metric, avg string) map[string]any {
 		mapped := mapUIMetric(metric)
 		var workloads []string
-		if ds.Corpus != nil {
+		if corporaParam != "private" && ds.Corpus != nil {
 			for _, cw := range ds.Corpus.Workloads {
 				workloads = append(workloads, mapWorkloadToUI(cw.ID))
 			}
@@ -888,16 +892,18 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 		for _, uiEng := range uiEngs {
 			rep := reports[uiEng]
 			m := make(map[string]float64, len(rep.Results))
-			for wid, wr := range rep.Results {
-				if wr.Status != "ok" || !wr.ChecksumOK {
-					continue
-				}
-				v, _ := data.ExtractMetric(wr, mapped)
-				if v > 0 {
-					m[wid] = v
+			if corporaParam != "private" {
+				for wid, wr := range rep.Results {
+					if wr.Status != "ok" || !wr.ChecksumOK {
+						continue
+					}
+					v, _ := data.ExtractMetric(wr, mapped)
+					if v > 0 {
+						m[wid] = v
+					}
 				}
 			}
-			if scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+			if corporaParam != "public" && scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
 				for swid, entry := range rep.Scorp.Workloads {
 					if entry.Status != "ok" || !entry.ChecksumOK {
 						continue

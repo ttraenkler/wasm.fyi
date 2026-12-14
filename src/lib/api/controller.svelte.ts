@@ -25,11 +25,11 @@ import {selectPlatformEngineVersions} from '../latency';
 import {platformGroups,historyPlatforms} from './platform-groups';
 import {MACHINE_NAMES} from './machine-label';
 import {featureResults} from './feature-results';
-export type PageScope={machine:MachineId;snapshot:'s1'|'s2';metric:MetricKey;hide:Partial<Record<CfgId,boolean>>;baseline:CfgId;weighting:'corpus'|'workload';cohortMode?:'shared'|'per-engine';average?:'geo'|'mean';search?:string;tag?:string|null;sortBy?:{id:CfgId;dir:1|-1}|null;workload?:string};
+export type PageScope={machine:MachineId;snapshot:'s1'|'s2';metric:MetricKey;hide:Partial<Record<CfgId,boolean>>;baseline:CfgId;weighting:'corpus'|'workload';cohortMode?:'shared'|'per-engine';average?:'geo'|'mean';corpusScope?:'all'|'public'|'private';search?:string;tag?:string|null;sortBy?:{id:CfgId;dir:1|-1}|null;workload?:string};
 export const apiView=$state({baked:false,phaseLoading:false,serverAggregates:false,ready:false,loading:false,error:'',pageLoading:false,pageError:'',page:null as MatrixPage|null,cursors:[''],pageIndex:0,aggregates:{} as Record<string,Overview>,aggregateErrors:{} as Record<string,string>,coverage:{} as Partial<Record<CfgId,[number,number,number,number,number]>>,precomputed:{} as Record<string,CompactAggregate>,historyRevision:'',historyLoading:false,historyLoaded:{} as Partial<Record<MachineId,boolean>>});
 /** History arrives after the main dataset; true while the selected machine's history is still on its way. */
 export const historyPending=(machine:MachineId)=>!apiView.ready||(apiView.historyLoading&&!apiView.historyLoaded[machine]);
-export const aggregateKey=(scope:Scope,metric:string)=>JSON.stringify([scope.machine,scope.snapshot||'s1',scope.baseline,scope.weighting,scope.cohortMode||'shared',scope.average||'geo',Object.keys(scope.hide).filter(k=>scope.hide[k as CfgId]).sort(),metric]);
+export const aggregateKey=(scope:Scope,metric:string)=>JSON.stringify([scope.machine,scope.snapshot||'s1',scope.baseline,scope.weighting,scope.cohortMode||'shared',scope.average||'geo',...(scope.corpusScope&&scope.corpusScope!=='all'?[scope.corpusScope]:[]),Object.keys(scope.hide).filter(k=>scope.hide[k as CfgId]).sort(),metric]);
 let abort:AbortController|undefined;
 let machines:MachineId[]=[];
 const slots=new Map<string,CfgId>();
@@ -476,7 +476,7 @@ export async function loadOverviews(scope:PageScope,metrics:(MetricKey|'rssAvera
  const source=preparedView||viewData;const variants=metrics.length>1?['geo','mean'] as const:[scope.average||'geo'];
  if(metrics.every(metric=>variants.every(average=>!!apiView.precomputed[aggregateKey({...scope,average:average as 'geo'|'mean'},metric)]&&(!expectedRevision||apiView.precomputed[aggregateKey({...scope,average:average as 'geo'|'mean'},metric)].revision===expectedRevision))))return;
  const engines=[...slots].filter(([,id])=>!scope.hide[id]&&!!source.hosts[scope.machine].configurations[id]).map(([engine])=>engine);
- const query=new URLSearchParams({platform:target.platforms[0],...(target.platforms.length>1?{platforms:target.platforms.join(',')}:{}),...(metrics.length===1?{metric:metrics[0]}:{metrics:metrics.join(',')}),weighting:scope.weighting,cohort:scope.cohortMode||'shared',average:metrics.length>1?'both':scope.average||'geo',engines:engines.join(','),baseline:source.configurations[scope.baseline]||trackId(scope.baseline)||''});
+ const query=new URLSearchParams({platform:target.platforms[0],...(target.platforms.length>1?{platforms:target.platforms.join(',')}:{}),...(metrics.length===1?{metric:metrics[0]}:{metrics:metrics.join(',')}),weighting:scope.weighting,cohort:scope.cohortMode||'shared',average:metrics.length>1?'both':scope.average||'geo',...(scope.corpusScope&&scope.corpusScope!=='all'?{corpora:scope.corpusScope}:{}),engines:engines.join(','),baseline:source.configurations[scope.baseline]||trackId(scope.baseline)||''});
  let results:CompactAggregate[]=[];
  for(let attempt=0;;attempt++){
   try{if(metrics.length===1)results=[await get<CompactAggregate>('/api/aggregates?'+query,signal||new AbortController().signal)];else results=(await get<{items:CompactAggregate[]}>('/api/aggregates?'+query,signal||new AbortController().signal)).items;break}

@@ -11,6 +11,12 @@ import { MET, OTM, UNIT } from './data/snapshot';
 import type { Bench, Cfg, CfgId, MachineId, MetricKey, OtMetricKey, RatioCi, Status } from './data/types';
 import { fmtU, fmtAverage, fmtUGroup, fx, n0, relative, type DeltaFormat } from './format';
 
+export type CorpusVisibility = 'all' | 'public' | 'private';
+
+export const isPrivateWorkload = (id: string) => id.startsWith('scorp/');
+export const matchesCorpusScope = (w: { id: string }, corpusScope: CorpusVisibility = 'all') =>
+	corpusScope === 'all' ? true : corpusScope === 'private' ? isPrivateWorkload(w.id) : !isPrivateWorkload(w.id);
+
 export interface Scope {
 	machine: MachineId;
 	baseline: CfgId;
@@ -21,6 +27,7 @@ export interface Scope {
 	hide: Partial<Record<CfgId, boolean>>;
 	snapshot?: 's1' | 's2';
 	exec?: Exec;
+	corpusScope?: CorpusVisibility;
 }
 
 /** Compiler-only views omit interpreter phases; mixed selections retain every selected engine. */
@@ -61,13 +68,13 @@ function averagingWorkloads(scope?:Scope):Bench[]{
  const view=datasetView.current;
  if(correctnessView!==view||correctnessGeneration!==datasetView.generation){correctnessCache.clear();correctnessView=view;correctnessGeneration=datasetView.generation}
  const selected=viewData.applicationConfigurations.filter(id=>!scope?.hide[id]&&!!viewData.hosts[scope?.machine||'m1'].configurations[id]).sort((a,b)=>(viewData.configurations[a]||a).localeCompare(viewData.configurations[b]||b));
- const key=JSON.stringify([scope?.machine,scope?.snapshot,scope?.cohortMode,selected]);
+ const key=JSON.stringify([scope?.machine,scope?.snapshot,scope?.cohortMode,scope?.corpusScope||'all',selected]);
  const cached=correctnessCache.get(key);if(cached)return cached;
- const all=viewData.catalogue.filter(w=>!w.id.startsWith('features/'));
+ const all=viewData.catalogue.filter(w=>!w.id.startsWith('features/')&&matchesCorpusScope(w,scope?.corpusScope));
  const result=scope?.cohortMode==='shared'?leastCoveredReference(all,selected,(w,c)=>viewCell(scope.machine,scope.snapshot||'s1',w.id,c,'steady').st==='ok',c=>viewData.configurations[c]||c):all;
  if(correctnessCache.size>=64)correctnessCache.clear();correctnessCache.set(key,result);return result;
 }
-export function correctnessWorkloads(_scope?:Scope):Bench[]{return averagingWorkloads()}
+export function correctnessWorkloads(scope?:Scope):Bench[]{return averagingWorkloads(scope ? { ...scope, cohortMode: undefined } : undefined)}
 export const cov = (cid: CfgId, scope?:Scope) => {
   if(datasetView.revision)return apiView.coverage[cid]||[0,0,0,0,0];
   const counts=[0,0,0,0,0];

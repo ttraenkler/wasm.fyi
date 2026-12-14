@@ -13,7 +13,8 @@
 	import { CFG } from '$lib/data/runtimes';
 	import { engineDrag } from '$lib/engine-drag';
 	import { pinHead } from '$lib/pin-head';
-	import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
+	import { matchesCorpusScope } from '$lib/model';
+import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	import { ST } from '$lib/data/status';
 	import type { Bench, Cfg, MetricKey } from '$lib/data/types';
 	import { fmtU, fmtUGroup, n0, workloadName } from '$lib/format';
@@ -103,10 +104,10 @@
             }
             return {rows,shown:apiView.page?.total||0};
         }
-		const reference=ui.cohortMode==='shared'?new Set(leastCoveredReference(BENCH.flatMap(g=>g.items.map(b=>({...b,group:g.g}))),viewData.applicationConfigurations.filter(id=>cols.some(c=>c.id===id)).sort((a,b)=>(viewData.configurations[a]||a).localeCompare(viewData.configurations[b]||b)),(b,id)=>benchVal(s,b,id,'steady').st==='ok',id=>viewData.configurations[id]||id).map(b=>b.id)):null;
+		const reference=ui.cohortMode==='shared'?new Set(leastCoveredReference(BENCH.flatMap(g=>g.items.filter(b=>matchesCorpusScope(b,ui.corpusScope)).map(b=>({...b,group:g.g}))),viewData.applicationConfigurations.filter(id=>cols.some(c=>c.id===id)).sort((a,b)=>(viewData.configurations[a]||a).localeCompare(viewData.configurations[b]||b)),(b,id)=>benchVal(s,b,id,'steady').st==='ok',id=>viewData.configurations[id]||id).map(b=>b.id)):null;
   const q = ui.q.trim().toLowerCase();
 		const match = (b: Bench) =>
-			(!q || b.id.toLowerCase().includes(q) || b.tags.some((t) => t.includes(q))) && (!ui.tag || b.tags.includes(ui.tag));
+			matchesCorpusScope(b, ui.corpusScope) && (!q || b.id.toLowerCase().includes(q) || b.tags.some((t) => t.includes(q))) && (!ui.tag || b.tags.includes(ui.tag));
 		const rows: Row[] = [];
 		let shown = 0;
 		for (const g of BENCH) {

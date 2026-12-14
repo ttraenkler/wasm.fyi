@@ -23,6 +23,7 @@
 	import { onMount } from 'svelte';
 	import Select from './Select.svelte';
 	import { viewData } from '$lib/view-data';
+	import { isPrivateWorkload, type CorpusVisibility } from '$lib/model';
 
 	$effect(() => {datasetView.machine=ui.machine;untrack(()=>{const count=viewData.history[ui.machine].points.length;ui.histTo=Math.max(0,count-1);ui.histFrom=Math.min(ui.histFrom,Math.max(0,count-1));});});
 	$effect(() => { if (ui.snap !== 's1') ui.snap = 's1'; });
@@ -39,6 +40,9 @@
 		for (const c of availableByExec) counts.set(langOf(c), (counts.get(langOf(c)) ?? 0) + 1);
 		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l);
 	});
+	const mainWorkloads = $derived(viewData.catalogue.filter((w) => !w.id.startsWith('features/')));
+	const privateCount = $derived(mainWorkloads.filter((w) => isPrivateWorkload(w.id)).length);
+	const publicCount = $derived(mainWorkloads.length - privateCount);
 
 	// A machine without the selected execution model or language would show an empty table.
 	$effect(() => {
@@ -46,6 +50,7 @@
 		untrack(() => {
 			if (ui.exec !== 'all' && !onMachine.some((c) => execOf(c) === ui.exec)) ui.exec = 'all';
 			if (ui.lang !== 'all' && !availableByExec.some((c) => langOf(c) === ui.lang)) ui.lang = 'all';
+			if (ui.corpusScope === 'private' && privateCount === 0) ui.corpusScope = 'all';
 		});
 	});
 
@@ -62,6 +67,7 @@
 		const out: { key: string; label: string; tip: string; clear: () => void }[] = [];
 		if (ui.exec !== 'all') out.push({ key: 'exec', label: ui.exec === 'compiler' ? 'Compilers' : 'Interpreters', tip: 'Execution model', clear: () => (ui.exec = 'all') });
 		if (ui.lang !== 'all') out.push({ key: 'lang', label: `Written in ${ui.lang}`, tip: 'Implementation language', clear: () => (ui.lang = 'all') });
+		if (ui.corpusScope !== 'all') out.push({ key: 'corpora', label: ui.corpusScope === 'public' ? 'Public corpora' : 'Private corpora', tip: 'Corpora visibility', clear: () => (ui.corpusScope = 'all') });
 		if (ui.wasmSpec !== 'all') out.push({ key: 'spec', label: `Wasm ${ui.wasmSpec}`, tip: `Supports all Wasm ${ui.wasmSpec} features`, clear: () => (ui.wasmSpec = 'all') });
 		for (const fid of ui.reqFeatures) {
 			const featName = featureSupport.groups.flatMap((g) => g.features).find((f) => f.id === fid)?.name ?? fid;
@@ -244,6 +250,15 @@
 <div class="tray" aria-label="Engines">
 	<div class="tray-head">
 		<Seg options={[['all', 'All'], ['compiler', `Compilers ${execCount('compiler')}`], ['interpreter', `Interpreters ${execCount('interpreter')}`]] as [Exec, string][]} value={ui.exec} onselect={selectExec} disabled={(['compiler', 'interpreter'] as const).filter((k) => !execCount(k))} label="Execution model" />
+		{#if !featureComparison}
+			<Seg
+				options={[['all', 'All corpora'], ['public', `Public ${publicCount}`], ['private', `Private ${privateCount}`]] as [CorpusVisibility, string][]}
+				value={ui.corpusScope}
+				onselect={(v) => (ui.corpusScope = v as CorpusVisibility)}
+				disabled={privateCount === 0 ? ['private'] : []}
+				label="Corpora"
+			/>
+		{/if}
 		{#if langs.length > 1}
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}

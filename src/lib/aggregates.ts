@@ -3,7 +3,7 @@ import {datasetView} from './api/view.svelte';
 import {metricSelectors} from './api/presentation';
 import { viewCell, viewData, type ViewCell } from './view-data';
 import type { Bench, CfgId } from './data/types';
-import type { PerfGroup, Scope } from './model';
+import { matchesCorpusScope, type PerfGroup, type Scope } from './model';
 import { measuredCohort, cohortWeights, weightedAverage, leastCoveredReference } from './comparison-policy';
 export { measuredCohort, cohortWeights, weightedAverage, weightedGeometricMean } from './comparison-policy';
 
@@ -29,9 +29,9 @@ export function aggregateCohort(s:Scope,group:PerfGroup,cid:CfgId,col:number) {
  const ids=viewData.applicationConfigurations;
  // The shown engines (and this one); a hidden baseline never narrows the shared cohort.
  const selected=[...new Set([...ids.filter(id=>!s.hide[id]),cid])].filter(id=>!!viewData.hosts[s.machine].configurations[id]).sort((a,b)=>(viewData.configurations[a]||a).localeCompare(viewData.configurations[b]||b));
- const cacheKey=JSON.stringify([s.machine,s.snapshot||'s1',s.cohortMode,selected,cid,group,col]);
+ const cacheKey=JSON.stringify([s.machine,s.snapshot||'s1',s.cohortMode,s.corpusScope||'all',selected,cid,group,col]);
  const cached=cohortCache.get(cacheKey);if(cached)return cached;
- const workloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/'));
+ const workloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/')&&matchesCorpusScope(w,s.corpusScope));
  const cell=(w:string,c:CfgId)=>viewCell(s.machine,s.snapshot || 's1',w,c,metric || '');
  // Shared: retain common passes from the measured engines. Engines without
  // any measurements cannot supply a reference.
@@ -70,14 +70,14 @@ export function aggregate(s:Scope,group:PerfGroup,cid:CfgId,col:number):Aggregat
 	const ids=viewData.applicationConfigurations;
 	const visible=ids.filter(id=>!s.hide[id]);
 	const selected=[...new Set([...visible,s.baseline])].filter(id=>!!viewData.hosts[s.machine].configurations[id]);
-	const key=JSON.stringify([datasetView.generation,s.machine,s.snapshot || 's1',s.weighting,s.cohortMode||'legacy',s.average||'geo',selected,s.baseline,cid,group,col]);
+	const key=JSON.stringify([datasetView.generation,s.machine,s.snapshot || 's1',s.weighting,s.cohortMode||'legacy',s.average||'geo',s.corpusScope||'all',selected,s.baseline,cid,group,col]);
 	if(cache.has(key))return cache.get(key)!;
 	const remember=(value:Aggregate|null)=>{if(cache.size>512)cache.clear();cache.set(key,value);return value;};
 	if(group==='mem' && col===3) {
-  const entries=viewData.catalogue.filter(w=>!w.id.startsWith('features/')).flatMap(w=>['rssCompile','rssInst','rssFirst','rss'].map(metric=>({id:w.id,metric})));
+  const entries=viewData.catalogue.filter(w=>!w.id.startsWith('features/')&&matchesCorpusScope(w,s.corpusScope)).flatMap(w=>['rssCompile','rssInst','rssFirst','rss'].map(metric=>({id:w.id,metric})));
   const valid=(entry:typeof entries[number],c:CfgId)=>{const cell=viewCell(s.machine,s.snapshot||'s1',entry.id,c,entry.metric);return cell.st==='ok'&&!!cell.report&&cell.v!=null&&Number.isFinite(cell.v)&&cell.v>0};
   const metricEngines=selected.filter(c=>entries.some(entry=>valid(entry,c)));
-  const workloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/'));
+  const workloads=viewData.catalogue.filter(w=>!w.id.startsWith('features/')&&matchesCorpusScope(w,s.corpusScope));
   const passed=leastCoveredReference(workloads,metricEngines,(w,c)=>viewCell(s.machine,s.snapshot||'s1',w.id,c,'steady').st==='ok',c=>viewData.configurations[c]||c);
   const fallback=leastCoveredReference(entries,metricEngines,valid,c=>viewData.configurations[c]||c);
   const counts=new Map(metricEngines.map(c=>[c,workloads.filter(w=>viewCell(s.machine,s.snapshot||'s1',w.id,c,'steady').st==='ok').length]));

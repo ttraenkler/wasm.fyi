@@ -13,7 +13,7 @@ import { comparisonBaseline } from './comparison-baseline';
 const defaultConfig=CFG.find(c=>viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id])?.id||'A';
 import { SNAPS } from './data/snapshot';
 import type { CfgId, MachineId, MetricKey, OtMetricKey, OvKey } from './data/types';
-import type { Scope } from './model';
+import type { CorpusVisibility, Scope } from './model';
 
 export type Drawer =
 	| { type: 'cell'; b: string; c: CfgId; m: MetricKey; cf: number; caseLabel?: string; back?: { drawer: Drawer; label: string } }
@@ -111,6 +111,7 @@ const FIELDS = {
 	hide: { codec: hideCodec, routes: '*' },
 	exec: { codec: str<Exec>('exec', 'compiler', ['all', 'compiler', 'interpreter']), routes: '*' },
 	lang: { codec: str('lang', 'all'), routes: '*' },
+	corpusScope: { codec: str<CorpusVisibility>('corpora', 'all', ['all', 'public', 'private'] as const), routes: '*' },
 	wasmSpec: { codec: str<WasmSpec>('spec', 'all', ['all', '1.0', '2.0', '3.0']), routes: '*' },
 	reqFeatures: {
 		codec: {
@@ -176,6 +177,8 @@ class UiState {
 	exec = $state<Exec>('compiler');
 	/** Implementation-language filter ('all' or a langOf group); combined like `exec`. */
 	lang = $state('all');
+	/** Corpora visibility filter ('all' | 'public' | 'private'). */
+	corpusScope = $state<CorpusVisibility>('all');
 	/** Wasm specification compliance filter ('all' | '1.0' | '2.0' | '3.0'). */
 	wasmSpec = $state<WasmSpec>('all');
 	/** Individual Wasm features required (AND). */
@@ -263,7 +266,7 @@ class UiState {
 	xReuse = $state<'single' | 'shared' | 'cached'>('single');
 	xLog = $state(2);
 
-	scope: Scope = $derived({ machine: this.machine, baseline: this.baseline, weighting: this.weighting, cohortMode: this.cohortMode, average: this.average, hide: this.shownHide, snapshot:this.snap, exec: this.exec });
+	scope: Scope = $derived({ machine: this.machine, baseline: this.baseline, weighting: this.weighting, cohortMode: this.cohortMode, average: this.average, hide: this.shownHide, snapshot:this.snap, exec: this.exec, corpusScope: this.corpusScope });
 
 	/** Applies URL params for `routeId`. Scope keys missing from the URL keep their current value. */
 	loadFromUrl(url: URL, routeId: string | null) {
