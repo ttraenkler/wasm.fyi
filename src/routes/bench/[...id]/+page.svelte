@@ -86,6 +86,11 @@
 	const at = $derived(siblings.findIndex((w) => w.id === b.id));
 	const prev = $derived(at > 0 ? siblings[at - 1] : null);
 	const next = $derived(at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null);
+	const REPO = 'https://github.com/wasm-fyi/wasm.fyi';
+	const isPrivate = $derived(b.evidenceScope === 'private' || b.id.startsWith('scorp/'));
+	const repoSubpath = $derived(isPrivate ? null : b.id.startsWith('calls/') || b.id.startsWith('features/') ? `corpora/${b.id}` : `corpora/workloads/${b.id}`);
+	const folderHref = $derived(repoSubpath ? `${REPO}/tree/main/${repoSubpath}` : null);
+	const wasmHref = $derived(repoSubpath && !b.id.startsWith('features/') ? `${REPO}/blob/main/${repoSubpath}/out.wasm` : null);
 	const benchHref = (id: string) => siteHref('/bench/' + encodeURI(id).replace(/[?#]/g, encodeURIComponent) + '/');
 	const tagHref = (t: string) => (t === 'simd' ? '/simd' : '/benchmarks?tag=' + encodeURIComponent(t) + '#workloads');
 
@@ -194,7 +199,27 @@
 			</span>
 		</div>
 	{/if}
-	<RunLocally workloads={[b.id]} engines={vis.map((c) => ({ engine: viewData.configurations[c.id] || c.rt, version: viewData.hosts[ui.machine].configurations[c.id]?.version, source: viewData.hosts[ui.machine].configurations[c.id]?.source }))} artifact={b.artifactSha256 || undefined} />
+	<div class="bench-actions">
+		{#if folderHref}
+			<a class="icon-btn" href={folderHref} target="_blank" rel="noopener noreferrer" data-tip="Open folder on GitHub">
+				<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+					<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+				</svg>
+				<span>GitHub</span>
+				<span class="ext" aria-hidden="true">↗</span>
+			</a>
+		{/if}
+		{#if wasmHref}
+			<a class="icon-btn" href={wasmHref} target="_blank" rel="noopener noreferrer" data-tip="View out.wasm on GitHub">
+				<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+					<path d="M14.74 0c0 .08 0 .16-.01.24a2.74 2.74 0 0 1-5.47 0c0-.08 0-.16-.01-.24H0v24h24V0h-9.26zM11.4 20.53l-1.15-5.67h-.03l-1.22 5.67H7.45l-1.66-8.24h1.47l.98 5.66h.03l1.24-5.66h1.36l1.13 5.73h.03l1.11-5.73h1.44l-1.83 8.24H11.4zm7.4 0l-.5-1.76h-2.66l-.41 1.76h-1.48l2.06-8.24h2.19l2.31 8.24h-1.51zm-2.85-3.03h2.03l-.99-3.65h-.04l-1 3.65z" />
+				</svg>
+				<span class="mono">.wasm</span>
+				<span class="ext" aria-hidden="true">↗</span>
+			</a>
+		{/if}
+		<RunLocally workloads={[b.id]} engines={vis.map((c) => ({ engine: viewData.configurations[c.id] || c.rt, version: viewData.hosts[ui.machine].configurations[c.id]?.version, source: viewData.hosts[ui.machine].configurations[c.id]?.source }))} artifact={b.artifactSha256 || undefined} />
+	</div>
 </header>
 
 {#if !found}
@@ -725,5 +750,34 @@
 			grid-template-columns: 1fr;
 			gap: 2px;
 		}
+	}
+	.bench-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		margin-top: 2px;
+	}
+	.icon-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 5px 10px;
+		font-size: 12px;
+		border: 1px solid var(--line2);
+		color: var(--fg2);
+		background: var(--bg2);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.icon-btn:hover {
+		color: var(--fg);
+		border-color: var(--fg3);
+		background: var(--hover);
+	}
+	.icon-btn .ext {
+		color: var(--fg3);
+		font-size: 11px;
+		line-height: 1;
 	}
 </style>

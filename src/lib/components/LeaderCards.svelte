@@ -103,7 +103,7 @@
 		padding: 5px 14px;
 		border: 1px solid var(--line);
 		border-top: 0;
-		border-radius: 0 0 4px 4px;
+		border-radius: 0;
 		background: var(--bg2);
 		color: var(--fg3);
 	}

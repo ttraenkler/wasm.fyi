@@ -50,7 +50,7 @@ import { CFG } from '$lib/data/runtimes';
 </section>
 
 <style>
-	.calls { margin: 18px 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+	.calls { margin: 18px 0; padding: 14px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
 	.heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 	h2 { margin: 0; font-size: 14px; font-weight: 600; }
 	table { width: 100%; border-collapse: collapse; }

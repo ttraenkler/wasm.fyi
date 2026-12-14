@@ -1708,29 +1708,29 @@
 		{/if}
 		{#if support}
 			{@const sx = support}
-			<div class="foot">
+			<div class="foot foot-3">
 				{#if sx.f.page}<a class="primary" href={siteHref(`/${sx.f.page}`)}>Open feature page</a>{:else if sx.f.url}<a class="primary" href={sx.f.url} target="_blank" rel="noopener noreferrer">Specification ↗</a>{:else}<span></span>{/if}
+				<button class="outline" onclick={() => ui.openProfile(sx.rt, sx.cid)}>{sx.rt} profile</button>
 				<RunLocally workloads={['features/'+sx.f.id]} engines={[sx.reproduce]} compatibility pinned />
-    <button class="outline" onclick={() => ui.openProfile(sx.rt, sx.cid)}>{sx.rt} profile</button>
 			</div>
 		{/if}
 		{#if feature}
 			{@const fx = feature}
-			<div class="foot">
+			<div class="foot foot-3">
 				<button class="primary" onclick={() => d?.type === 'feature' && (ui.drawer = { type: 'support', fam: fx.f.id, c: fx.c.id, channel: 'stable', peers: d.peers })}>Test results</button>
+				<button class="outline" onclick={() => ui.openProfile(fx.c.rt, fx.c.id)}>{fx.c.rt} profile</button>
 				<RunLocally workloads={['features/'+fx.f.id]} engines={[fx.reproduce]} pinned />
-    <button class="outline" onclick={() => ui.openProfile(fx.c.rt, fx.c.id)}>{fx.c.rt} profile</button>
 			</div>
 		{/if}
 		{#if cell}
-			<div class="foot">
+			<div class="foot foot-3">
 				<a class="primary" href={siteHref(benchHref(cell.b.id))}>Open benchmark page</a>
-     <RunLocally workloads={[cell.b.id]} engines={[cell.reproduce]} artifact={cell.artifact} contract={cell.contract} pinned />
 				<button class="outline" onclick={() => ui.openProfile(cell.c.rt, cell.c.id)}>{cell.c.rt} profile</button>
+				<RunLocally workloads={[cell.b.id]} engines={[cell.reproduce]} artifact={cell.artifact} contract={cell.contract} pinned />
 			</div>
 		{/if}
 		{#if workload}
-			<div class="foot wl-foot">
+			<div class="foot">
 				<a class="primary" href={siteHref(benchHref(workload.b.id))}>Open benchmark page</a>
 				<RunLocally workloads={[workload.b.id]} engines={workload.engines} artifact={workload.b.artifactSha256 || undefined} pinned />
 			</div>
@@ -2325,6 +2325,7 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 8px;
+		align-items: start;
 		padding: 12px 16px;
 		background: var(--bg2);
 		border-top: 1px solid var(--line);
@@ -2332,6 +2333,31 @@
 	.foot > * {
 		text-align: center;
 		padding: 8px 10px;
+	}
+	.foot > :global(.reproduce) {
+		padding: 0;
+		text-align: left;
+		width: 100%;
+	}
+	.foot.foot-3 > :global(.reproduce) {
+		grid-column: 1 / -1;
+	}
+	.foot :global(.run-local) {
+		width: 100%;
+		padding: 8px 10px;
+		font-size: 12px;
+		border: 1px solid var(--line2);
+		border-radius: 0;
+		background: var(--bg2);
+		color: var(--fg);
+	}
+	.foot :global(.run-local:hover:not(:disabled)) {
+		border-color: var(--fg3);
+		background: var(--hover);
+	}
+	.foot :global(.repro-command) {
+		padding: 8px 0 0;
+		font-size: 11px;
 	}
 	.desc {
 		font-size: 12px;
@@ -2427,32 +2453,6 @@
 		color: var(--fg);
 		border-color: var(--fg3);
 		background: var(--hover);
-	}
-	.wl-foot {
-		align-items: start;
-	}
-	.wl-foot > :global(.reproduce) {
-		padding: 0;
-		text-align: left;
-		width: 100%;
-	}
-	.wl-foot :global(.run-local) {
-		width: 100%;
-		padding: 8px 10px;
-		font-size: 12px;
-		border: 1px solid var(--line2);
-		border-radius: 0;
-		background: var(--bg2);
-		color: var(--fg);
-	}
-	.wl-foot :global(.run-local:hover:not(:disabled)) {
-		border-color: var(--fg3);
-		background: var(--hover);
-	}
-	.wl-foot :global(.repro-command) {
-		grid-column: 1 / -1;
-		padding: 8px 0 0;
-		font-size: 11px;
 	}
 	.wl-leader-panel {
 		min-width: 0;
@@ -2560,7 +2560,7 @@
 		padding: 6px 10px;
 		border: 1px solid var(--line);
 		border-top: 0;
-		border-radius: 0 0 4px 4px;
+		border-radius: 0;
 		background: var(--bg2);
 		color: var(--fg3);
 	}
