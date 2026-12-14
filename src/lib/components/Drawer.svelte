@@ -703,6 +703,7 @@
 		];
 		const value = (c: Cfg, m: (typeof metrics)[number]) => (compileExcluded(s, c, m.metric) ? null : (absOf(s, m.group, c.id, m.col)?.v ?? null));
 		const unit = { lat: 'ms', mem: 'MiB' } as const;
+		const startup = (c: Cfg) => { const parts = [0, 1].map((i) => (compileExcluded(s, c, ['compile', 'inst'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
 		const e2e = (c: Cfg) => { const parts = [0, 1, 2, 3].map((i) => (compileExcluded(s, c, ['compile', 'inst', 'first', 'steady'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
 		const place = (mine: number | null, all: (number | null)[]) => {
 			const ok = all.filter((v): v is number => v != null);
@@ -716,8 +717,10 @@
 				if (p && p.of > 2 && p.n === p.of) highlights.push({ lead: false, text: `${m.best === 'fastest' ? 'Slowest' : 'Largest'} ${lowerWords(m.label)}`, place: `${c.be} · ${ordinal(p.n)} of ${p.of}` });
 				return { label: m.label, v: v == null ? '—' : fmtU(v, unit[m.group]), place: p ? `${ordinal(p.n)}/${p.of}` : '', top: p?.n === 1 && p.of > 1 };
 			});
+			const st = startup(c), sp = place(st, visible.map(startup));
+			tiles.splice(2, 0, { label: 'Startup', v: st == null ? '—' : fmtU(st, 'ms'), place: sp ? `${ordinal(sp.n)}/${sp.of}` : '', top: sp?.n === 1 && sp.of > 1 });
 			const total = e2e(c), tp = place(total, visible.map(e2e));
-			tiles.splice(3, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
+			tiles.splice(4, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
 			const sc = host.configurations[c.id]?.scorp;
 			if (sc?.confidence != null) {
 				const score = sc.confidence;
@@ -747,8 +750,14 @@
 			return { c, kind: c.kind, correct: `${n0(correct)}/${total2}`, full: total2 > 0 && correct === total2, tiles };
 		});
 		// One log-scale box plot per metric: every shown runtime, this runtime's configurations ringed.
-		const compare = [...metrics.slice(0, 3), { label: 'End-to-end', group: 'lat' as PerfGroup, col: -1, metric: 'e2e', best: 'fastest' }, ...metrics.slice(3)].flatMap((m) => {
-			const val = (c: Cfg) => (m.metric === 'e2e' ? e2e(c) : value(c, m));
+		const compare = [
+			...metrics.slice(0, 2),
+			{ label: 'Startup', group: 'lat' as PerfGroup, col: -1, metric: 'startup', best: 'fastest' },
+			...metrics.slice(2, 3),
+			{ label: 'End-to-end', group: 'lat' as PerfGroup, col: -1, metric: 'e2e', best: 'fastest' },
+			...metrics.slice(3)
+		].flatMap((m) => {
+			const val = (c: Cfg) => (m.metric === 'startup' ? startup(c) : m.metric === 'e2e' ? e2e(c) : value(c, m));
 			const pts = visible.map((c) => ({ c, v: val(c) })).filter((p): p is { c: Cfg; v: number } => p.v != null && p.v > 0);
 			const mine = (c: Cfg) => c.id === chosen?.id;
 			if (pts.length < 2 || !pts.some((p) => mine(p.c))) return [];
