@@ -370,9 +370,7 @@ func (s *Server) handleCompatBenchmarks(w http.ResponseWriter, r *http.Request) 
 			} else if sum != nil && sum.Median > 0 {
 				latStatus = "ok"
 				val := sum.Median
-				if wid == "calls/wasm-to-host" && phase == "steady" && wr.CallPerOpNs > 0 {
-					val = wr.CallPerOpNs * 1_000_000
-				} else if wid == "calls/host-to-wasm" && phase == "steady" && wr.CallPerOpNs > 0 {
+				if (wid == "calls/wasm-to-host" || wid == "calls/host-to-wasm") && phase == "steady" && wr.CallPerOpNs > 0 {
 					val = wr.CallPerOpNs
 				}
 				latNs = val
@@ -697,11 +695,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 				} else if ps.summary != nil && ps.summary.Median > 0 {
 					latStatus = "ok"
 					val := ps.summary.Median
-					// For host-call latency, UI divides loop workload by CALL_LOOP_ITERATIONS (1,000,000),
-					// whereas our Wasm loop ran 100,000 iterations; scale cleanly so ns/call displays accurately!
-					if wid == "calls/wasm-to-host" && ps.name == "steady" && wr.CallPerOpNs > 0 {
-						val = wr.CallPerOpNs * 1_000_000
-					} else if wid == "calls/host-to-wasm" && ps.name == "steady" && wr.CallPerOpNs > 0 {
+					if (wid == "calls/wasm-to-host" || wid == "calls/host-to-wasm") && ps.name == "steady" && wr.CallPerOpNs > 0 {
 						val = wr.CallPerOpNs
 					}
 					latNs = val

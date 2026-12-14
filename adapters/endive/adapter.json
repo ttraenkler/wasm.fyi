@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "endive",
+  "enabled": false,
   "name": "Endive",
   "language": "Java",
   "license": "Apache-2.0 WITH LLVM-exception",
