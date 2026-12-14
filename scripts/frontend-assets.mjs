@@ -21,7 +21,7 @@ await copyFile(resolve(output, 'llms.txt'), resolve(output, 'llms-full.txt'));
 await writeFile(
 	resolve(output, 'sitemap.xml'),
 	'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-		['', 'benchmarks/', 'history/', 'features/', 'simd/', 'gc/', 'memory64/', 'threads/']
+		['', 'benchmarks/', 'features/', 'simd/', 'gc/', 'memory64/', 'threads/']
 			.map((p) => `<url><loc>${publicRoot}${p}</loc></url>`)
 			.join('') +
 		'</urlset>',
@@ -33,7 +33,7 @@ if (process.env.WASMFYI_PRERENDER_API_ORIGIN) {
 		marker,
 		JSON.stringify({
 			schema: 1,
-			routes: ['/', '/benchmarks', '/features', '/history', '/health', '/compare', '/simd', '/gc', '/memory64', '/threads'],
+			routes: ['/', '/benchmarks', '/features', '/health', '/compare', '/simd', '/gc', '/memory64', '/threads'],
 		}),
 	);
 } else {

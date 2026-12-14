@@ -263,7 +263,7 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 					</tr>
 				{:else}
      {@const cells=r.cells()}
-					<tr use:windowed.measure={rowKey(r)} aria-rowindex={windowed.range.start+ri+2}>
+					<tr class:wl-active={ui.drawer?.type === 'workload' && ui.drawer.b === r.b.id} use:windowed.measure={rowKey(r)} aria-rowindex={windowed.range.start+ri+2}>
 						<td class="stick item" style:padding-left={r.indent}>
 							<div class="item-line">
 								{#if r.cases}
@@ -273,7 +273,16 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 										onclick={() => (ui.expanded = { ...ui.expanded, [r.b.id]: !r.expanded })}>{r.expanded ? '− ' : '+ '}{r.cases}</button
 									>
 								{/if}
-								<a class="mono name" href={siteHref(benchHref(r.b.id))}>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
+								<a
+									class="mono name"
+									href={siteHref(benchHref(r.b.id))}
+									onclick={(e) => {
+										if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+											e.preventDefault();
+											ui.openWorkload(r.b.id);
+										}
+									}}
+								>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
 								{#each r.tags as t (t)}
 									<button class="tag" onclick={() => tagClick(t)} data-tip={t === 'simd' ? 'Open the SIMD page' : `Filter benchmarks to #${t}`}>#{t}</button>
 								{/each}
@@ -350,6 +359,10 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	}
 	.wl-col {
 		width: var(--wl-w);
+	}
+	tr.wl-active td.stick.item {
+		background: var(--bg3);
+		box-shadow: inset 2px 0 0 var(--fg);
 	}
 	@media (max-width: 720px) {
 		.wl-table {
@@ -439,6 +452,10 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 		justify-content: center;
 		padding: 3px 10px;
 		min-height: 28px;
+	}
+	tr.wl-active td.stick.item {
+		background: var(--bg3);
+		box-shadow: inset 2px 0 0 var(--fg);
 	}
 	@media (max-width: 720px) {
 		/* Phones: no box-within-the-page vertical scroll; the table scrolls sideways only. */

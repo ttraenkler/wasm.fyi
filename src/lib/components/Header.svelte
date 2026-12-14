@@ -10,7 +10,6 @@
 
 	const NAV = [
 		['/benchmarks', 'Benchmarks', ['/benchmarks', '/bench/[...id]', '/compare']],
-		['/history', 'History', ['/history']],
 		['/features', 'Features', ['/features', '/[proposal=proposal]']]
 	] as const;
 

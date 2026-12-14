@@ -12,7 +12,6 @@
 	<div class="col">
 		<span class="eyebrow">Data</span>
 		<a href={siteHref(`/benchmarks`)}>Benchmarks</a>
-		<a href={siteHref(`/history`)}>History</a>
 		<a href={siteHref(`/features`)}>Features</a>
 	</div>
 	<div class="col">

@@ -5,9 +5,8 @@
  const result=$derived.by(()=>{try{return {...reproductionCommand({engines,workloads,artifact,contract,pinned,compatibility}),error:''}}catch(e){return {command:'',note:'',error:String(e instanceof Error?e.message:e)}}});
  async function copy(){opened=true;error='';copied=false;try{await navigator.clipboard.writeText(result.command);copied=true}catch{error='Clipboard access was denied. Select and copy the command below.'}}
 </script>
-<div class="reproduce">
- <button class="run-local" onclick={copy} disabled={!result.command} title={result.error||'Copy a command to run this locally'}>{copied?'Copied command':'Run locally'}</button>
- {#if result.error}<span class="small fg3">{result.error}</span>{/if}
+<div class="reproduce" data-tip={result.error||'Copy a command to run this locally'}>
+ <button class="run-local" onclick={copy} disabled={!result.command}>{copied?'Copied command':'Run locally'}</button>
  {#if opened&&result.command}<div class="repro-command"><code>{result.command}</code><p class="small fg3">{result.note} <a href="https://github.com/wasm-fyi/wasm.fyi#quickstart">Install the CLI</a></p>{#if error}<p role="alert">{error}</p>{/if}</div>{/if}
 </div>
 <style>

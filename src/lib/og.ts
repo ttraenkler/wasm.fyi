@@ -24,7 +24,7 @@ export interface OgCard {
 	path: string;
 }
 
-export type OgSlug = 'home' | 'benchmarks' | 'history' | 'features' | 'compare' | 'health' | 'workload' | ProposalId;
+export type OgSlug = 'home' | 'benchmarks' | 'features' | 'compare' | 'health' | 'workload' | ProposalId;
 
 /** Static pages, keyed by image slug. */
 export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage & { card: OgCard }> = {
@@ -37,11 +37,6 @@ export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage &
 		title: 'Benchmarks · wasm.fyi',
 		description: 'Compilation, instantiation, execution, and memory for WebAssembly runtimes across real programs and microbenchmarks.',
 		card: { kicker: 'Benchmarks', headline: 'Benchmarks', subtitle: 'Compilation, instantiation, execution, and memory across real programs.', path: '/benchmarks' }
-	},
-	history: {
-		title: 'History · wasm.fyi',
-		description: 'Every metric over time, with source revisions, recorded gaps and fixed comparison baselines.',
-		card: { kicker: 'History', headline: 'Every metric,\nover time.', subtitle: 'Source revisions, recorded gaps and fixed comparison baselines.', path: '/history' }
 	},
 	features: {
 		title: 'Features · wasm.fyi',

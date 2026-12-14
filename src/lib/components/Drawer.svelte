@@ -817,6 +817,118 @@
 		};
 	});
 
+	// ── Workload summary sidebar ───────────────────────────────────────────
+	let workloadHover = $state<CfgId | null>(null);
+	let workloadLeadersExpanded = $state(false);
+	$effect(() => {
+		if (d?.type === 'workload') {
+			d.b;
+			workloadHover = null;
+			workloadLeadersExpanded = false;
+		}
+	});
+	type WlMetricId = 'compile' | 'steady' | 'rss';
+	const WL_METRICS: { id: WlMetricId; short: string; leader: string; unit: string; cellMetric: MetricKey }[] = [
+		{ id: 'compile', short: 'Compile', leader: 'Fastest compilation', unit: MET.compile.u, cellMetric: 'compile' },
+		{ id: 'steady', short: 'Steady', leader: 'Fastest execution', unit: MET.steady.u, cellMetric: 'steady' },
+		{ id: 'rss', short: 'Peak RSS', leader: 'Lowest peak RSS', unit: MET.rss.u, cellMetric: 'rss' }
+	];
+	const workload = $derived.by(() => {
+		if (d?.type !== 'workload') return null;
+		const s = ui.scope;
+		const b = ALLB.find((x) => x.id === d.b) ?? viewData.catalogue.find((x) => x.id === d.b);
+		if (!b) return null;
+		const vis = CFG.filter((c) => isVisible(s, c));
+		const rows = vis.map((c) => {
+			const rc = benchVal(s, b, c.id, 'compile');
+			const rs = benchVal(s, b, c.id, 'steady');
+			const rm = benchVal(s, b, c.id, 'rss');
+			const compile = rc.st === 'ok' && rc.v > 0 ? rc.v : null;
+			const steady = rs.st === 'ok' && rs.v > 0 ? rs.v : null;
+			const rss = rm.st === 'ok' && rm.v > 0 ? rm.v : null;
+			return { c, ok: rs.st === 'ok', values: { compile, steady, rss } as Record<WlMetricId, number | null> };
+		});
+		const passing = rows.filter((r) => r.ok).length;
+		const metrics = WL_METRICS.map((m) => {
+			const places = rows
+				.flatMap((r) => {
+					const v = r.values[m.id];
+					return v != null && v > 0 ? [{ c: r.c, v, label: fmtU(v, m.unit) }] : [];
+				})
+				.sort((a, z) => a.v - z.v)
+				.map((p, i) => ({ ...p, place: i + 1 }));
+			let plot: {
+				loL: string;
+				hiL: string;
+				q1X: number;
+				boxW: number;
+				medX: number;
+				dots: { c: Cfg; cx: number; label: string }[];
+				bands: { c: Cfg; x: number; w: number; label: string }[];
+			} | null = null;
+			if (places.length) {
+				const lo = places[0].v;
+				const hi = places[places.length - 1].v;
+				const q1 = places[Math.floor(places.length * 0.25)].v;
+				const med = places[Math.floor(places.length * 0.5)].v;
+				const q3 = places[Math.floor(places.length * 0.75)].v;
+				const X = (v: number) => (hi <= lo ? 170 : 10 + 320 * (Math.log(v / lo) / Math.log(hi / lo)));
+				const dots = places.map((p) => ({ c: p.c, cx: X(p.v), label: p.label }));
+				const bands = dots.map((pt, i) => {
+					const x0 = i === 0 ? 0 : (dots[i - 1].cx + pt.cx) / 2;
+					const x1 = i === dots.length - 1 ? 340 : (pt.cx + dots[i + 1].cx) / 2;
+					return { c: pt.c, x: x0, w: Math.max(1, x1 - x0), label: pt.label };
+				});
+				plot = {
+					loL: places[0].label,
+					hiL: places[places.length - 1].label,
+					q1X: X(q1),
+					boxW: Math.max(2, X(q3) - X(q1)),
+					medX: X(med),
+					dots,
+					bands
+				};
+			}
+			return { ...m, places, plot };
+		});
+		const defaultCfg = metrics.find((m) => m.id === 'steady')?.places[0]?.c ?? metrics.find((m) => m.places.length)?.places[0]?.c ?? null;
+		const activeCfg = (workloadHover ? vis.find((c) => c.id === workloadHover) : null) ?? defaultCfg;
+		const isPrivate = b.evidenceScope === 'private' || b.id.startsWith('scorp/');
+		const repoSubpath = isPrivate ? null : b.id.startsWith('calls/') || b.id.startsWith('features/') ? `corpora/${b.id}` : `corpora/workloads/${b.id}`;
+		const folderHref = repoSubpath ? `${REPO}/tree/main/${repoSubpath}` : null;
+		const wasmHref = repoSubpath && !b.id.startsWith('features/') ? `${REPO}/blob/main/${repoSubpath}/out.wasm` : null;
+		const about: { k: string; v: string; copy?: string; fine?: boolean; href?: string | null; ext?: boolean }[] = [
+			...(b.group ? [{ k: 'Category', v: b.group }] : []),
+			...(folderHref && repoSubpath ? [{ k: 'Source', v: `${repoSubpath}/`, href: folderHref, ext: true }] : []),
+			...(wasmHref ? [{ k: 'Wasm binary', v: 'out.wasm', href: wasmHref, ext: true }] : []),
+			...(b.kb != null ? [{ k: 'Module size', v: `${b.kb.toFixed(1)} KiB` }] : []),
+			...(b.imports != null ? [{ k: 'Imports', v: b.imports === 0 ? '0 (pure Wasm 1.0 MVP)' : String(b.imports) }] : []),
+			...(b.abi ? [{ k: 'ABI', v: b.abi }] : []),
+			...(b.reset ? [{ k: 'Reset', v: b.reset }] : []),
+			...(b.artifactSha256 ? [{ k: 'SHA-256', v: `${b.artifactSha256.slice(0, 16)}…`, copy: b.artifactSha256, fine: true }] : []),
+			...(b.tags.length ? [{ k: 'Tags', v: b.tags.map((t) => `#${t}`).join(' ') }] : [])
+		];
+		const engines = vis.map((c) => ({
+			engine: viewData.configurations[c.id] || c.rt,
+			version: viewData.hosts[s.machine].configurations[c.id]?.version,
+			source: viewData.hosts[s.machine].configurations[c.id]?.source
+		}));
+		return {
+			b,
+			kicker: b.group ? `Workload · ${b.group}` : 'Workload',
+			title: workloadName(b.id),
+			machine: MACH[s.machine].l,
+			passing,
+			total: rows.length,
+			metrics,
+			activeCfg,
+			folderHref,
+			wasmHref,
+			engines,
+			about
+		};
+	});
+
 	// Compatibility ⇄ performance for the same feature and configuration.
 	const PERF_METRIC = { exec: 'steady', compile: 'compile', mem: 'rss' } as const;
 	const swap = $derived.by(() => {
@@ -832,8 +944,8 @@
 		return null;
 	});
 
-	const kicker = $derived(cell?.kicker ?? feature?.kicker ?? support?.kicker ?? aggregatePanel?.kicker ?? compat?.kicker ?? 'Runtime profile');
-	const title = $derived(cell?.title ?? feature?.title ?? support?.title ?? aggregatePanel?.title ?? compat?.title ?? profile?.title ?? '');
+	const kicker = $derived(cell?.kicker ?? feature?.kicker ?? support?.kicker ?? aggregatePanel?.kicker ?? compat?.kicker ?? workload?.kicker ?? 'Runtime profile');
+	const title = $derived(cell?.title ?? feature?.title ?? support?.title ?? aggregatePanel?.title ?? compat?.title ?? workload?.title ?? profile?.title ?? '');
 
 	// Close on a click outside the panel, unless that click opened something else in it
 	// (e.g. another result cell), which replaces the panel's contents instead.
@@ -1402,6 +1514,182 @@
 						{#if profile.notes.length}<ul class="notes small fg2">{#each profile.notes as n (n)}<li>{n}</li>{/each}</ul>{/if}
 					</section>
 				{/if}
+			{:else if workload}
+				<div class="ident wl-ident">
+					<span class="w5 mono wl-id">{workload.b.id}</span>
+					{#if workload.folderHref || workload.wasmHref}
+						<div class="wl-actions">
+							{#if workload.folderHref}
+								<a class="wl-icon-btn" href={workload.folderHref} target="_blank" rel="noopener noreferrer" aria-label="Open workload folder on GitHub" data-tip="Open folder on GitHub">
+									<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+										<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+									</svg>
+									<span>GitHub</span>
+									<span class="wl-ext" aria-hidden="true">↗</span>
+								</a>
+							{/if}
+							{#if workload.wasmHref}
+								<a class="wl-icon-btn" href={workload.wasmHref} target="_blank" rel="noopener noreferrer" aria-label="View out.wasm on GitHub" data-tip="View out.wasm on GitHub">
+									<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+										<path d="M14.74 0c0 .08 0 .16-.01.24a2.74 2.74 0 0 1-5.47 0c0-.08 0-.16-.01-.24H0v24h24V0h-9.26zM11.4 20.53l-1.15-5.67h-.03l-1.22 5.67H7.45l-1.66-8.24h1.47l.98 5.66h.03l1.24-5.66h1.36l1.13 5.73h.03l1.11-5.73h1.44l-1.83 8.24H11.4zm7.4 0l-.5-1.76h-2.66l-.41 1.76h-1.48l2.06-8.24h2.19l2.31 8.24h-1.51zm-2.85-3.03h2.03l-.99-3.65h-.04l-1 3.65z" />
+									</svg>
+									<span class="mono">.wasm</span>
+									<span class="wl-ext" aria-hidden="true">↗</span>
+								</a>
+							{/if}
+						</div>
+					{/if}
+				</div>
+				{#if workload.b.purpose}<p class="small fg2 wl-desc">{workload.b.purpose}</p>{/if}
+				<section class="sect">
+					<h3 class="kicker">Distribution <span class="fg3">· {workload.machine} · log scale, best left</span></h3>
+					{#each workload.metrics as m (m.id)}
+						{#if m.plot}
+							<div class="cmp">
+								<span class="small fg3 cmp-label">{m.short}</span>
+								<div>
+									<svg viewBox="0 0 340 24" class="dist" role="img" aria-label="{m.short} distribution across shown runtimes">
+										<line x1="10" x2="330" y1="12" y2="12" style="stroke:var(--fg3)" />
+										<line x1="10" x2="10" y1="7" y2="17" style="stroke:var(--fg3)" />
+										<line x1="330" x2="330" y1="7" y2="17" style="stroke:var(--fg3)" />
+										<rect x={m.plot.q1X.toFixed(1)} width={m.plot.boxW.toFixed(1)} y="5" height="14" style="fill:var(--bg3);stroke:var(--fg3)" />
+										<line x1={m.plot.medX.toFixed(1)} x2={m.plot.medX.toFixed(1)} y1="3" y2="21" style="stroke:var(--fg);stroke-width:1.5" />
+										{#each m.plot.dots as pt (pt.c.id)}
+											{@const on = workload.activeCfg?.id === pt.c.id}
+											{#if on}<circle cx={pt.cx.toFixed(1)} cy="12" r="7" style="fill:none;stroke:var(--fg);stroke-width:1.25;pointer-events:none" />{/if}
+											<circle
+												cx={pt.cx.toFixed(1)}
+												cy="12"
+												r={on ? 4.2 : 2.8}
+												style:fill={pt.c.hollow ? 'var(--bg2)' : pt.c.col}
+												style:stroke={on ? 'var(--bg2)' : pt.c.col}
+												style="stroke-width:1.2;pointer-events:none"
+											/>
+										{/each}
+										{#each m.plot.bands as band (band.c.id)}
+											<rect
+												x={band.x.toFixed(1)}
+												y="-6"
+												width={band.w.toFixed(1)}
+												height="36"
+												fill="transparent"
+												style="cursor:pointer"
+												role="button"
+												tabindex="-1"
+												aria-label="{band.c.rt} {band.c.be}: {band.label}"
+												onmouseenter={() => (workloadHover = band.c.id)}
+												onclick={() => {
+													if (m.cellMetric) {
+														ui.drawer = { type: 'cell', b: workload.b.id, c: band.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+													} else {
+														ui.openProfile(band.c.rt, band.c.id);
+													}
+												}}
+												onkeydown={(e) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.preventDefault();
+														if (m.cellMetric) {
+															ui.drawer = { type: 'cell', b: workload.b.id, c: band.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+														} else {
+															ui.openProfile(band.c.rt, band.c.id);
+														}
+													}
+												}}
+												data-tip="{band.c.rt} {band.c.be}: {band.label}"
+											/>
+										{/each}
+									</svg>
+									<div class="minmax mono"><span>{m.plot.loL}</span><span></span><span>{m.plot.hiL}</span></div>
+								</div>
+							</div>
+						{/if}
+					{/each}
+					{#if workload.activeCfg}
+						<ul class="legend small fg3">
+							<li><i class="lg-box"></i>middle 50%</li>
+							<li><i class="lg-med"></i>median</li>
+							<li><i class="lg-tail"></i>fastest – slowest</li>
+							<li><i class="lg-dot lg-ring" style:background={workload.activeCfg.col}></i>{workload.activeCfg.rt} {workload.activeCfg.be}</li>
+						</ul>
+					{/if}
+				</section>
+				<section class="sect">
+					<h3 class="kicker">Fastest <span class="fg3">· hover any place to ring above</span></h3>
+					<div class="wl-leader-panel">
+						<div class="tiles wl-leaders">
+							{#each workload.metrics as m (m.id)}
+								{@const first = m.places[0]}
+								{@const rest = workloadLeadersExpanded ? m.places.slice(1) : m.places.slice(1, 5)}
+								<div class="wl-leader">
+									<div class="wl-lead">
+										<span class="kicker">{m.leader}</span>
+										{#if first}
+											<button
+												class="wl-first"
+												class:hl={workload.activeCfg?.id === first.c.id}
+												onmouseenter={() => (workloadHover = first.c.id)}
+												onclick={() => {
+													ui.drawer = { type: 'cell', b: workload.b.id, c: first.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+												}}
+											>
+												<span class="mono wl-val">{first.label}</span>
+												<span class="wl-who">
+													<Swatch marker={first.c} size={8} />
+													<span class="w5 wl-rt">{first.c.rt}</span>
+												</span>
+												<span class="mono micro fg3 wl-be">{first.c.be}</span>
+											</button>
+										{:else}
+											<span class="small fg3">Unavailable</span>
+										{/if}
+									</div>
+									{#if rest.length}
+										<div class="wl-places">
+											{#each rest as p (p.c.id)}
+												<button
+													class="wl-place"
+													class:hl={workload.activeCfg?.id === p.c.id}
+													onmouseenter={() => (workloadHover = p.c.id)}
+													onclick={() => {
+														ui.drawer = { type: 'cell', b: workload.b.id, c: p.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+													}}
+												>
+													<span class="mono micro fg3">{ordinal(p.place)}</span>
+													<span class="wl-entrant">
+														<Swatch marker={p.c} size={6} />
+														<span class="wl-rt">{p.c.rt}</span>
+														<span class="mono micro fg3 wl-be">{p.c.be}</span>
+													</span>
+													<span class="mono micro wl-pv">{p.label}</span>
+												</button>
+											{/each}
+										</div>
+									{/if}
+								</div>
+							{/each}
+						</div>
+						<button class="wl-expand-bar hoverbg small" aria-expanded={workloadLeadersExpanded} onclick={() => (workloadLeadersExpanded = !workloadLeadersExpanded)}>
+							{workloadLeadersExpanded ? 'Show top five' : 'Show all results'} <span aria-hidden="true">{workloadLeadersExpanded ? '▴' : '▾'}</span>
+						</button>
+					</div>
+				</section>
+				{#if workload.about.length}
+					<section class="sect record">
+						<h3 class="kicker">About</h3>
+						<dl>
+							{#each workload.about as r (r.k)}
+								<div class="kv">
+									<dt class="fg3">{r.k}</dt>
+									<dd class="mono" class:fine={r.fine}>
+										{#if r.href}<a class="rlink" href={r.href} target={r.ext ? '_blank' : undefined} rel={r.ext ? 'noopener noreferrer' : undefined}>{r.v}{#if r.ext}<span class="ext" aria-hidden="true">↗</span>{/if}</a>
+										{:else}<span>{r.v}</span>{/if}
+										{#if r.copy}<button class="copy" onclick={() => copyValue(r.k, r.copy!)} aria-label={`Copy ${r.k}`} data-tip={copiedKey === r.k ? 'Copied' : `Copy full ${r.k.toLowerCase()}`}>{copiedKey === r.k ? '✓' : '⧉'}</button>{/if}
+									</dd>
+								</div>
+							{/each}
+						</dl>
+					</section>
+				{/if}
 			{/if}
 		</div>{/key}
 		{#if aggregatePanel}
@@ -1439,6 +1727,12 @@
 				<a class="primary" href={siteHref(benchHref(cell.b.id))}>Open benchmark page</a>
      <RunLocally workloads={[cell.b.id]} engines={[cell.reproduce]} artifact={cell.artifact} contract={cell.contract} pinned />
 				<button class="outline" onclick={() => ui.openProfile(cell.c.rt, cell.c.id)}>{cell.c.rt} profile</button>
+			</div>
+		{/if}
+		{#if workload}
+			<div class="foot wl-foot">
+				<a class="primary" href={siteHref(benchHref(workload.b.id))}>Open benchmark page</a>
+				<RunLocally workloads={[workload.b.id]} engines={workload.engines} artifact={workload.b.artifactSha256 || undefined} pinned />
 			</div>
 		{/if}
 	</div>
@@ -2091,5 +2385,183 @@
 		.stats {
 			grid-template-columns: repeat(2, 1fr);
 		}
+	}
+	.wl-desc {
+		margin: 0;
+	}
+	.wl-ident {
+		flex-wrap: nowrap;
+		gap: 8px;
+	}
+	.wl-id {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.wl-actions {
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex: none;
+	}
+	.wl-icon-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 3px 8px;
+		font-size: 11px;
+		border: 1px solid var(--line2);
+		color: var(--fg2);
+		background: var(--bg);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.wl-ext {
+		color: var(--fg3);
+		font-size: 10px;
+		line-height: 1;
+	}
+	.wl-icon-btn:hover {
+		color: var(--fg);
+		border-color: var(--fg3);
+		background: var(--hover);
+	}
+	.wl-foot {
+		align-items: start;
+	}
+	.wl-foot > :global(.reproduce) {
+		padding: 0;
+		text-align: left;
+		width: 100%;
+	}
+	.wl-foot :global(.run-local) {
+		width: 100%;
+		padding: 8px 10px;
+		font-size: 12px;
+		border: 1px solid var(--line2);
+		border-radius: 0;
+		background: var(--bg2);
+		color: var(--fg);
+	}
+	.wl-foot :global(.run-local:hover:not(:disabled)) {
+		border-color: var(--fg3);
+		background: var(--hover);
+	}
+	.wl-foot :global(.repro-command) {
+		grid-column: 1 / -1;
+		padding: 8px 0 0;
+		font-size: 11px;
+	}
+	.wl-leader-panel {
+		min-width: 0;
+	}
+	.wl-leaders {
+		grid-template-columns: 1fr;
+	}
+	.wl-leader {
+		padding: 10px 12px;
+		display: grid;
+		grid-template-columns: 132px minmax(0, 1fr);
+		gap: 12px;
+		align-items: start;
+		min-width: 0;
+	}
+	.wl-lead {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
+	}
+	.wl-leader .kicker {
+		font-size: 10px;
+		letter-spacing: 0.05em;
+	}
+	.wl-first {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		text-align: left;
+		padding: 3px 5px;
+		margin: -3px -5px;
+		min-width: 0;
+	}
+	.wl-first:hover,
+	.wl-first.hl,
+	.wl-place:hover,
+	.wl-place.hl {
+		background: var(--bg3);
+		box-shadow: inset 2px 0 0 var(--fg);
+	}
+	.wl-val {
+		font-size: 19px;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.15;
+	}
+	.wl-who {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		min-width: 0;
+		font-size: 12px;
+		margin-top: 2px;
+	}
+	.wl-be {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.wl-places {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding-left: 12px;
+		border-left: 1px solid var(--line);
+		min-width: 0;
+	}
+	.wl-place {
+		display: grid;
+		grid-template-columns: 24px minmax(0, 1fr) auto;
+		gap: 5px;
+		align-items: baseline;
+		text-align: left;
+		padding: 2px 5px;
+		margin: 0 -5px;
+	}
+	.wl-entrant {
+		display: flex;
+		align-items: baseline;
+		gap: 5px;
+		min-width: 0;
+		font-size: 12px;
+	}
+	.wl-entrant .wl-rt {
+		flex: none;
+		max-width: 65%;
+	}
+	.wl-rt {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.wl-pv {
+		white-space: nowrap;
+		color: var(--fg2);
+	}
+	.wl-expand-bar {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		width: 100%;
+		padding: 6px 10px;
+		border: 1px solid var(--line);
+		border-top: 0;
+		border-radius: 0 0 4px 4px;
+		background: var(--bg2);
+		color: var(--fg3);
 	}
 </style>

@@ -96,7 +96,6 @@
 	<nav class="actions" aria-label="Go somewhere else">
 		<a class="btn-primary" href={siteHref('/benchmarks')}>Benchmarks</a>
 		<a class="btn-outline" href={siteHref('/features')}>Features</a>
-		<a class="btn-outline" href={siteHref('/history')}>History</a>
 	</nav>
 </section>
 

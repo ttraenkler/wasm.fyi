@@ -40,7 +40,7 @@
 	// `base` is relative during SSR; resolve it against the page URL for an absolute path.
 	const ogImage = $derived(SITE_ORIGIN + new URL(base + '/og/' + og.slug + '.png', page.url).pathname);
 
-	const SCOPED = ['/benchmarks', '/bench/[...id]', '/history', '/features', '/[proposal=proposal]'];
+	const SCOPED = ['/benchmarks', '/bench/[...id]', '/features', '/[proposal=proposal]'];
 	const showScope = $derived(SCOPED.includes(page.route.id ?? ''));
 
 	// URL ⇄ state. Reading happens after each navigation; writing mirrors state
@@ -78,7 +78,6 @@
   void Promise.resolve().then(async()=>{
    if(!active)return;
    await connectSite();
-   if(active&&apiView.ready&&route==='/history')void loadHistory({...scope,baseline:ui.baseline,hide:{...ui.scope.hide}},historyMetric);
   });
   return ()=>{active=false};
  });
@@ -163,7 +162,7 @@
 			}
 		}
 		const rid = page.route.id;
-		if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (rid === '/benchmarks' || rid === '/history') && !ui.drawer) {
+		if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && rid === '/benchmarks' && !ui.drawer) {
 			const i = OTM_KEYS.indexOf(ui.otMetric);
 			ui.otMetric = OTM_KEYS[(i + (e.key === 'ArrowRight' ? 1 : -1) + OTM_KEYS.length) % OTM_KEYS.length];
 		}

@@ -150,14 +150,6 @@ import MarkerKey from '../MarkerKey.svelte';
 	});
 
 	const sh = $derived(hover?.i ?? null);
-	// Links carry the selected range so the history report opens on it.
-	const histHref = (id: CfgId) =>
-		href('/history', {
-			cfg: id === 'A' ? null : id,
-			ot: ui.otMetric === 'exec' ? null : ui.otMetric,
-			from: full ? null : ui.histFrom,
-			to: full ? null : ui.histTo
-		});
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && range.clear()} />
@@ -174,8 +166,7 @@ import MarkerKey from '../MarkerKey.svelte';
 			noun="metric"
 		/>
 		<MarkerKey note="changes use matched workloads" />
-		{#if !full}<button class="link-quiet s12" onclick={() => { ui.histFrom = 0; ui.histTo = SNAPS.length - 1; }}>reset range</button>{/if}
-		<a class="link-quiet push" href={siteHref(histHref(ui.histCfg))}>History</a>
+		{#if !full}<button class="link-quiet s12 push" onclick={() => { ui.histFrom = 0; ui.histTo = SNAPS.length - 1; }}>reset range</button>{/if}
 	</div>
  {#if apiHistory.loading&&SNAPS.length&&!historyPending(ui.machine)}<p class="small fg3" role="status">Loading selected history…</p>{/if}
  {#if apiHistory.error}<p role="alert">{apiHistory.error}</p>{/if}
@@ -212,11 +203,11 @@ import MarkerKey from '../MarkerKey.svelte';
 			</thead>
 			<tbody>
 				{#each rows as h (h.c.id)}
-					<tr class="hoverbg" onclick={() => goto(histHref(h.c.id))}>
+					<tr class="hoverbg" onclick={() => ui.openProfile(h.c.rt, h.c.id)}>
 						<td class="nowrap w1">
-							<a class="rt" href={siteHref(histHref(h.c.id))} data-tip-card={tipCard({ who: tipWho(h.c, verAt(h.c.id,SNAPS.length-1,ui.machine)), note: h.c.kind, action: 'open full history' })}>
+							<button class="rt" onclick={(e) => { e.stopPropagation(); ui.openProfile(h.c.rt, h.c.id); }} data-tip-card={tipCard({ who: tipWho(h.c, verAt(h.c.id,SNAPS.length-1,ui.machine)), note: h.c.kind, action: 'open runtime profile' })}>
 								<RtLabel c={h.c} mono />
-							</a>
+							</button>
 						</td>
 						<td class="spark-td">
 							<div class="spark">

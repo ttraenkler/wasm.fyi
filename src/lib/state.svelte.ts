@@ -21,7 +21,8 @@ export type Drawer =
 	| { type: 'support'; fam: string; c: CfgId; channel: 'stable' | 'development'; peers: CfgId[] }
 	| { type: 'aggregate'; c: CfgId; group: 'lat' | 'mem'; col: number }
 	| { type: 'compat'; fam: string; cid: CfgId; kid?: number }
-	| { type: 'profile'; rt: string; c?: CfgId };
+	| { type: 'profile'; rt: string; c?: CfgId }
+	| { type: 'workload'; b: string };
 
 type Codec<T> = { param: string; def: T; parse: (s: string) => T | undefined; ser: (v: T) => string };
 
@@ -307,6 +308,11 @@ class UiState {
 	/** Open a runtime profile for one backend; without `c` the runtime's first backend on this machine. */
 	openProfile(rt: string, c?: CfgId) {
 		this.drawer = { type: 'profile', rt, c };
+	}
+
+	/** Open the workload summary sidebar for one workload id. */
+	openWorkload(b: string) {
+		this.drawer = { type: 'workload', b };
 	}
 }
 

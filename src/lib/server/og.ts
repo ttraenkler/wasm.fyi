@@ -60,14 +60,6 @@ const ART: Record<OgSlug, () => Grid> = {
 		});
 		return g;
 	},
-	// Three series trending over time.
-	history: () => {
-		const g = blank(16, 12);
-		plot(g, 1, (x) => 9.4 - x * 0.2 + Math.sin(x * 0.8) * 0.5);
-		plot(g, 0, (x) => 5.8 - x * 0.1 + Math.sin(x * 0.6 + 2) * 0.45);
-		plot(g, 3, (x) => 1.8 + Math.sin(x * 0.5 + 1) * 0.4);
-		return g;
-	},
 	// A compatibility matrix: runtimes down the side, tests across.
 	features: () => {
 		const r = rng(7);
