@@ -1,0 +1,17 @@
+[package]
+name = "wasmfyi_ed25519_dalek_verify"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ed25519-dalek = { version = "2.1", default-features = false, features = ["fast"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

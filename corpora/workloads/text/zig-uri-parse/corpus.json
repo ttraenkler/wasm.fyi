@@ -1,0 +1,23 @@
+{
+  "id": "text/zig-uri-parse",
+  "name": "zig-uri-parse",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "RFC 3986 URI parsing and component extraction using Zig std.Uri",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.Uri",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1068897941
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

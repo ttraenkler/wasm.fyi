@@ -1,0 +1,23 @@
+{
+  "id": "graphics/stb-image-decode-png",
+  "name": "stb-image-decode-png",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "Decode in-memory PNG via upstream stb_image (encoded with stb_image_write)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "stb",
+    "version": "master",
+    "repository": "https://github.com/nothings/stb",
+    "license": "MIT OR Unlicense"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1970730437
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

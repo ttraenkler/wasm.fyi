@@ -1,0 +1,23 @@
+{
+  "id": "compression/lz4-compress-text",
+  "name": "lz4-compress-text",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Compress structured JSON/text payload using upstream LZ4",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "lz4",
+    "version": "1.10.0",
+    "repository": "https://github.com/lz4/lz4",
+    "license": "BSD-2-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    11300133
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

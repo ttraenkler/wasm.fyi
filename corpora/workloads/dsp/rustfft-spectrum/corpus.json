@@ -1,0 +1,23 @@
+{
+  "id": "dsp/rustfft-spectrum",
+  "name": "rustfft-spectrum",
+  "family": "dsp",
+  "category": "Audio & DSP",
+  "description": "Compute batched 1024-point complex FFT spectra using rustfft",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "rustfft",
+    "version": "6.2",
+    "repository": "https://github.com/ejmahler/RustFFT",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    2517713
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

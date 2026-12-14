@@ -1,0 +1,23 @@
+{
+  "id": "crypto/as-sha256-merkle",
+  "name": "as-sha256-merkle",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Compute a 256-leaf SHA-256 Merkle tree root in AssemblyScript",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "AssemblyScript",
+    "version": "0.28.21",
+    "repository": "https://github.com/AssemblyScript/assemblyscript",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1125811324
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

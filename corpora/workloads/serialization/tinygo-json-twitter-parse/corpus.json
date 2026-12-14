@@ -1,0 +1,23 @@
+{
+  "id": "serialization/tinygo-json-twitter-parse",
+  "name": "tinygo-json-twitter-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse a pre-baked Twitter timeline JSON payload using Go encoding/json compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go encoding/json",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    13710882
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

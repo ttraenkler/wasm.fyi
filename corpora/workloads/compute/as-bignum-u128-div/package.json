@@ -1,0 +1,9 @@
+{
+  "name": "wasmfyi-as-bignum-u128-div",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "assemblyscript": "^0.28.21",
+    "as-bignum": "^0.3.1"
+  }
+}

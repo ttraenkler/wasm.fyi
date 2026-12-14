@@ -1,0 +1,23 @@
+{
+  "id": "engines/lua-json-parser",
+  "name": "lua-json-parser",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Recursive-descent JSON parser and evaluator running inside the upstream Lua 5.4 VM",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "Lua",
+    "version": "5.4",
+    "repository": "https://github.com/lua/lua",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    33614360
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

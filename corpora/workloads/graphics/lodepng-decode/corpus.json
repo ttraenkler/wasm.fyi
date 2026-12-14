@@ -1,0 +1,23 @@
+{
+  "id": "graphics/lodepng-decode",
+  "name": "lodepng-decode",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "PNG image decoding of a 64x64 RGBA PNG using upstream LodePNG",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "lodepng",
+    "version": "master",
+    "repository": "https://github.com/lvandeve/lodepng",
+    "license": "Zlib"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    451903941
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

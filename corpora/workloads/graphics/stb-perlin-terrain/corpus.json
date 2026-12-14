@@ -1,0 +1,23 @@
+{
+  "id": "graphics/stb-perlin-terrain",
+  "name": "stb-perlin-terrain",
+  "family": "graphics",
+  "category": "3D & rendering",
+  "description": "3D FBM Perlin noise terrain heightmap synthesis using upstream stb_perlin",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "stb",
+    "version": "master",
+    "repository": "https://github.com/nothings/stb",
+    "license": "MIT OR Unlicense"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    648250514
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "serialization/toml-manifest-parse",
+  "name": "toml-manifest-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse realistic Cargo and service configuration TOML manifests using toml",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "toml",
+    "version": "0.8",
+    "repository": "https://github.com/toml-rs/toml",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    2079029532
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

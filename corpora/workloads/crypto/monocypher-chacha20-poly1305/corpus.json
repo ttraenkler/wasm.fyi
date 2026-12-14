@@ -1,0 +1,23 @@
+{
+  "id": "crypto/monocypher-chacha20-poly1305",
+  "name": "monocypher-chacha20-poly1305",
+  "family": "crypto",
+  "category": "Cryptography",
+  "description": "Authenticated encryption (ChaCha20-Poly1305 AEAD) using upstream Monocypher",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "Monocypher",
+    "version": "4.0.2",
+    "repository": "https://github.com/LoupVaillant/Monocypher",
+    "license": "BSD-2-Clause OR CC0-1.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    318947182
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

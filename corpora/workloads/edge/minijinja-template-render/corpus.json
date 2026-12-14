@@ -1,0 +1,23 @@
+{
+  "id": "edge/minijinja-template-render",
+  "name": "minijinja-template-render",
+  "family": "edge",
+  "category": "Web, HTTP & edge",
+  "description": "Render HTML page templates with loops, filters, and escaping using minijinja",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "minijinja",
+    "version": "2.5",
+    "repository": "https://github.com/mitsuhiko/minijinja",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    964011035
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

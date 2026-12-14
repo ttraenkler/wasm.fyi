@@ -1,0 +1,9 @@
+{
+  "name": "wasmfyi-as-base64-codec",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "assemblyscript": "^0.28.21",
+    "as-base64": "^0.2.0"
+  }
+}

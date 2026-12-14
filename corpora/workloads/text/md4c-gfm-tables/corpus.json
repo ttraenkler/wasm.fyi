@@ -1,0 +1,23 @@
+{
+  "id": "text/md4c-gfm-tables",
+  "name": "md4c-gfm-tables",
+  "family": "text",
+  "category": "Text & parsing",
+  "description": "GitHub-Flavored Markdown (tables, autolinks, strikethrough) using upstream md4c",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "md4c",
+    "version": "0.5.2",
+    "repository": "https://github.com/mity/md4c",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1504595909
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

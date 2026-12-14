@@ -62,7 +62,7 @@ func TestDashboardAuthEndpointsAndTelemetry(t *testing.T) {
 	}
 
 	// 3. Record pageview via /api/event (with trusted proxy X-Forwarded-For) and API requests
-	evReq := httptest.NewRequest(http.MethodPost, "/api/event", strings.NewReader(`{"path":"/bench/kernels/image-blur","referrer":"github.com","screen":"Desktop"}`))
+	evReq := httptest.NewRequest(http.MethodPost, "/api/event", strings.NewReader(`{"path":"/bench/serialization/yyjson-twitter-parse","referrer":"github.com","screen":"Desktop"}`))
 	evReq.RemoteAddr = "127.0.0.1:43211"
 	evReq.Header.Set("Origin", "https://wasm.fyi")
 	evReq.Header.Set("X-Forwarded-For", "198.51.100.42")
@@ -185,7 +185,7 @@ func TestDashboardAuthEndpointsAndTelemetry(t *testing.T) {
 	anRec := httptest.NewRecorder()
 	h.ServeHTTP(anRec, anReq)
 	body := anRec.Body.String()
-	for _, want := range []string{`"curl/8"`, `"ClaudeBot/1"`, `"/llms.txt"`, `"wago-railshot"`, `"kernels/image-blur"`} {
+	for _, want := range []string{`"curl/8"`, `"ClaudeBot/1"`, `"/llms.txt"`, `"wago-railshot"`, `"serialization/yyjson-twitter-parse"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("analytics JSON missing %s (got %.400s)", want, body)
 		}

@@ -1,0 +1,23 @@
+{
+  "id": "crypto/ed25519-dalek-verify",
+  "name": "ed25519-dalek-verify",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Ed25519 signing and signature verification using ed25519-dalek",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "ed25519-dalek",
+    "version": "2.1",
+    "repository": "https://github.com/dalek-cryptography/curve25519-dalek",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    630385590
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

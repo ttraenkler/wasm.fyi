@@ -1,0 +1,23 @@
+{
+  "id": "compression/lz4-flex-block-codec",
+  "name": "lz4-flex-block-codec",
+  "family": "compression",
+  "category": "Compression",
+  "description": "LZ4 block compress and decompress structured JSON using lz4_flex",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "lz4_flex",
+    "version": "0.11",
+    "repository": "https://github.com/PSeitz/lz4_flex",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    871573185
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

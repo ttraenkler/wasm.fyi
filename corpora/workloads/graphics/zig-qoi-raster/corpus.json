@@ -1,0 +1,23 @@
+{
+  "id": "graphics/zig-qoi-raster",
+  "name": "zig-qoi-raster",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "QOI (Quite OK Image) lossless RGBA encoder and decoder in Zig",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "QOI spec",
+    "version": "1.0",
+    "repository": "https://github.com/phoboslab/qoi",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1980486245
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

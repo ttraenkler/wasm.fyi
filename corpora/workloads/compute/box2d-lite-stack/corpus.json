@@ -1,0 +1,23 @@
+{
+  "id": "compute/box2d-lite-stack",
+  "name": "box2d-lite-stack",
+  "family": "compute",
+  "category": "Physics & simulation",
+  "description": "2D rigid-body stacked pyramid physics simulation using upstream box2d-lite",
+  "language": "C++",
+  "compiler": "zig c++ (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "box2d-lite",
+    "version": "master",
+    "repository": "https://github.com/erincatto/box2d-lite",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    2138161320
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

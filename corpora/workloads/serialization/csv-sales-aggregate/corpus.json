@@ -1,0 +1,23 @@
+{
+  "id": "serialization/csv-sales-aggregate",
+  "name": "csv-sales-aggregate",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse and aggregate multi-column sales CSV rows using the csv crate",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "csv",
+    "version": "1.3",
+    "repository": "https://github.com/BurntSushi/rust-csv",
+    "license": "Unlicense OR MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    536847024
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

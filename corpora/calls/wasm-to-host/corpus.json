@@ -1,0 +1,24 @@
+{
+  "id": "calls/wasm-to-host",
+  "name": "wasm-to-host",
+  "family": "calls",
+  "kind": "call_wasm_to_host",
+  "category": "Call latency",
+  "description": "Wasm loop invoking an imported typed identity host function 1,000,000 times (Wasm → Host → Wasm)",
+  "language": "WAT",
+  "compiler": "wat2wasm (WABT)",
+  "upstream": {
+    "name": "wasm.fyi",
+    "version": "1.0",
+    "repository": "https://github.com/wasm-fyi/wasm.fyi",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "loop_host",
+  "args": [1000000],
+  "expected": [1000000],
+  "iterations": 1000000,
+  "imports": "host_bench",
+  "abi": "core",
+  "wasm_version": "1.0"
+}

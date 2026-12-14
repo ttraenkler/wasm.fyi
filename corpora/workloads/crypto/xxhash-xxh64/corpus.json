@@ -1,0 +1,23 @@
+{
+  "id": "crypto/xxhash-xxh64",
+  "name": "xxhash-xxh64",
+  "family": "crypto",
+  "category": "Cryptography",
+  "description": "XXH64 streaming and bulk hashing using upstream xxHash",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "xxHash",
+    "version": "0.8.3",
+    "repository": "https://github.com/Cyan4973/xxHash",
+    "license": "BSD-2-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    12565116
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

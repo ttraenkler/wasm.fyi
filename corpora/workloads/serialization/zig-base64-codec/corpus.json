@@ -1,0 +1,23 @@
+{
+  "id": "serialization/zig-base64-codec",
+  "name": "zig-base64-codec",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "URL-safe Base64 encode and decode binary payloads using Zig std.base64",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.base64",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1861975885
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

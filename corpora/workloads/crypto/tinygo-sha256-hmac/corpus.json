@@ -1,0 +1,23 @@
+{
+  "id": "crypto/tinygo-sha256-hmac",
+  "name": "tinygo-sha256-hmac",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Chained HMAC-SHA256 and SHA-256 digests using Go crypto/sha256 + crypto/hmac compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go crypto/sha256",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    795871671
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

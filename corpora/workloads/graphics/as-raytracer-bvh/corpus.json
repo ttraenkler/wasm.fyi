@@ -1,0 +1,23 @@
+{
+  "id": "graphics/as-raytracer-bvh",
+  "name": "as-raytracer-bvh",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "Render a 64x64 multi-sphere raytraced scene with shadows and reflections in AssemblyScript",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "AssemblyScript",
+    "version": "0.28.21",
+    "repository": "https://github.com/AssemblyScript/assemblyscript",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1368594
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

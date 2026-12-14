@@ -1,0 +1,23 @@
+{
+  "id": "compression/as-lz77-codec",
+  "name": "as-lz77-codec",
+  "family": "compression",
+  "category": "Compression",
+  "description": "LZ77 sliding-window compression and decompression over pre-baked JSON in AssemblyScript",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "AssemblyScript",
+    "version": "0.28.21",
+    "repository": "https://github.com/AssemblyScript/assemblyscript",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    699252029
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

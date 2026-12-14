@@ -1,0 +1,23 @@
+{
+  "id": "polybench/gemm",
+  "name": "gemm",
+  "family": "polybench",
+  "category": "Linear algebra",
+  "description": "Dense matrix multiply C = alpha*A*B + beta*C (PolyBench/C 4.2.1)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "PolyBench/C",
+    "version": "4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "license": "BSD-style (PolyBench/C)"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    167355823
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "graphics/meshoptimizer-vertex-cache",
+  "name": "meshoptimizer-vertex-cache",
+  "family": "graphics",
+  "category": "3D & rendering",
+  "description": "C++ GPU post-transform vertex cache & overdraw optimization using upstream meshoptimizer",
+  "language": "C++",
+  "compiler": "zig c++ (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "meshoptimizer",
+    "version": "0.22",
+    "repository": "https://github.com/zeux/meshoptimizer",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1542869700
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

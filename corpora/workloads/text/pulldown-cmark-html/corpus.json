@@ -1,0 +1,23 @@
+{
+  "id": "text/pulldown-cmark-html",
+  "name": "pulldown-cmark-html",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Parse CommonMark + GFM tables/strikethrough to HTML using pulldown-cmark",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "pulldown-cmark",
+    "version": "0.12",
+    "repository": "https://github.com/pulldown-cmark/pulldown-cmark",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1742167897
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

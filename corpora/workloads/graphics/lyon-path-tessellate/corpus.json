@@ -1,0 +1,23 @@
+{
+  "id": "graphics/lyon-path-tessellate",
+  "name": "lyon-path-tessellate",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "Tessellate complex 2D vector B\u00e9zier paths into triangle meshes using lyon_tessellation",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "lyon_tessellation",
+    "version": "1.0",
+    "repository": "https://github.com/nical/lyon",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    161797381
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

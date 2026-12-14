@@ -1,0 +1,23 @@
+{
+  "id": "engines/lua-table-sort",
+  "name": "lua-table-sort",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Build, sort, filter, and aggregate 2,048 structured records inside the upstream Lua 5.4 VM",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "Lua",
+    "version": "5.4",
+    "repository": "https://github.com/lua/lua",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    202024359
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

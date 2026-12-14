@@ -1,0 +1,23 @@
+{
+  "id": "text/url-normalize-parse",
+  "name": "url-normalize-parse",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "WHATWG URL parsing, normalization, and query parameter decoding using the url crate",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "url",
+    "version": "2.5",
+    "repository": "https://github.com/servo/rust-url",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1211788829
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

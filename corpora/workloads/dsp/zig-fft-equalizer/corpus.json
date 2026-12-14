@@ -1,0 +1,23 @@
+{
+  "id": "dsp/zig-fft-equalizer",
+  "name": "zig-fft-equalizer",
+  "family": "dsp",
+  "category": "Audio & DSP",
+  "description": "Radix-2 Cooley-Tukey FFT spectral equalizer over 1024-sample audio frames in Zig",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.math",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1636263
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

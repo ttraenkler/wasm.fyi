@@ -1,0 +1,23 @@
+{
+  "id": "edge/tinygo-http-headers",
+  "name": "tinygo-http-headers",
+  "family": "edge",
+  "category": "Web, HTTP & edge",
+  "description": "Parse and canonicalize HTTP/1.1 MIME headers using Go net/textproto compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go net/textproto",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    565701397
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

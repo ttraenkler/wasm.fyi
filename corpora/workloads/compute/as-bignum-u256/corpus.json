@@ -1,0 +1,23 @@
+{
+  "id": "compute/as-bignum-u256",
+  "name": "as-bignum-u256",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "256-bit unsigned integer arithmetic and modular reduction using as-bignum",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "as-bignum",
+    "version": "0.3.1",
+    "repository": "https://github.com/near/as-bignum",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    7644311
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

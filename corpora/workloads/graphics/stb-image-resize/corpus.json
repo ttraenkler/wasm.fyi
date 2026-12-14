@@ -1,0 +1,23 @@
+{
+  "id": "graphics/stb-image-resize",
+  "name": "stb-image-resize",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "High-quality RGBA image resampling using upstream stb_image_resize",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "stb",
+    "version": "master",
+    "repository": "https://github.com/nothings/stb",
+    "license": "MIT OR Unlicense"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    855836728
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "polybench/cholesky",
+  "name": "cholesky",
+  "family": "polybench",
+  "category": "Linear algebra",
+  "description": "Cholesky symmetric positive-definite decomposition (PolyBench/C 4.2.1)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "PolyBench/C",
+    "version": "4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "license": "BSD-style (PolyBench/C)"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1642682489
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

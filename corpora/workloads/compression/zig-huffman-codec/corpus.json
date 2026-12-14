@@ -1,0 +1,23 @@
+{
+  "id": "compression/zig-huffman-codec",
+  "name": "zig-huffman-codec",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Canonical Huffman frequency analysis, encoding, and bit-stream decoding in Zig",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1334386413
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

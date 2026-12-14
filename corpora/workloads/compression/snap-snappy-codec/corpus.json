@@ -1,0 +1,23 @@
+{
+  "id": "compression/snap-snappy-codec",
+  "name": "snap-snappy-codec",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Google Snappy compress and decompress structured JSON using snap",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "snap",
+    "version": "1.1",
+    "repository": "https://github.com/BurntSushi/rust-snappy",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    157875045
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

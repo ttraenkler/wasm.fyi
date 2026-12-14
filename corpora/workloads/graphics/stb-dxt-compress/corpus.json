@@ -1,0 +1,23 @@
+{
+  "id": "graphics/stb-dxt-compress",
+  "name": "stb-dxt-compress",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "BC1/DXT1 GPU texture block compression using upstream stb_dxt",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "stb",
+    "version": "master",
+    "repository": "https://github.com/nothings/stb",
+    "license": "MIT OR Unlicense"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    822744184
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

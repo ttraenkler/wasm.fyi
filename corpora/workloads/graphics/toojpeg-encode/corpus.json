@@ -1,0 +1,23 @@
+{
+  "id": "graphics/toojpeg-encode",
+  "name": "toojpeg-encode",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "C++ baseline JPEG encoding of a 64x64 RGB image using upstream TooJpeg",
+  "language": "C++",
+  "compiler": "zig c++ (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "toojpeg",
+    "version": "master",
+    "repository": "https://github.com/stbrumme/toojpeg",
+    "license": "Zlib"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1047939974
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

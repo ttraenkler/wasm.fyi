@@ -1,0 +1,23 @@
+{
+  "id": "serialization/cjson-twitter-roundtrip",
+  "name": "cjson-twitter-roundtrip",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse, mutate, and serialize Twitter timeline JSON using upstream cJSON",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "cJSON",
+    "version": "1.7.18",
+    "repository": "https://github.com/DaveGamble/cJSON",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    403460881
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "graphics/earcut-triangulate",
+  "name": "earcut-triangulate",
+  "family": "graphics",
+  "category": "Geometry",
+  "description": "C++ 2D polygon-with-holes triangulation using upstream mapbox/earcut.hpp",
+  "language": "C++",
+  "compiler": "zig c++ (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "earcut.hpp",
+    "version": "2.2.4",
+    "repository": "https://github.com/mapbox/earcut.hpp",
+    "license": "ISC"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1170009418
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

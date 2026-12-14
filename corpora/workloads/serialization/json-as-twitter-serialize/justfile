@@ -1,0 +1,13 @@
+# Standalone AssemblyScript Wasm 1.0 (MVP) benchmark: serialization/json-as-twitter-serialize
+
+install:
+    npm install --no-audit --no-fund
+
+build:
+    npx asc assembly/index.ts --transform json-as/transform -O3 --noAssert --runtime stub \
+      --disable simd --disable bulk-memory --disable sign-extension --disable nontrapping-f2i -o out.wasm
+    wasm-opt --remove-imports --mvp-features -O3 out.wasm -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -rf out.wasm node_modules

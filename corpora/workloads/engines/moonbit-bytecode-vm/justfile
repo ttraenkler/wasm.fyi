@@ -1,0 +1,18 @@
+# Standalone MoonBit Wasm 1.0 (MVP) benchmark: engines/moonbit-bytecode-vm
+
+install:
+    @echo "Self-contained (uses MoonBit core standard library)"
+
+build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="$HOME/.moon/bin:$PATH"
+    moon build --target wasm --release
+    WASM=$(find _build/wasm/release -name "*.wasm" | head -1)
+    wasm-opt --remove-imports --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-multivalue \
+      --llvm-memory-copy-fill-lowering --llvm-nontrapping-fptoint-lowering --signext-lowering \
+      -O3 "$WASM" -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -rf out.wasm _build target

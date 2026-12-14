@@ -1,0 +1,23 @@
+{
+  "id": "serialization/quick-xml-feed-parse",
+  "name": "quick-xml-feed-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Stream-parse an RSS/Atom XML news feed using quick-xml",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "quick-xml",
+    "version": "0.37",
+    "repository": "https://github.com/tafia/quick-xml",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1439577073
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "text/similar-text-diff",
+  "name": "similar-text-diff",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Compute line-level Myers text diffs between document revisions using similar",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "similar",
+    "version": "2.6",
+    "repository": "https://github.com/mitsuhiko/similar",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    133172893
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

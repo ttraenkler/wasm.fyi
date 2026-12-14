@@ -1,0 +1,23 @@
+{
+  "id": "serialization/json-as-twitter-parse",
+  "name": "json-as-twitter-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse a pre-baked Twitter timeline JSON payload using json-as (SWAR/MVP mode)",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "json-as",
+    "version": "2.1.0",
+    "repository": "https://github.com/JairusSW/json-as",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    2050885413
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

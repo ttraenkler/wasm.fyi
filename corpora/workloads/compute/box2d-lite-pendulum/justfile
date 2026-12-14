@@ -1,0 +1,14 @@
+# Standalone C++ Wasm 1.0 (MVP) benchmark: compute/box2d-lite-pendulum
+
+install:
+    @echo "Self-contained (upstream box2d-lite vendored in vendor/)"
+
+build:
+    zig c++ -target wasm32-wasi -mcpu=mvp -O3 -DNDEBUG -fno-fast-math -ffp-contract=off \
+      -ffunction-sections -fdata-sections -mexec-model=reactor -Wl,--gc-sections -Wl,--strip-all \
+      -Ivendor -std=c++17 -fno-exceptions -fno-rtti src/main.cpp vendor/Arbiter.cpp vendor/Body.cpp vendor/Collide.cpp vendor/Joint.cpp vendor/World.cpp -o out.wasm
+    wasm-opt --remove-imports --mvp-features -O3 out.wasm -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

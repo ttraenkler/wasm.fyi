@@ -1,0 +1,23 @@
+{
+  "id": "serialization/moonbit-json-twitter-parse",
+  "name": "moonbit-json-twitter-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Recursive-descent JSON parser over a pre-baked Twitter timeline payload in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1297311161
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

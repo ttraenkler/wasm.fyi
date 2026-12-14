@@ -1,0 +1,23 @@
+{
+  "id": "text/moonbit-expr-eval",
+  "name": "moonbit-expr-eval",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Recursive-descent arithmetic expression parser and algebraic AST evaluator in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1504306117
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

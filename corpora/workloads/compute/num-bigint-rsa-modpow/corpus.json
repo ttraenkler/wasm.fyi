@@ -1,0 +1,23 @@
+{
+  "id": "compute/num-bigint-rsa-modpow",
+  "name": "num-bigint-rsa-modpow",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "1024-bit modular exponentiation (RSA-style) using num-bigint",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "num-bigint",
+    "version": "0.4",
+    "repository": "https://github.com/rust-num/num-bigint",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1311647973
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "engines/moonbit-bytecode-vm",
+  "name": "moonbit-bytecode-vm",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Stack-based bytecode virtual machine executing an arithmetic loop program in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    303502816
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

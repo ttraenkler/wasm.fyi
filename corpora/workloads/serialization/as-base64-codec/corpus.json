@@ -1,0 +1,23 @@
+{
+  "id": "serialization/as-base64-codec",
+  "name": "as-base64-codec",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Base64 encode and decode binary buffers using the as-base64 library",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "as-base64",
+    "version": "0.2.0",
+    "repository": "https://github.com/near/as-base64",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1492587701
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

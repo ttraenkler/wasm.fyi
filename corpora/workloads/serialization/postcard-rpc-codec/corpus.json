@@ -1,0 +1,23 @@
+{
+  "id": "serialization/postcard-rpc-codec",
+  "name": "postcard-rpc-codec",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Encode and decode compact binary RPC frames using postcard",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "postcard",
+    "version": "1.1",
+    "repository": "https://github.com/jamesmunns/postcard",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    2072322245
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

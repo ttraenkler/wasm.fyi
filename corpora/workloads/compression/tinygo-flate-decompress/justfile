@@ -1,0 +1,20 @@
+# Standalone TinyGo Wasm 1.0 (MVP) benchmark: compression/tinygo-flate-decompress
+
+install:
+    @echo "Self-contained (uses Go standard library compiled with TinyGo)"
+
+build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    TG_GOROOT="$(GOTOOLCHAIN=go1.26.0 go env GOROOT)"
+    GOTOOLCHAIN=local GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" \
+      tinygo build -target=wasm-unknown -opt=2 -no-debug -panic=trap -o raw.wasm .
+    wasm-opt --remove-imports --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-multivalue \
+      --llvm-memory-copy-fill-lowering --llvm-nontrapping-fptoint-lowering --signext-lowering \
+      -O3 raw.wasm -o out.wasm
+    python3 -c 'import re, subprocess; w = subprocess.check_output(["wasm-tools", "print", "out.wasm"], text=True); m = re.search(r"\(export \"_initialize\" \(func (\S+)\)\)", w); w = w.replace(m.group(0), m.group(0) + "\n  (start " + m.group(1) + ")", 1); subprocess.run(["wasm-tools", "parse", "-", "-o", "out.wasm"], input=w, text=True, check=True)'
+    rm -f raw.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm raw.wasm

@@ -1,0 +1,20 @@
+# Standalone Rust Wasm 1.0 (MVP) benchmark: engines/petgraph-dijkstra-scc
+
+install:
+    cargo fetch
+
+build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    RUSTC_DIR="$(dirname "$(rustup which rustc)")"
+    export PATH="$RUSTC_DIR:$PATH"
+    export RUSTFLAGS="-C linker=wasm-ld -C target-cpu=mvp -C opt-level=3 -C lto=fat -C strip=symbols"
+    cargo build --target wasm32-unknown-unknown --release
+    TARGET_DIR="${CARGO_TARGET_DIR:-target}"
+    wasm-opt --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-multivalue \
+      --llvm-memory-copy-fill-lowering --llvm-nontrapping-fptoint-lowering --signext-lowering \
+      -O3 "$TARGET_DIR/wasm32-unknown-unknown/release/wasmfyi_petgraph_dijkstra_scc.wasm" -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -rf out.wasm target

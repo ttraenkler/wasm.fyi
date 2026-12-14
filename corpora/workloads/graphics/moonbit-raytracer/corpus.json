@@ -1,0 +1,23 @@
+{
+  "id": "graphics/moonbit-raytracer",
+  "name": "moonbit-raytracer",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "Render a 64x64 multi-sphere raytraced scene with reflections in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1368594
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

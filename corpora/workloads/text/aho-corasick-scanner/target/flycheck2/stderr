@@ -1,0 +1,103 @@
+   0.008063916s  INFO prepare_target{force=false package_id=wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner) target="wasmfyi_aho_corasick_scanner"}: cargo::core::compiler::fingerprint: fingerprint error for wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner)/Check { test: false }/TargetInner { name_inferred: true, ..: lib_target("wasmfyi_aho_corasick_scanner", ["cdylib"], "/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/src/lib.rs", Edition2021) }
+   0.008081250s  INFO prepare_target{force=false package_id=wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner) target="wasmfyi_aho_corasick_scanner"}: cargo::core::compiler::fingerprint:     err: failed to read `/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/target/debug/.fingerprint/wasmfyi_aho_corasick_scanner-9ab6b7b7beac4ef0/lib-wasmfyi_aho_corasick_scanner`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: <std::backtrace::Backtrace>::create
+   1: <std::backtrace::Backtrace>::capture
+   2: cargo_util::paths::read_bytes
+   3: cargo_util::paths::read
+   4: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   5: cargo::core::compiler::fingerprint::prepare_target
+   6: cargo::core::compiler::compile
+   7: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   8: cargo::ops::cargo_compile::compile_with_exec
+   9: cargo::ops::cargo_compile::compile
+  10: cargo::commands::check::exec
+  11: <cargo::cli::Exec>::exec
+  12: cargo::main
+  13: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  14: std::rt::lang_start::<()>::{closure#0}
+  15: std::rt::lang_start_internal
+  16: _main
+   0.010377208s  INFO prepare_target{force=false package_id=aho-corasick v1.1.5 target="aho_corasick"}: cargo::core::compiler::fingerprint: fingerprint error for aho-corasick v1.1.5/Check { test: false }/TargetInner { ..: lib_target("aho_corasick", ["lib"], "/Users/work/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/aho-corasick-1.1.5/src/lib.rs", Edition2021) }
+   0.010384625s  INFO prepare_target{force=false package_id=aho-corasick v1.1.5 target="aho_corasick"}: cargo::core::compiler::fingerprint:     err: failed to read `/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/target/debug/.fingerprint/aho-corasick-b3e21b7d480635d5/lib-aho_corasick`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: <std::backtrace::Backtrace>::create
+   1: <std::backtrace::Backtrace>::capture
+   2: cargo_util::paths::read_bytes
+   3: cargo_util::paths::read
+   4: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   5: cargo::core::compiler::fingerprint::prepare_target
+   6: cargo::core::compiler::compile
+   7: cargo::core::compiler::compile
+   8: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   9: cargo::ops::cargo_compile::compile_with_exec
+  10: cargo::ops::cargo_compile::compile
+  11: cargo::commands::check::exec
+  12: <cargo::cli::Exec>::exec
+  13: cargo::main
+  14: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  15: std::rt::lang_start::<()>::{closure#0}
+  16: std::rt::lang_start_internal
+  17: _main
+   0.010562916s  INFO prepare_target{force=false package_id=memchr v2.8.4 target="memchr"}: cargo::core::compiler::fingerprint: fingerprint error for memchr v2.8.4/Check { test: false }/TargetInner { benched: false, ..: lib_target("memchr", ["lib"], "/Users/work/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.4/src/lib.rs", Edition2021) }
+   0.010566333s  INFO prepare_target{force=false package_id=memchr v2.8.4 target="memchr"}: cargo::core::compiler::fingerprint:     err: failed to read `/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/target/debug/.fingerprint/memchr-59c50c00e2d3ab94/lib-memchr`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: <std::backtrace::Backtrace>::create
+   1: <std::backtrace::Backtrace>::capture
+   2: cargo_util::paths::read_bytes
+   3: cargo_util::paths::read
+   4: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   5: cargo::core::compiler::fingerprint::prepare_target
+   6: cargo::core::compiler::compile
+   7: cargo::core::compiler::compile
+   8: cargo::core::compiler::compile
+   9: <cargo::core::compiler::build_runner::BuildRunner>::compile
+  10: cargo::ops::cargo_compile::compile_with_exec
+  11: cargo::ops::cargo_compile::compile
+  12: cargo::commands::check::exec
+  13: <cargo::cli::Exec>::exec
+  14: cargo::main
+  15: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  16: std::rt::lang_start::<()>::{closure#0}
+  17: std::rt::lang_start_internal
+  18: _main
+   0.010784125s  INFO prepare_target{force=false package_id=wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner) target="wasmfyi_aho_corasick_scanner"}: cargo::core::compiler::fingerprint: fingerprint error for wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner)/Check { test: true }/TargetInner { name_inferred: true, ..: lib_target("wasmfyi_aho_corasick_scanner", ["cdylib"], "/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/src/lib.rs", Edition2021) }
+   0.010787833s  INFO prepare_target{force=false package_id=wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner) target="wasmfyi_aho_corasick_scanner"}: cargo::core::compiler::fingerprint:     err: failed to read `/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner/target/debug/.fingerprint/wasmfyi_aho_corasick_scanner-11dcf889e39fe444/test-lib-wasmfyi_aho_corasick_scanner`
+
+Caused by:
+    No such file or directory (os error 2)
+
+Stack backtrace:
+   0: <std::backtrace::Backtrace>::create
+   1: <std::backtrace::Backtrace>::capture
+   2: cargo_util::paths::read_bytes
+   3: cargo_util::paths::read
+   4: cargo::core::compiler::fingerprint::_compare_old_fingerprint
+   5: cargo::core::compiler::fingerprint::prepare_target
+   6: cargo::core::compiler::compile
+   7: <cargo::core::compiler::build_runner::BuildRunner>::compile
+   8: cargo::ops::cargo_compile::compile_with_exec
+   9: cargo::ops::cargo_compile::compile
+  10: cargo::commands::check::exec
+  11: <cargo::cli::Exec>::exec
+  12: cargo::main
+  13: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
+  14: std::rt::lang_start::<()>::{closure#0}
+  15: std::rt::lang_start_internal
+  16: _main
+    Checking memchr v2.8.4
+    Checking aho-corasick v1.1.5
+    Checking wasmfyi_aho_corasick_scanner v0.1.0 (/Users/work/Code/Web/wasm.fyi/corpora/workloads/text/aho-corasick-scanner)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.60s

@@ -1,0 +1,23 @@
+{
+  "id": "graphics/lodepng-encode",
+  "name": "lodepng-encode",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "PNG image encoding of a 64x64 RGBA scene using upstream LodePNG",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "lodepng",
+    "version": "master",
+    "repository": "https://github.com/lvandeve/lodepng",
+    "license": "Zlib"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    139929580
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

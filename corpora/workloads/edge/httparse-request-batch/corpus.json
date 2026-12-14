@@ -1,0 +1,23 @@
+{
+  "id": "edge/httparse-request-batch",
+  "name": "httparse-request-batch",
+  "family": "edge",
+  "category": "Web, HTTP & edge",
+  "description": "Zero-copy HTTP/1.1 request and header parsing using httparse",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "httparse",
+    "version": "1.9",
+    "repository": "https://github.com/seanmonstar/httparse",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    720248741
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

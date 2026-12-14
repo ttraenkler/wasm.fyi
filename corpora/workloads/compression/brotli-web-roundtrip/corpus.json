@@ -1,0 +1,23 @@
+{
+  "id": "compression/brotli-web-roundtrip",
+  "name": "brotli-web-roundtrip",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Brotli compress and decompress a web HTML/JSON payload using rust-brotli",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "brotli",
+    "version": "7.0",
+    "repository": "https://github.com/dropbox/rust-brotli",
+    "license": "BSD-3-Clause OR MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1335146373
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

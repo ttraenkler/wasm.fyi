@@ -1,0 +1,190 @@
+[package]
+name = "edge-gateway"
+version = "2.4.1"
+edition = "2021"
+
+[dependencies]
+crate_0 = { version = "1.0.0", features = ["std", "fast_0"] }
+crate_1 = { version = "1.1.0", features = ["std", "fast_1"] }
+crate_2 = { version = "1.2.0", features = ["std", "fast_2"] }
+crate_3 = { version = "1.3.0", features = ["std", "fast_3"] }
+crate_4 = { version = "1.4.0", features = ["std", "fast_4"] }
+crate_5 = { version = "1.5.0", features = ["std", "fast_0"] }
+crate_6 = { version = "1.6.0", features = ["std", "fast_1"] }
+crate_7 = { version = "1.7.0", features = ["std", "fast_2"] }
+crate_8 = { version = "1.8.0", features = ["std", "fast_3"] }
+crate_9 = { version = "1.9.0", features = ["std", "fast_4"] }
+crate_10 = { version = "1.0.0", features = ["std", "fast_0"] }
+crate_11 = { version = "1.1.0", features = ["std", "fast_1"] }
+crate_12 = { version = "1.2.0", features = ["std", "fast_2"] }
+crate_13 = { version = "1.3.0", features = ["std", "fast_3"] }
+crate_14 = { version = "1.4.0", features = ["std", "fast_4"] }
+crate_15 = { version = "1.5.0", features = ["std", "fast_0"] }
+crate_16 = { version = "1.6.0", features = ["std", "fast_1"] }
+crate_17 = { version = "1.7.0", features = ["std", "fast_2"] }
+crate_18 = { version = "1.8.0", features = ["std", "fast_3"] }
+crate_19 = { version = "1.9.0", features = ["std", "fast_4"] }
+crate_20 = { version = "1.0.0", features = ["std", "fast_0"] }
+crate_21 = { version = "1.1.0", features = ["std", "fast_1"] }
+crate_22 = { version = "1.2.0", features = ["std", "fast_2"] }
+crate_23 = { version = "1.3.0", features = ["std", "fast_3"] }
+crate_24 = { version = "1.4.0", features = ["std", "fast_4"] }
+crate_25 = { version = "1.5.0", features = ["std", "fast_0"] }
+crate_26 = { version = "1.6.0", features = ["std", "fast_1"] }
+crate_27 = { version = "1.7.0", features = ["std", "fast_2"] }
+crate_28 = { version = "1.8.0", features = ["std", "fast_3"] }
+crate_29 = { version = "1.9.0", features = ["std", "fast_4"] }
+crate_30 = { version = "1.0.0", features = ["std", "fast_0"] }
+crate_31 = { version = "1.1.0", features = ["std", "fast_1"] }
+crate_32 = { version = "1.2.0", features = ["std", "fast_2"] }
+crate_33 = { version = "1.3.0", features = ["std", "fast_3"] }
+crate_34 = { version = "1.4.0", features = ["std", "fast_4"] }
+crate_35 = { version = "1.5.0", features = ["std", "fast_0"] }
+crate_36 = { version = "1.6.0", features = ["std", "fast_1"] }
+crate_37 = { version = "1.7.0", features = ["std", "fast_2"] }
+crate_38 = { version = "1.8.0", features = ["std", "fast_3"] }
+crate_39 = { version = "1.9.0", features = ["std", "fast_4"] }
+
+[[service]]
+name = "svc-0"
+port = 8000
+replicas = 1
+tls = true
+
+[[service]]
+name = "svc-1"
+port = 8001
+replicas = 2
+tls = false
+
+[[service]]
+name = "svc-2"
+port = 8002
+replicas = 3
+tls = true
+
+[[service]]
+name = "svc-3"
+port = 8003
+replicas = 4
+tls = false
+
+[[service]]
+name = "svc-4"
+port = 8004
+replicas = 5
+tls = true
+
+[[service]]
+name = "svc-5"
+port = 8005
+replicas = 6
+tls = false
+
+[[service]]
+name = "svc-6"
+port = 8006
+replicas = 1
+tls = true
+
+[[service]]
+name = "svc-7"
+port = 8007
+replicas = 2
+tls = false
+
+[[service]]
+name = "svc-8"
+port = 8008
+replicas = 3
+tls = true
+
+[[service]]
+name = "svc-9"
+port = 8009
+replicas = 4
+tls = false
+
+[[service]]
+name = "svc-10"
+port = 8010
+replicas = 5
+tls = true
+
+[[service]]
+name = "svc-11"
+port = 8011
+replicas = 6
+tls = false
+
+[[service]]
+name = "svc-12"
+port = 8012
+replicas = 1
+tls = true
+
+[[service]]
+name = "svc-13"
+port = 8013
+replicas = 2
+tls = false
+
+[[service]]
+name = "svc-14"
+port = 8014
+replicas = 3
+tls = true
+
+[[service]]
+name = "svc-15"
+port = 8015
+replicas = 4
+tls = false
+
+[[service]]
+name = "svc-16"
+port = 8016
+replicas = 5
+tls = true
+
+[[service]]
+name = "svc-17"
+port = 8017
+replicas = 6
+tls = false
+
+[[service]]
+name = "svc-18"
+port = 8018
+replicas = 1
+tls = true
+
+[[service]]
+name = "svc-19"
+port = 8019
+replicas = 2
+tls = false
+
+[[service]]
+name = "svc-20"
+port = 8020
+replicas = 3
+tls = true
+
+[[service]]
+name = "svc-21"
+port = 8021
+replicas = 4
+tls = false
+
+[[service]]
+name = "svc-22"
+port = 8022
+replicas = 5
+tls = true
+
+[[service]]
+name = "svc-23"
+port = 8023
+replicas = 6
+tls = false

@@ -1,0 +1,23 @@
+{
+  "id": "engines/moonbit-bst-map",
+  "name": "moonbit-bst-map",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Algebraic-data-type binary search tree insert and lookup benchmark in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    2122193669
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

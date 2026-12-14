@@ -1,0 +1,23 @@
+{
+  "id": "crypto/xxhash-xxh3",
+  "name": "xxhash-xxh3",
+  "family": "crypto",
+  "category": "Cryptography",
+  "description": "XXH3 64-bit non-cryptographic bulk hashing using upstream xxHash",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "xxHash",
+    "version": "0.8.3",
+    "repository": "https://github.com/Cyan4973/xxHash",
+    "license": "BSD-2-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    788557125
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

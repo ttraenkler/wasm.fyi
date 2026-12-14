@@ -1,0 +1,23 @@
+{
+  "id": "compute/zig-sparse-cg",
+  "name": "zig-sparse-cg",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "CSR sparse matrix Conjugate Gradient linear solver for a 2D Poisson grid in Zig",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    459669694
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

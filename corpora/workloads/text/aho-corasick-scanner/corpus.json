@@ -1,0 +1,23 @@
+{
+  "id": "text/aho-corasick-scanner",
+  "name": "aho-corasick-scanner",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Multi-pattern dictionary matching across text streams using aho-corasick",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "aho-corasick",
+    "version": "1.1",
+    "repository": "https://github.com/BurntSushi/aho-corasick",
+    "license": "Unlicense OR MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    389959313
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

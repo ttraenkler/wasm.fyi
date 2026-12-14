@@ -1,0 +1,23 @@
+{
+  "id": "text/moonbit-csv-agg",
+  "name": "moonbit-csv-agg",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Parse pre-baked RFC-4180 CSV rows and aggregate regional totals in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    23986634
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

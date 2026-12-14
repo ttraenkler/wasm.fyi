@@ -1,0 +1,23 @@
+{
+  "id": "crypto/sha2-hmac-verify",
+  "name": "sha2-hmac-verify",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Compute chained SHA-256 and HMAC-SHA256 authentication tags using RustCrypto",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "sha2",
+    "version": "0.10",
+    "repository": "https://github.com/RustCrypto/hashes",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1534489712
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

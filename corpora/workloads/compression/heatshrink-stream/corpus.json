@@ -1,0 +1,23 @@
+{
+  "id": "compression/heatshrink-stream",
+  "name": "heatshrink-stream",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Streaming embedded LZSS encode and decode using upstream heatshrink",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "heatshrink",
+    "version": "0.4.1",
+    "repository": "https://github.com/atomicobject/heatshrink",
+    "license": "ISC"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1693656845
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

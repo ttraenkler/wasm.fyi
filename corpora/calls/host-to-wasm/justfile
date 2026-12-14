@@ -1,0 +1,11 @@
+# Standalone WAT Wasm 1.0 (MVP) benchmark: calls/host-to-wasm
+
+install:
+    @echo "Self-contained (requires wat2wasm and wasm-tools)"
+
+build:
+    wat2wasm main.wat -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

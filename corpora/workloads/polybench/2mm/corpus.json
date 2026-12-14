@@ -1,0 +1,23 @@
+{
+  "id": "polybench/2mm",
+  "name": "2mm",
+  "family": "polybench",
+  "category": "Linear algebra",
+  "description": "Two matrix multiplications D = alpha*A*B*C + beta*D (PolyBench/C 4.2.1)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "PolyBench/C",
+    "version": "4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "license": "BSD-style (PolyBench/C)"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1504881000
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

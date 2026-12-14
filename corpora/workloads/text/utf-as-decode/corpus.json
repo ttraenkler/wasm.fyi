@@ -1,0 +1,23 @@
+{
+  "id": "text/utf-as-decode",
+  "name": "utf-as-decode",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Decode pre-baked multilingual UTF-8 byte buffers to UTF-16 strings using utf-as",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "utf-as",
+    "version": "0.4.0",
+    "repository": "https://github.com/JairusSW/utf-as",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1524195525
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

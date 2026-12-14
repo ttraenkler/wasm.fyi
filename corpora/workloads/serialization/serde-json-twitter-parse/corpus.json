@@ -1,0 +1,23 @@
+{
+  "id": "serialization/serde-json-twitter-parse",
+  "name": "serde-json-twitter-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Deserialize and query a Twitter timeline JSON payload using serde_json",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "serde_json",
+    "version": "1.0",
+    "repository": "https://github.com/serde-rs/json",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1234676069
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

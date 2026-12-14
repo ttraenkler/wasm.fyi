@@ -1,0 +1,9 @@
+{
+  "name": "wasmfyi-utf-as-decode",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "assemblyscript": "^0.28.21",
+    "utf-as": "^0.4.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "compute/nalgebra-svd-solve",
+  "name": "nalgebra-svd-solve",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "Dense LU and QR linear system factorizations using nalgebra",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "nalgebra",
+    "version": "0.33",
+    "repository": "https://github.com/dimforge/nalgebra",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    2850400
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

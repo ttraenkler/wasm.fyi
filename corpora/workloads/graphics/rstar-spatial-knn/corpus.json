@@ -1,0 +1,23 @@
+{
+  "id": "graphics/rstar-spatial-knn",
+  "name": "rstar-spatial-knn",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "Bulk-load a 2D R*-tree spatial index and run k-nearest-neighbor queries using rstar",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "rstar",
+    "version": "0.12",
+    "repository": "https://github.com/georust/rstar",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1298099879
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

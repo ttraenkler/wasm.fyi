@@ -1,0 +1,23 @@
+{
+  "id": "text/utf-as-encode",
+  "name": "utf-as-encode",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Encode pre-baked multilingual UTF-16 strings (ASCII, CJK, Latin, Emoji) to UTF-8 using utf-as",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "utf-as",
+    "version": "0.4.0",
+    "repository": "https://github.com/JairusSW/utf-as",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1953226949
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "calls/host-to-wasm",
+  "name": "host-to-wasm",
+  "family": "calls",
+  "kind": "call_host_to_wasm",
+  "category": "Call latency",
+  "description": "Repeated Host → Wasm → Host typed call boundary overhead",
+  "language": "WAT",
+  "compiler": "wat2wasm (WABT)",
+  "upstream": {
+    "name": "wasm.fyi",
+    "version": "1.0",
+    "repository": "https://github.com/wasm-fyi/wasm.fyi",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "call_id",
+  "args": [41],
+  "expected": [42],
+  "imports": "none",
+  "abi": "core",
+  "wasm_version": "1.0"
+}

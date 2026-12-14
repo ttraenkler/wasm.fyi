@@ -1,0 +1,11 @@
+# Standalone Zig Wasm 1.0 (MVP) benchmark: crypto/zig-ed25519-verify
+
+install:
+    @echo "Self-contained (uses Zig standard library)"
+
+build:
+    zig build-exe src/main.zig -target wasm32-freestanding -mcpu=mvp -O ReleaseFast -fno-entry -rdynamic -femit-bin=out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

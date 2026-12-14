@@ -1,0 +1,23 @@
+{
+  "id": "text/tinyexpr-formula-eval",
+  "name": "tinyexpr-formula-eval",
+  "family": "text",
+  "category": "Text & parsing",
+  "description": "Compile and evaluate mathematical expressions using upstream TinyExpr",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "tinyexpr",
+    "version": "master",
+    "repository": "https://github.com/codeplea/tinyexpr",
+    "license": "Zlib"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    89825935
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

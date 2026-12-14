@@ -1,0 +1,23 @@
+{
+  "id": "compute/as-bignum-u128-div",
+  "name": "as-bignum-u128-div",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "128-bit unsigned integer division and Euclidean GCD using as-bignum",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "as-bignum",
+    "version": "0.3.1",
+    "repository": "https://github.com/near/as-bignum",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    637363429
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

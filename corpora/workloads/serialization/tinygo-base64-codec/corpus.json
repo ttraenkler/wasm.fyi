@@ -1,0 +1,23 @@
+{
+  "id": "serialization/tinygo-base64-codec",
+  "name": "tinygo-base64-codec",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "URL-safe Base64 encode and decode binary payloads using Go encoding/base64 compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go encoding/base64",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1652753669
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

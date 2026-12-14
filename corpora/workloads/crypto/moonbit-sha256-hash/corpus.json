@@ -1,0 +1,23 @@
+{
+  "id": "crypto/moonbit-sha256-hash",
+  "name": "moonbit-sha256-hash",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Chained SHA-256 block compression rounds in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    412281143
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

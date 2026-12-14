@@ -1,0 +1,23 @@
+{
+  "id": "crypto/blake3-merkle-hash",
+  "name": "blake3-merkle-hash",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Hash a 256 KiB buffer with pure-Rust BLAKE3 Merkle tree hashing",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "blake3",
+    "version": "1.5",
+    "repository": "https://github.com/BLAKE3-team/BLAKE3",
+    "license": "CC0-1.0 OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    243905693
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

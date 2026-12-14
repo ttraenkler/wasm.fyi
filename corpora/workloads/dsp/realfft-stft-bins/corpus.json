@@ -1,0 +1,23 @@
+{
+  "id": "dsp/realfft-stft-bins",
+  "name": "realfft-stft-bins",
+  "family": "dsp",
+  "category": "Audio & DSP",
+  "description": "Compute overlapping Hann-windowed real-to-complex STFT frames using realfft",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "realfft",
+    "version": "3.4",
+    "repository": "https://github.com/HEnquist/realfft",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    26483094
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

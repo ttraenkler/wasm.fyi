@@ -1,0 +1,23 @@
+{
+  "id": "text/moonbit-markdown-lexer",
+  "name": "moonbit-markdown-lexer",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Tokenize and count Markdown headings, code spans, emphasis, and links in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    175356581
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

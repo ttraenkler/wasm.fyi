@@ -1,0 +1,14 @@
+# Standalone C Wasm 1.0 (MVP) benchmark: compression/heatshrink-stream
+
+install:
+    @echo "Self-contained (upstream heatshrink vendored in vendor/)"
+
+build:
+    zig cc -target wasm32-wasi -mcpu=mvp -O3 -DNDEBUG -fno-fast-math -ffp-contract=off \
+      -ffunction-sections -fdata-sections -mexec-model=reactor -Wl,--gc-sections -Wl,--strip-all \
+      -Ivendor src/main.c vendor/heatshrink_encoder.c vendor/heatshrink_decoder.c -o out.wasm
+    wasm-opt --remove-imports --mvp-features -O3 out.wasm -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

@@ -1,0 +1,23 @@
+{
+  "id": "serialization/ciborium-cbor-roundtrip",
+  "name": "ciborium-cbor-roundtrip",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Encode and decode Twitter timeline records in CBOR using ciborium",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "ciborium",
+    "version": "0.2",
+    "repository": "https://github.com/enarx/ciborium",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1373396941
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

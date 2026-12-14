@@ -1,0 +1,14 @@
+# Standalone upstream PolyBench/C 4.2.1 Wasm 1.0 (MVP) benchmark: 3mm
+
+install:
+    @echo "Self-contained (upstream PolyBench/C 4.2.1 vendored)"
+
+build:
+    zig cc -target wasm32-wasi -mcpu=mvp -O3 -fno-fast-math -ffp-contract=off \
+      -ffunction-sections -fdata-sections -mexec-model=reactor -Wl,--gc-sections -Wl,--strip-all \
+      -I. -DMINI_DATASET -DPOLYBENCH_DUMP_ARRAYS -Dmain=polybench_orig_main \
+      3mm.c polybench_wasm.c -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

@@ -1,0 +1,23 @@
+{
+  "id": "polybench/floyd-warshall",
+  "name": "floyd-warshall",
+  "family": "polybench",
+  "category": "Graphs",
+  "description": "All-pairs shortest paths Floyd-Warshall DP (PolyBench/C 4.2.1)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "PolyBench/C",
+    "version": "4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "license": "BSD-style (PolyBench/C)"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1979173757
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

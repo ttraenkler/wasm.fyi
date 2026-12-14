@@ -1,0 +1,23 @@
+{
+  "id": "serialization/zig-json-twitter-serialize",
+  "name": "zig-json-twitter-serialize",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Serialize structured Twitter timeline structs to JSON using Zig std.json",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.json",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1233502639
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

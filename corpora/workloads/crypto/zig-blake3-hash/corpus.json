@@ -1,0 +1,23 @@
+{
+  "id": "crypto/zig-blake3-hash",
+  "name": "zig-blake3-hash",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Hash 256 KiB of data using Zig std.crypto.hash.Blake3",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.crypto",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    243905693
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

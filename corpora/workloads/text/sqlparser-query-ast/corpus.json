@@ -1,0 +1,23 @@
+{
+  "id": "text/sqlparser-query-ast",
+  "name": "sqlparser-query-ast",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Parse complex SQL SELECT/JOIN/GROUP BY queries into ASTs using sqlparser",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "sqlparser",
+    "version": "0.52",
+    "repository": "https://github.com/apache/datafusion-sqlparser-rs",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    47088618
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

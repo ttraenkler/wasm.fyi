@@ -1,0 +1,23 @@
+{
+  "id": "compression/miniz-deflate",
+  "name": "miniz-deflate",
+  "family": "compression",
+  "category": "Compression",
+  "description": "RFC 1950 zlib/deflate compression using upstream miniz",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "miniz",
+    "version": "3.0.2",
+    "repository": "https://github.com/richgel999/miniz",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    954734789
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

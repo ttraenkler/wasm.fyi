@@ -1,0 +1,23 @@
+{
+  "id": "serialization/jsmn-twitter-scan",
+  "name": "jsmn-twitter-scan",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Zero-allocation token scanning of Twitter timeline JSON with upstream jsmn",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "jsmn",
+    "version": "1.1.0",
+    "repository": "https://github.com/zserge/jsmn",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    32441653
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "compression/flate2-deflate-compress",
+  "name": "flate2-deflate-compress",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Deflate-compress a Twitter JSON payload using flate2 (miniz_oxide backend)",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "flate2",
+    "version": "1.0",
+    "repository": "https://github.com/rust-lang/flate2-rs",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    558642929
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

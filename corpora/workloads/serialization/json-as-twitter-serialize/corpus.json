@@ -1,0 +1,23 @@
+{
+  "id": "serialization/json-as-twitter-serialize",
+  "name": "json-as-twitter-serialize",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Serialize structured Twitter timeline objects to JSON using json-as (SWAR/MVP mode)",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "json-as",
+    "version": "2.1.0",
+    "repository": "https://github.com/JairusSW/json-as",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1268124197
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "crypto/zig-sha256-hmac",
+  "name": "zig-sha256-hmac",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Chained HMAC-SHA256 and SHA-256 digests using Zig std.crypto",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.crypto",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1534489712
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

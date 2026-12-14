@@ -1,0 +1,23 @@
+{
+  "id": "compression/tinygo-flate-decompress",
+  "name": "tinygo-flate-decompress",
+  "family": "compression",
+  "category": "Compression",
+  "description": "Inflate-decompress a pre-baked deflated Twitter JSON payload using Go compress/flate compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go compress/flate",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1710647149
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

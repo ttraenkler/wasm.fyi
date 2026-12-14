@@ -1,0 +1,23 @@
+{
+  "id": "engines/roaring-bitmap-query",
+  "name": "roaring-bitmap-query",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Run inverted-index union, intersection, and cardinality queries using roaring bitmaps",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "roaring",
+    "version": "0.10",
+    "repository": "https://github.com/RoaringBitmap/roaring-rs",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    184003
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

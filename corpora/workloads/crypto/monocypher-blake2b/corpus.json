@@ -1,0 +1,23 @@
+{
+  "id": "crypto/monocypher-blake2b",
+  "name": "monocypher-blake2b",
+  "family": "crypto",
+  "category": "Cryptography",
+  "description": "BLAKE2b cryptographic Merkle tree hashing using upstream Monocypher",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "Monocypher",
+    "version": "4.0.2",
+    "repository": "https://github.com/LoupVaillant/Monocypher",
+    "license": "BSD-2-Clause OR CC0-1.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    374874072
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "graphics/meshoptimizer-simplify",
+  "name": "meshoptimizer-simplify",
+  "family": "graphics",
+  "category": "3D & rendering",
+  "description": "C++ 3D triangle mesh decimation using upstream zeux/meshoptimizer",
+  "language": "C++",
+  "compiler": "zig c++ (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "meshoptimizer",
+    "version": "0.22",
+    "repository": "https://github.com/zeux/meshoptimizer",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1849751045
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

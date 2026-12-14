@@ -1,0 +1,23 @@
+{
+  "id": "edge/tinygo-url-parse",
+  "name": "tinygo-url-parse",
+  "family": "edge",
+  "category": "Web, HTTP & edge",
+  "description": "RFC 3986 URL parsing and query parameter decoding using Go net/url compiled with TinyGo",
+  "language": "Go (TinyGo)",
+  "compiler": "tinygo 0.41.1 -target=wasm-unknown -opt=2 (+ wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "Go net/url",
+    "version": "1.26",
+    "repository": "https://github.com/tinygo-org/tinygo",
+    "license": "BSD-3-Clause"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    120746129
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

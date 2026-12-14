@@ -1,0 +1,23 @@
+{
+  "id": "text/nom-http-log-parser",
+  "name": "nom-http-log-parser",
+  "family": "text",
+  "category": "Text, parsing & regex",
+  "description": "Zero-copy combinator parsing of structured key-value log lines using nom",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "nom",
+    "version": "7.1",
+    "repository": "https://github.com/rust-bakery/nom",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1240445591
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

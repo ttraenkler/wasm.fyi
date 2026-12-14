@@ -1,0 +1,23 @@
+{
+  "id": "crypto/zig-chacha20-poly1305",
+  "name": "zig-chacha20-poly1305",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "ChaCha20-Poly1305 AEAD encrypt/decrypt rounds using Zig std.crypto",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.crypto",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    549340452
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

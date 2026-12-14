@@ -1,0 +1,23 @@
+{
+  "id": "crypto/aes-gcm-seal-open",
+  "name": "aes-gcm-seal-open",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "AES-256-GCM authenticated encryption and decryption using RustCrypto aes-gcm",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "aes-gcm",
+    "version": "0.10",
+    "repository": "https://github.com/RustCrypto/AEADs",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1050979394
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

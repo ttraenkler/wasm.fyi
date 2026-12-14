@@ -1,0 +1,23 @@
+{
+  "id": "crypto/zig-ed25519-verify",
+  "name": "zig-ed25519-verify",
+  "family": "crypto",
+  "category": "Cryptography & hashing",
+  "description": "Ed25519 keygen, signing, and signature verification using Zig std.crypto",
+  "language": "Zig",
+  "compiler": "zig 0.17.1 wasm32-freestanding -mcpu=mvp -O ReleaseFast",
+  "upstream": {
+    "name": "Zig std.crypto",
+    "version": "0.17.1",
+    "repository": "https://github.com/ziglang/zig",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    839237251
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

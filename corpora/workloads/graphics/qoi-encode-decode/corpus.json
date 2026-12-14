@@ -1,0 +1,23 @@
+{
+  "id": "graphics/qoi-encode-decode",
+  "name": "qoi-encode-decode",
+  "family": "graphics",
+  "category": "Image processing",
+  "description": "Lossless QOI RGBA image encode and decode using upstream phoboslab/qoi",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "qoi",
+    "version": "master",
+    "repository": "https://github.com/phoboslab/qoi",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1339025030
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

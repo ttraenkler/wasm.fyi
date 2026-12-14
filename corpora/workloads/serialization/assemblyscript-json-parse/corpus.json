@@ -1,0 +1,23 @@
+{
+  "id": "serialization/assemblyscript-json-parse",
+  "name": "assemblyscript-json-parse",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse and traverse a pre-baked Twitter timeline DOM using assemblyscript-json",
+  "language": "AssemblyScript",
+  "compiler": "asc 0.28.21 -O3 --runtime stub (pure Wasm 1.0 MVP)",
+  "upstream": {
+    "name": "assemblyscript-json",
+    "version": "1.1.0",
+    "repository": "https://github.com/near/assemblyscript-json",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1054462565
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

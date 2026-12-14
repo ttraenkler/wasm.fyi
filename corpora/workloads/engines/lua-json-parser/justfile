@@ -1,0 +1,15 @@
+# Standalone C Wasm 1.0 (MVP) benchmark: engines/lua-json-parser
+
+install:
+    @echo "Self-contained (upstream Lua 5.4 vendored in vendor/)"
+
+build:
+    zig cc -target wasm32-wasi -mcpu=mvp -O3 -DNDEBUG -D_WASI_EMULATED_SIGNAL \
+      -fno-fast-math -ffp-contract=off -ffunction-sections -fdata-sections \
+      -mexec-model=reactor -Wl,--gc-sections -Wl,--strip-all \
+      -Ivendor src/main.c vendor/lapi.c vendor/lcode.c vendor/lctype.c vendor/ldebug.c vendor/ldo.c vendor/ldump.c vendor/lfunc.c vendor/lgc.c vendor/llex.c vendor/lmem.c vendor/lobject.c vendor/lopcodes.c vendor/lparser.c vendor/lstate.c vendor/lstring.c vendor/ltable.c vendor/ltm.c vendor/lundump.c vendor/lvm.c vendor/lzio.c vendor/lauxlib.c vendor/lbaselib.c vendor/lmathlib.c vendor/lstrlib.c vendor/ltablib.c vendor/lutf8lib.c -o out.wasm
+    wasm-opt --remove-imports --mvp-features -O3 out.wasm -o out.wasm
+    wasm-tools validate --features=mvp out.wasm
+
+clean:
+    rm -f out.wasm

@@ -1,0 +1,23 @@
+{
+  "id": "polybench/seidel-2d",
+  "name": "seidel-2d",
+  "family": "polybench",
+  "category": "Stencils",
+  "description": "2D Gauss-Seidel 9-point iterative stencil (PolyBench/C 4.2.1)",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "PolyBench/C",
+    "version": "4.2.1",
+    "repository": "https://github.com/MatthiasJReisinger/PolyBenchC-4.2.1",
+    "license": "BSD-style (PolyBench/C)"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    285814935
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

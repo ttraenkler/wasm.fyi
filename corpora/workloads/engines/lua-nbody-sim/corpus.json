@@ -1,0 +1,23 @@
+{
+  "id": "engines/lua-nbody-sim",
+  "name": "lua-nbody-sim",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Run a 5-body orbital mechanics simulation inside the upstream Lua 5.4 VM",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "Lua",
+    "version": "5.4",
+    "repository": "https://github.com/lua/lua",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    169009534
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

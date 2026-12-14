@@ -1,0 +1,23 @@
+{
+  "id": "serialization/yyjson-twitter-serialize",
+  "name": "yyjson-twitter-serialize",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Construct and serialize a Twitter timeline JSON payload using upstream yyjson",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "yyjson",
+    "version": "0.10.0",
+    "repository": "https://github.com/ibireme/yyjson",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1741676100
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

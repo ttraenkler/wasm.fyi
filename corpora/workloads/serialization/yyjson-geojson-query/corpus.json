@@ -1,0 +1,23 @@
+{
+  "id": "serialization/yyjson-geojson-query",
+  "name": "yyjson-geojson-query",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Parse GeoJSON FeatureCollection and compute polygon bounding boxes/areas with yyjson",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "yyjson",
+    "version": "0.10.0",
+    "repository": "https://github.com/ibireme/yyjson",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1200548979
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

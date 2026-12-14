@@ -1,0 +1,23 @@
+{
+  "id": "compute/moonbit-nbody-sim",
+  "name": "moonbit-nbody-sim",
+  "family": "compute",
+  "category": "Scientific & numeric",
+  "description": "5-body symplectic orbital mechanics simulation in MoonBit",
+  "language": "MoonBit",
+  "compiler": "moon 0.1 (wasm --release + wasm-opt MVP lowering)",
+  "upstream": {
+    "name": "MoonBit",
+    "version": "0.1",
+    "repository": "https://github.com/moonbitlang/core",
+    "license": "Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    169071265
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

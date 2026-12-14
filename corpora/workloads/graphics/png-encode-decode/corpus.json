@@ -1,0 +1,23 @@
+{
+  "id": "graphics/png-encode-decode",
+  "name": "png-encode-decode",
+  "family": "graphics",
+  "category": "Image, 2D & 3D graphics",
+  "description": "Encode and decode a 96x96 RGBA image using the image-rs png crate",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "png",
+    "version": "0.17",
+    "repository": "https://github.com/image-rs/image-png",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    1702790893
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

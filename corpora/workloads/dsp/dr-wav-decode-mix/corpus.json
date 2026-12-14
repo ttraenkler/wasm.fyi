@@ -1,0 +1,23 @@
+{
+  "id": "dsp/dr-wav-decode-mix",
+  "name": "dr-wav-decode-mix",
+  "family": "dsp",
+  "category": "Audio & DSP",
+  "description": "In-memory WAV RIFF header encode, decode, and PCM mixing using upstream dr_wav",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "dr_libs",
+    "version": "0.13.16",
+    "repository": "https://github.com/mackron/dr_libs",
+    "license": "MIT-0"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    1210862189
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

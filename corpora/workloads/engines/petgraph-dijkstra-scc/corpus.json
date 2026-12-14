@@ -1,0 +1,23 @@
+{
+  "id": "engines/petgraph-dijkstra-scc",
+  "name": "petgraph-dijkstra-scc",
+  "family": "engines",
+  "category": "Scripting & database engines",
+  "description": "Compute Dijkstra shortest paths and Tarjan SCCs on a directed graph using petgraph",
+  "language": "Rust",
+  "compiler": "rustc (LLVM) wasm32-unknown-unknown -C target-cpu=mvp",
+  "upstream": {
+    "name": "petgraph",
+    "version": "0.6",
+    "repository": "https://github.com/petgraph/petgraph",
+    "license": "MIT OR Apache-2.0"
+  },
+  "wasm": "out.wasm",
+  "export": "run",
+  "args": [],
+  "expected": [
+    230045220
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}

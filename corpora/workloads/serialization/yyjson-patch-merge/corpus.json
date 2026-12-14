@@ -1,0 +1,23 @@
+{
+  "id": "serialization/yyjson-patch-merge",
+  "name": "yyjson-patch-merge",
+  "family": "serialization",
+  "category": "JSON & serialization",
+  "description": "Apply RFC 7396 JSON Merge Patch to Twitter status objects using yyjson",
+  "language": "C",
+  "compiler": "zig cc (LLVM) wasm32-wasi -mcpu=mvp",
+  "upstream": {
+    "name": "yyjson",
+    "version": "0.10.0",
+    "repository": "https://github.com/ibireme/yyjson",
+    "license": "MIT"
+  },
+  "wasm": "out.wasm",
+  "export": "main",
+  "args": [],
+  "expected": [
+    905527211
+  ],
+  "abi": "core",
+  "wasm_version": "1.0"
+}
