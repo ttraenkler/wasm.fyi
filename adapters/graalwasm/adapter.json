@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "id": "graalwasm",
+  "enabled": false,
   "name": "GraalWasm",
   "language": "Java",
   "license": "UPL-1.0",

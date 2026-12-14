@@ -390,10 +390,24 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 		Latest:   map[string]map[string]*runner.EngineReport{},
 		History:  map[string]map[string]map[string]*runner.EngineReport{},
 	}
+	enabledAdapters := map[string]bool{}
 	if adaptersDir != "" {
 		if list, err := adapter.Discover(adaptersDir); err == nil {
 			ds.Adapters = list
+			for _, a := range list {
+				enabledAdapters[a.ID] = true
+			}
 		}
+	}
+	reportEnabled := func(rep *runner.EngineReport) bool {
+		if len(enabledAdapters) == 0 {
+			return true
+		}
+		aid := rep.Engine.Adapter
+		if aid == "" {
+			aid = strings.SplitN(rep.Engine.ID, "-", 2)[0]
+		}
+		return enabledAdapters[aid]
 	}
 	if corporaDir != "" {
 		if cm, err := corpus.Load(corporaDir); err == nil {
@@ -426,6 +440,9 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 			if err := json.Unmarshal(b, &rep); err != nil {
 				continue
 			}
+			if !reportEnabled(&rep) {
+				continue
+			}
 			h.Write(b)
 			ds.Latest[mid][rep.Engine.ID] = &rep
 			if _, exists := ds.Machines[mid]; !exists {
@@ -452,6 +469,9 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 				}
 				var rep runner.EngineReport
 				if err := json.Unmarshal(b, &rep); err != nil {
+					continue
+				}
+				if !reportEnabled(&rep) {
 					continue
 				}
 				ds.History[mid][date][rep.Engine.ID] = &rep

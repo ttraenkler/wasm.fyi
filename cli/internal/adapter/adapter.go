@@ -43,6 +43,7 @@ type Backend struct {
 type Manifest struct {
 	Schema     int                     `json:"schema"`
 	ID         string                  `json:"id"`
+	Enabled    *bool                   `json:"enabled,omitempty"`
 	Name       string                  `json:"name"`
 	Language   string                  `json:"language"`
 	License    string                  `json:"license"`
@@ -56,6 +57,11 @@ type Manifest struct {
 	Notes      []string                `json:"notes,omitempty"`
 	Features   map[string]FeatureState `json:"features"`
 	Dir        string                  `json:"-"`
+}
+
+// IsEnabled reports whether this adapter is active (defaults to true when omitted).
+func (m *Manifest) IsEnabled() bool {
+	return m.Enabled == nil || *m.Enabled
 }
 
 // Target is a resolved (adapter, backend) pair identified by canonical ID (e.g. "wasmtime-cranelift").
@@ -84,6 +90,9 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 		var m Manifest
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return nil, fmt.Errorf("parse %s: %w", p, err)
+		}
+		if !m.IsEnabled() {
+			continue
 		}
 		m.Dir = filepath.Join(adaptersRoot, e.Name())
 		out = append(out, &m)
