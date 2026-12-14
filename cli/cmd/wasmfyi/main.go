@@ -185,7 +185,6 @@ func cmdRun(args []string) {
 		corporaDir   string
 		origin       string
 		usePerf      bool
-		includeScorp bool
 		noSave       bool
 		mergeSave    bool
 		jsonOut      bool
@@ -213,7 +212,6 @@ func cmdRun(args []string) {
 	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&origin, "origin", "https://wasm.fyi", "origin for downloading missing .wasm artifacts")
 	fs.BoolVar(&usePerf, "perf", true, "collect Linux perf stat hardware counters when available")
-	fs.BoolVar(&includeScorp, "scorp", false, "run private scorp holdout corpus (from corpora/scorp/repo)")
 	fs.BoolVar(&noSave, "no-save", false, "do not save results into data directory")
 	fs.BoolVar(&mergeSave, "merge", false, "merge measured workloads into existing latest/history reports instead of overwriting")
 	fs.BoolVar(&jsonOut, "json", false, "emit machine-readable JSON summary")
@@ -225,7 +223,6 @@ func cmdRun(args []string) {
 		flagHelp := [][2]string{
 			{"--engines, -e <ids>", "adapter/backend selectors (e.g. v8,wasmtime-cranelift,wago)"},
 			{"--corpora, -c <ids>", "corpus selectors (e.g. public,scorp,all,calls,text/wasmparser-module-walk)"},
-			{"--scorp", "run private scorp holdout corpus from corpora/scorp/repo"},
 			{"--wasm <file.wasm>", "benchmark a custom local .wasm file"},
 			{"--export <name>", "exported function for --wasm (default: benchmark)"},
 			{"--args <a,b,...>", "unsigned integer args for --wasm"},
@@ -366,11 +363,6 @@ func cmdRun(args []string) {
 		var cSelectors []string
 		if corporaStr != "" {
 			cSelectors = strings.Split(corporaStr, ",")
-			if includeScorp {
-				cSelectors = append(cSelectors, "scorp")
-			}
-		} else if includeScorp {
-			cSelectors = []string{"scorp"}
 		}
 		workloads, err = cm.Resolve(cSelectors)
 		if err != nil {
