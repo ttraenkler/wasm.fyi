@@ -38,12 +38,14 @@ type Workload struct {
 	Bytes              int64    `json:"bytes"`
 	SHA256             string   `json:"sha256"`
 	License            string   `json:"license"`
+	Suite              string   `json:"suite,omitempty"`
 	AbsPath            string   `json:"-"`
 }
 
 // Manifest mirrors corpora/manifest.json.
 type Manifest struct {
 	Schema       int        `json:"schema"`
+	Suite        string     `json:"suite,omitempty"`
 	WasmVersion  string     `json:"wasm_version"`
 	MVPValidated bool       `json:"mvp_validated"`
 	GeneratedAt  string     `json:"generated_at"`
@@ -99,33 +101,125 @@ func Load(corporaRoot string) (*Manifest, error) {
 	m.SHA256 = hex.EncodeToString(sum[:])
 	m.RootDir = corporaRoot
 	for i := range m.Workloads {
+		if m.Workloads[i].Suite == "" {
+			if m.Suite != "" {
+				m.Workloads[i].Suite = m.Suite
+			} else {
+				m.Workloads[i].Suite = "public"
+			}
+		}
 		m.Workloads[i].AbsPath = filepath.Join(corporaRoot, m.Workloads[i].Wasm)
 	}
 	return &m, nil
 }
 
-// Resolve selects workloads matching selectors ("all", "kernels", "micro", "calls",
-// exact id "kernels/image-blur", short name "image-blur", or category name).
+// FindScorpDir locates a local scorp checkout containing manifest.json,
+// checking corpora/scorp/repo, corpora/scorp, and ../scorp in order.
+func FindScorpDir(corporaRoot string) string {
+	candidates := []string{
+		filepath.Join(corporaRoot, "scorp", "repo"),
+		filepath.Join(corporaRoot, "scorp"),
+		filepath.Join(filepath.Dir(corporaRoot), "scorp"),
+	}
+	for _, dir := range candidates {
+		if _, err := os.Stat(filepath.Join(dir, "manifest.json")); err == nil {
+			return dir
+		}
+	}
+	return ""
+}
+
+// LoadWithScorp loads the public corpora manifest and, if a local scorp checkout
+// exists under corpora/scorp/repo (or corpora/scorp / ../scorp), merges its
+// workloads under the "scorp/" ID prefix with Suite="scorp".
+func LoadWithScorp(corporaRoot string) (*Manifest, error) {
+	m, err := Load(corporaRoot)
+	if err != nil {
+		return nil, err
+	}
+	scorpDir := FindScorpDir(corporaRoot)
+	if scorpDir == "" {
+		return m, nil
+	}
+	sm, err := Load(scorpDir)
+	if err != nil {
+		return m, nil
+	}
+	seenCats := map[string]bool{}
+	for _, c := range m.Categories {
+		seenCats[c] = true
+	}
+	for _, w := range sm.Workloads {
+		w.Suite = "scorp"
+		if !strings.HasPrefix(w.ID, "scorp/") {
+			w.ID = "scorp/" + w.ID
+		}
+		m.Workloads = append(m.Workloads, w)
+		m.Count++
+		m.TotalBytes += w.Bytes
+		if w.Category != "" && !seenCats[w.Category] {
+			seenCats[w.Category] = true
+			m.Categories = append(m.Categories, w.Category)
+		}
+	}
+	return m, nil
+}
+
+// Resolve selects workloads matching selectors ("public", "scorp"/"private", "all",
+// "kernels", "micro", "calls", exact id "text/wasmparser-module-walk" or
+// "scorp/as/astar-jps-grid", short name, or category name).
+// Empty selectors default to all public workloads.
 func (m *Manifest) Resolve(selectors []string) ([]Workload, error) {
 	if len(selectors) == 0 {
+		var pub []Workload
+		for _, w := range m.Workloads {
+			if w.Suite != "scorp" {
+				pub = append(pub, w)
+			}
+		}
+		if len(pub) > 0 {
+			return pub, nil
+		}
 		return append([]Workload(nil), m.Workloads...), nil
 	}
 	seen := map[string]bool{}
 	var out []Workload
+	hasScorp := false
+	for _, w := range m.Workloads {
+		if w.Suite == "scorp" {
+			hasScorp = true
+			break
+		}
+	}
 	for _, raw := range selectors {
 		sel := strings.TrimSpace(raw)
 		if sel == "" {
 			continue
 		}
 		low := strings.ToLower(sel)
+		if (low == "scorp" || low == "private") && !hasScorp {
+			return nil, fmt.Errorf("scorp corpus not found (run `just scorp-clone` to clone into corpora/scorp/repo)")
+		}
 		matched := false
 		for _, w := range m.Workloads {
-			if low == "all" || low == "main" ||
-				strings.ToLower(w.ID) == low ||
-				strings.ToLower(w.Name) == low ||
-				strings.ToLower(w.Family) == low ||
-				strings.HasPrefix(strings.ToLower(w.ID), low+"/") ||
-				strings.ToLower(w.Category) == low {
+			isScorp := w.Suite == "scorp"
+			var ok bool
+			switch low {
+			case "all":
+				ok = true
+			case "public", "main":
+				ok = !isScorp
+			case "scorp", "private":
+				ok = isScorp
+			default:
+				idLow := strings.ToLower(w.ID)
+				ok = idLow == low ||
+					strings.ToLower(w.Name) == low ||
+					strings.ToLower(w.Family) == low ||
+					strings.HasPrefix(idLow, low+"/") ||
+					strings.ToLower(w.Category) == low
+			}
+			if ok {
 				matched = true
 				if !seen[w.ID] {
 					seen[w.ID] = true

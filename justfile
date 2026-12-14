@@ -58,12 +58,22 @@ install: cli
 run *args: cli
     node scripts/run-capture.mjs "$@"
 
+# Clone (or pull) the private scorp holdout repo into corpora/scorp/repo
+scorp-clone repo="git@github.com:wasm-fyi/scorp.git" dir="corpora/scorp/repo":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -d "{{dir}}/.git" ]; then
+        git -C "{{dir}}" pull --ff-only
+    else
+        git clone "{{repo}}" "{{dir}}"
+    fi
+
 # Shortcut: run only private scorp holdout (same flags as `just run private ...`)
 scorp *args: cli
     node scripts/run-capture.mjs private "$@"
 
 # Unlock a waiting scorp run from another terminal (hidden prompt, piped stdin, or optional key arg)
-scorp-unlock key="" scorp_dir="../scorp":
+scorp-unlock key="" scorp_dir="corpora/scorp/repo":
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -n "{{key}}" ]; then

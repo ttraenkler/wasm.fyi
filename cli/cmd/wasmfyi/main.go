@@ -185,6 +185,7 @@ func cmdRun(args []string) {
 		corporaDir   string
 		origin       string
 		usePerf      bool
+		includeScorp bool
 		noSave       bool
 		mergeSave    bool
 		jsonOut      bool
@@ -212,6 +213,7 @@ func cmdRun(args []string) {
 	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&origin, "origin", "https://wasm.fyi", "origin for downloading missing .wasm artifacts")
 	fs.BoolVar(&usePerf, "perf", true, "collect Linux perf stat hardware counters when available")
+	fs.BoolVar(&includeScorp, "scorp", false, "run private scorp holdout corpus (from corpora/scorp/repo)")
 	fs.BoolVar(&noSave, "no-save", false, "do not save results into data directory")
 	fs.BoolVar(&mergeSave, "merge", false, "merge measured workloads into existing latest/history reports instead of overwriting")
 	fs.BoolVar(&jsonOut, "json", false, "emit machine-readable JSON summary")
@@ -222,7 +224,8 @@ func cmdRun(args []string) {
 		fmt.Printf("\n%s\n", ui.Bold("Flags:"))
 		flagHelp := [][2]string{
 			{"--engines, -e <ids>", "adapter/backend selectors (e.g. v8,wasmtime-cranelift,wago)"},
-			{"--corpora, -c <ids>", "corpus selectors (e.g. kernels/image-blur,micro,calls,all)"},
+			{"--corpora, -c <ids>", "corpus selectors (e.g. public,scorp,all,calls,text/wasmparser-module-walk)"},
+			{"--scorp", "run private scorp holdout corpus from corpora/scorp/repo"},
 			{"--wasm <file.wasm>", "benchmark a custom local .wasm file"},
 			{"--export <name>", "exported function for --wasm (default: benchmark)"},
 			{"--args <a,b,...>", "unsigned integer args for --wasm"},
@@ -355,7 +358,7 @@ func cmdRun(args []string) {
 		if err := corpus.EnsureManifest(corporaDir, origin); err != nil {
 			ui.FatalHint("Run `node corpora/build.mjs` or pass --corpora-dir <path>.", "cannot fetch corpora manifest: %v", err)
 		}
-		cm, err := corpus.Load(corporaDir)
+		cm, err := corpus.LoadWithScorp(corporaDir)
 		if err != nil {
 			ui.FatalHint("Run `node corpora/build.mjs` or pass --corpora-dir <path>.", "cannot load corpora manifest: %v", err)
 		}
@@ -363,6 +366,11 @@ func cmdRun(args []string) {
 		var cSelectors []string
 		if corporaStr != "" {
 			cSelectors = strings.Split(corporaStr, ",")
+			if includeScorp {
+				cSelectors = append(cSelectors, "scorp")
+			}
+		} else if includeScorp {
+			cSelectors = []string{"scorp"}
 		}
 		workloads, err = cm.Resolve(cSelectors)
 		if err != nil {
@@ -616,7 +624,7 @@ func cmdAdapters(args []string) {
 		if err != nil {
 			ui.Usage("%v", err)
 		}
-		cm, err := corpus.Load(findRepoDir("corpora"))
+		cm, err := corpus.LoadWithScorp(findRepoDir("corpora"))
 		if err != nil {
 			ui.Fatal("load corpora: %v", err)
 		}
@@ -701,7 +709,7 @@ func cmdCorpora(args []string) {
 	if err := fs.Parse(args); err != nil {
 		os.Exit(2)
 	}
-	cm, err := corpus.Load(corporaDir)
+	cm, err := corpus.LoadWithScorp(corporaDir)
 	if err != nil {
 		ui.Fatal("load corpora: %v", err)
 	}

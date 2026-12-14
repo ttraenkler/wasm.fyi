@@ -16,3 +16,5 @@ adapters/*/lib/
 *.env
 __pycache__/
 *.py[cod]
+corpora/scorp/*
+!corpora/scorp/.gitignore
