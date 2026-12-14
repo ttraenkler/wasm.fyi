@@ -11,12 +11,13 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REBUILD = process.argv.includes("--rebuild");
 const VERIFY_ONLY = process.argv.includes("--verify-only");
+const HAS_WASM_TOOLS = spawnSync("wasm-tools", ["--version"], { stdio: "ignore" }).status === 0;
 
 function walkCorpusManifests(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -71,8 +72,12 @@ for (const mfPath of manifestPaths) {
     execFileSync("just", ["build"], { cwd: dir, stdio: "inherit" });
   }
 
-  // 1. Strict Wasm 1.0 (MVP) validation
-  execFileSync("wasm-tools", ["validate", "--features=mvp", wasmAbs], { stdio: "pipe" });
+  // 1. Strict Wasm 1.0 (MVP) validation (requires wasm-tools; in CI --verify-only without wasm-tools, Node WebAssembly validates)
+  if (HAS_WASM_TOOLS) {
+    execFileSync("wasm-tools", ["validate", "--features=mvp", wasmAbs], { stdio: "pipe" });
+  } else if (!VERIFY_ONLY) {
+    throw new Error("wasm-tools is required to build/generate corpora/manifest.json");
+  }
 
   // 2. Binary stats & hash
   const bytes = fs.readFileSync(wasmAbs);
