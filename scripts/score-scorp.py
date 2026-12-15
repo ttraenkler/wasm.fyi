@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-PUBLIC_WEIGHT = 152
+PUBLIC_WEIGHT = 150
 SCORP_WEIGHT = 150
 REF_ENGINE = "v8-turbofan"
 
@@ -300,13 +300,13 @@ def main():
     ap.add_argument("--data", default="data", help="Public wasm-fyi/data directory")
     ap.add_argument(
         "--scorp-data",
-        default="../scorp/results/wasmfyi-data",
+        default="corpora/scorp/repo/results/wasmfyi-data",
         help="Private scorp results directory",
     )
     ap.add_argument(
         "--vault",
-        default="../scorp/vault/scorp.tar.gz.enc",
-        help="Path to encrypted scorp vault (for vault_sha256 only)",
+        default="corpora/scorp/repo/manifest.json",
+        help="Path to scorp manifest/vault (for vault_sha256 only)",
     )
     ap.add_argument("--public-manifest", default="corpora/manifest.json")
     ap.add_argument("--ref-engine", default=REF_ENGINE)

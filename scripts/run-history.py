@@ -830,14 +830,21 @@ def snapshot_has_wth_sha(path, expected_sha):
         return False
 
 
-def snapshot_missing_workloads(path, target_ids):
+def snapshot_missing_workloads(path, target_ids, expected_shas=None):
     if not os.path.exists(path):
         return list(target_ids)
     try:
         with gzip.open(path, "rt", encoding="utf-8") as f:
             rep = json.load(f)
         res = rep.get("results") or {}
-        return [wid for wid in target_ids if wid not in res]
+        missing = []
+        for wid in target_ids:
+            wr = res.get(wid)
+            if not wr:
+                missing.append(wid)
+            elif expected_shas and expected_shas.get(wid) and wr.get("sha256") != expected_shas[wid]:
+                missing.append(wid)
+        return missing
     except Exception:
         return list(target_ids)
 
@@ -939,15 +946,17 @@ def main():
     use_atock = not args.no_atock
 
     pub_ids = []
+    pub_shas = {}
     wth_sha = ""
     manifest_path = os.path.join(args.corpora, "manifest.json")
     if os.path.exists(manifest_path):
         m = json.load(open(manifest_path))
         pub_ids = [w["id"] for w in m.get("workloads", [])]
         for w in m.get("workloads", []):
+            if w.get("sha256"):
+                pub_shas[w["id"]] = w["sha256"]
             if w.get("id") == "calls/wasm-to-host":
                 wth_sha = w.get("sha256", "")
-                break
 
     scorp_ids = []
     if args.mode in ("scorp", "calls+scorp", "full+scorp"):
@@ -997,7 +1006,7 @@ def main():
                 missing_full = [
                     d for d in dates
                     if any(
-                        len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), pub_ids)) > 0
+                        len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), pub_ids, pub_shas)) > 0
                         for cid in cids
                     )
                 ]
@@ -1073,7 +1082,7 @@ def main():
                         pub_chunks = chunk_workloads(pub_ids, re_chunk_sz)
                         re_dates = [
                             d for d in missing_full
-                            if len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{reid}.json.gz"), pub_ids)) > 0
+                            if len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{reid}.json.gz"), pub_ids, pub_shas)) > 0
                         ]
                         if not re_dates:
                             continue
