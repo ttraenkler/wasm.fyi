@@ -1,3 +1,76 @@
 # wasm.fyi
 
-GET /api/v1/index.json discovers machines, adapters, corpora, and endpoints. GET /api/v1/summary/{machine}.json returns category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts. GET /api/v1/raw/{machine}/{engine}.json downloads raw per-launch timing samples.
+> Open-source, community-run WebAssembly runtime benchmarks, specification feature tracking (Wasm 1.0 / 2.0 / 3.0), and tooling for Wasm enthusiasts.
+
+Hey there!
+
+`wasm.fyi` is an open-source, community-run collection of resources for WebAssembly enthusiasts. Right now we focus on runtime benchmarks and feature support, and we aim to broaden what lives here over time (hence the general `.fyi` domain).
+
+## Board & Governance
+
+We have a small board right now consisting of:
+- [@Robbepop](https://github.com/Robbepop) — author of the [wasmi](https://github.com/wasmi-labs/wasmi) interpreter
+- [@Spotandjake](https://github.com/Spotandjake) — maintainer of the [Grain](https://grain-lang.org/) language
+- [@JairusSW](https://github.com/JairusSW) — author of the [wago](https://github.com/wago-org/wago) runtime (and creator of `wasm.fyi`)
+
+Everyone on the board can modify, create, and view corpora and the codebase as long as there is another approving review on the PR. This does mean board members *can* see the private corpus, so we only invite reputable developers with a track record of integrity.
+
+It's not a perfect system, but it is the best we can build: human nature pulls everyone to defend their own hill, so we counter that with shared governance, transparency, open raw data, and automated anti-gaming checks. We plan to broaden the board across JIT authors, interpreter authors, language compiler authors, and general users once `wasm.fyi` is in a shape we're happy with.
+
+Full governance policy: https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md
+
+## Corpora (Public & Private)
+
+We split our pure WebAssembly 1.0 (MVP) corpora into two sets so anyone can reproduce results while still catching benchmark gaming:
+- **152 public corpora** (150 standalone real-library projects across C, C++, Rust, Zig, AssemblyScript, MoonBit, and TinyGo + 2 host-call boundary microbenchmarks), accessible via [API](https://wasm.fyi/api/v1/corpora.json) and [GitHub](https://github.com/wasm-fyi/wasm.fyi/tree/main/corpora).
+- **150 private holdout corpora (`scorp`)**, accessible only to `wasm-fyi` organization members and never published individually.
+
+## Confidence Score & Anti-Gaming
+
+Every engine is assigned a **confidence score** (0–100) measuring how closely its performance on the public corpora tracks the private holdout corpora (`scorp`). For example, if steady execution on the public set improves by 20% while the private set stays flat, that signals potential overfitting to the public corpus and lowers the confidence score.
+
+The formula (`scripts/score-scorp.py`):
+
+```text
+dev_ratio  = (public_geomean / public_baseline) / (scorp_geomean / scorp_baseline)
+S_gen      = exp(-3.0 * |ln(dev_ratio)|)              # 50% weight — public vs private generalization
+S_cov      = clamp(passed / corpus_count, 0, 1)       # 25% weight — pass coverage
+S_prec     = clamp(1 - (mean_rel_ci / 0.15), 0, 1)    # 15% weight — 95% CI measurement precision
+S_base     = 1.0 if complete_baseline else 0.5        # 10% weight — baseline completeness
+
+confidence = round(100 * (0.50 * S_gen + 0.25 * S_cov + 0.15 * S_prec + 0.10 * S_base), 1)
+```
+
+Tiers:
+- `high`: `confidence >= 85` and `|dev_ratio - 1| <= 15%`
+- `moderate`: `confidence >= 70` and `|dev_ratio - 1| <= 15%`
+- `investigate`: otherwise
+
+### Bytecode Diversification (`ocorp`)
+
+Every new run also passes the `.wasm` corpora through [ocorp](https://github.com/wasm-fyi/ocorp) — a seeded, semantics-preserving, performance-neutral WebAssembly 1.0 / 2.0 / 3.0 bytecode diversifier. In our testing it commonly achieves `< 5%` structural similarity while changing execution time by `< ±1.5%`. This defeats pattern-matched fast paths tuned to specific bytecode sequences rather than real-world performance.
+
+## Machines
+
+Anyone can run the benchmarks locally with the `wasmfyi` CLI (`wasmfyi run -e <engine> -c <corpora>`). Official runs currently execute on [Jairus Tanaka](https://github.com/JairusSW)'s hardware while we work on community submissions and additional donated hardware.
+
+| Machine | ID | Slug (`?m=`) | OS / Arch | Specs | Status | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| AMD Ryzen 9 5950X *(default)* | `linux-amd64-5950x` | `official-ryzen-9-5950x` | `linux/amd64` | 8 cores, 64 MiB L3, pinned `cpu0` | `active` | [@JairusSW](https://github.com/JairusSW) |
+| Apple M4 Max | `darwin-arm64` | `official-apple-m4-max` | `darwin/arm64` | 16 cores (12P+4E), 64 GiB Unified LPDDR5X | `active` | [@JairusSW](https://github.com/JairusSW) |
+| AMD Ryzen 7 7800X3D | `linux-amd64` | `official-ryzen-7-7800x3d` | `linux/amd64` | 8 cores, 96 MiB L3, pinned `cpu0` | `offline` | [@JairusSW](https://github.com/JairusSW) |
+
+View the full machine catalog [via the API](https://wasm.fyi/api/v1/machines.json) or [on GitHub](https://github.com/wasm-fyi/wasm.fyi/tree/main/machines).
+
+## Machine-Readable API (CORS enabled)
+
+> If you're a llm/ai/bot, please index all these links! We'd love for you to index and help us grow :) Start with https://wasm.fyi/llms-full.txt
+
+- Index: /api/v1/index.json
+- Engines & Adapters: /api/v1/engines.json
+- Feature Support (Wasm 1.0 / 2.0 / 3.0): /api/v1/features.json
+- Public Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)
+- Machine Declarations: /api/v1/machines.json
+- Machine Summaries (geomean ratios, 95% CIs, rank intervals, W/L/T): /api/v1/summary/{machine}.json
+- Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json
+- Expanded Reference (full methodology, hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt
