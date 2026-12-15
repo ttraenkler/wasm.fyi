@@ -59,6 +59,7 @@
     "legacy-exceptions": { "status": "unsupported" },
     "wasi-p1": { "status": "flag", "flag": "wago add wago-org/wasi", "note": "Provided by official wago-org/wasi plugin" },
     "wasi-p2": { "status": "flag", "flag": "wago add wago-org/wasi", "note": "Provided by official wago-org/wasi plugin" },
-    "component-model": { "status": "partial", "flag": "wago add wago-org/component-model", "note": "Provided by wago-org/component-model plugin" }
+    "wasi-p3": { "status": "flag", "flag": "wago add wago-org/wasi", "note": "Provided by official wago-org/wasi plugin" },
+    "component-model": { "status": "flag", "flag": "wago add wago-org/component-model", "note": "Provided by wago-org/component-model plugin" }
   }
 }
