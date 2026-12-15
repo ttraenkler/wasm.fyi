@@ -103,11 +103,26 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 		return err
 	}
 	machinesDir := s.cfg.MachinesDir
-	if machinesDir == "" && s.cfg.AdaptersDir != "" {
-		for _, cand := range []string{
-			filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "machines"),
-			filepath.Join(s.cfg.AdaptersDir, "_machines"),
-		} {
+	if machinesDir != "" {
+		if st, err := os.Stat(machinesDir); err != nil || !st.IsDir() {
+			machinesDir = ""
+		}
+	}
+	if machinesDir == "" {
+		var cands []string
+		if s.cfg.AdaptersDir != "" {
+			cands = append(cands,
+				filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "machines"),
+				filepath.Join(s.cfg.AdaptersDir, "_machines"),
+			)
+		}
+		if s.cfg.CorporaDir != "" {
+			cands = append(cands,
+				filepath.Join(filepath.Dir(s.cfg.CorporaDir), "machines"),
+				filepath.Join(s.cfg.CorporaDir, "_machines"),
+			)
+		}
+		for _, cand := range cands {
 			if st, err := os.Stat(cand); err == nil && st.IsDir() {
 				machinesDir = cand
 				break
@@ -588,25 +603,44 @@ func buildIndex(ds *data.Dataset) map[string]any {
 	}
 	corporaCount := 0
 	if ds.Corpus != nil {
-		corporaCount = ds.Corpus.Count
+		for _, w := range ds.Corpus.Workloads {
+			if !strings.HasPrefix(w.ID, "calls/") {
+				corporaCount++
+			}
+		}
+	}
+	privateCount := 0
+	for _, byEng := range ds.Latest {
+		for _, rep := range byEng {
+			if rep != nil && rep.Scorp != nil && rep.Scorp.CorpusCount > privateCount {
+				privateCount = rep.Scorp.CorpusCount
+			}
+		}
 	}
 	return map[string]any{
-		"schema":        2,
-		"revision":      ds.Revision,
-		"loaded_at":     ds.LoadedAt,
-		"adapters":      len(ds.Adapters),
-		"corpora_count": corporaCount,
-		"machines":      machines,
+		"schema":                2,
+		"revision":              ds.Revision,
+		"loaded_at":             ds.LoadedAt,
+		"adapters":              len(ds.Adapters),
+		"corpora_count":         corporaCount,
+		"private_corpora_count": privateCount,
+		"total_workloads":       corporaCount + privateCount,
+		"machines":              machines,
 		"endpoints": map[string]string{
-			"engines":  "/api/v1/engines.json",
-			"features": "/api/v1/features.json",
-			"corpora":  "/api/v1/corpora.json",
-			"machines": "/api/v1/machines.json",
-			"summary":  "/api/v1/summary/{machine}.json?metric=steady&baseline=",
-			"results":  "/api/v1/results/{machine}/{engine}.json",
-			"raw":      "/api/v1/raw/{machine}/{engine}.json",
-			"history":  "/api/v1/history/{machine}.json",
-			"llms":     "/llms.txt",
+			"engines":        "/api/v1/engines.json",
+			"features":       "/api/v1/features.json",
+			"corpora":        "/api/v1/corpora.json",
+			"machines":       "/api/v1/machines.json",
+			"summary":        "/api/v1/summary/{machine}.json?metric=steady&baseline=",
+			"compare":        "/api/v1/compare?machine={machine}&metric=steady&corpora=all",
+			"results":        "/api/v1/results/{machine}/{engine}.json",
+			"results_pinned": "/api/v1/results/{revision}/{machine}/{engine}.json",
+			"raw":            "/api/v1/raw/{machine}/{engine}.json",
+			"history":        "/api/v1/history/{machine}.json",
+			"openapi":        "/openapi.json",
+			"sitemap":        "/sitemap.xml",
+			"llms":           "/llms.txt",
+			"llms_full":      "/llms-full.txt",
 		},
 	}
 }

@@ -1022,7 +1022,11 @@ func (s *Server) buildSystemInfo() map[string]any {
 	}
 	corporaCount := 0
 	if snap.dataset.Corpus != nil {
-		corporaCount = snap.dataset.Corpus.Count
+		for _, w := range snap.dataset.Corpus.Workloads {
+			if !strings.HasPrefix(w.ID, "calls/") {
+				corporaCount++
+			}
+		}
 	}
 	var dbSize int64
 	var dropped uint64

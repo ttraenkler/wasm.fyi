@@ -158,7 +158,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		{"/api/history/report?metric=exec&engine=wago&fromDate=2026-07-05&toDate=2026-11-29", 200, `"workload"`, "baked"},
 		{"/api/history/report?metric=exec&engine=wago-go&fromDate=2026-07-05&toDate=2026-11-29", 200, `"workload"`, "baked"},
 		{"/healthz", 200, `"ok":true`, ""},
-		{"/api/v1/index.json", 200, `"corpora_count":152`, "baked"},
+		{"/api/v1/index.json", 200, `"corpora_count":150`, "baked"},
 		{"/api/v1/engines.json", 200, `"wasmtime"`, "baked"},
 		{"/api/v1/features.json", 200, `"-W gc=y"`, "baked"},
 		{"/api/v1/corpora.json", 200, `"wasm_version":"1.0"`, "baked"},
@@ -222,5 +222,50 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		if r.RankLow < 1 || r.RankHigh < r.RankLow {
 			t.Errorf("invalid rank interval for %s: %d..%d", r.Engine.ID, r.RankLow, r.RankHigh)
 		}
+	}
+}
+
+func TestMachinesFallbackWhenDefaultMissing(t *testing.T) {
+	root := t.TempDir()
+	adaptersDir := filepath.Join(root, "adapters")
+	machinesSub := filepath.Join(adaptersDir, "_machines", "official")
+	if err := os.MkdirAll(machinesSub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	spec := `{
+		"schema": 1,
+		"id": "darwin-arm64",
+		"slug": "official-apple-m4-max",
+		"tier": "official",
+		"name": "Apple M4 Max",
+		"owner": {"name": "Official", "github": "wasm-fyi"},
+		"status": "active",
+		"default": true,
+		"os": "darwin",
+		"arch": "arm64",
+		"hardware": {"cpu": "Apple M4 Max", "cores": 16}
+	}`
+	if err := os.WriteFile(filepath.Join(machinesSub, "apple-m4-max.json"), []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dataDir := filepath.Join(root, "data")
+	seedFixtureData(t, dataDir)
+
+	srv, err := New(Config{
+		DataDir:     dataDir,
+		AdaptersDir: adaptersDir,
+		MachinesDir: filepath.Join(root, "does-not-exist"),
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/summary/official-apple-m4-max.json", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("GET /api/v1/summary/official-apple-m4-max.json: got %d (%s)", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"machine_slug":"official-apple-m4-max"`) {
+		t.Fatalf("expected canonical slug in summary, got %s", rec.Body.String())
 	}
 }
