@@ -104,7 +104,15 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 	}
 	machinesDir := s.cfg.MachinesDir
 	if machinesDir == "" && s.cfg.AdaptersDir != "" {
-		machinesDir = filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "machines")
+		for _, cand := range []string{
+			filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "machines"),
+			filepath.Join(s.cfg.AdaptersDir, "_machines"),
+		} {
+			if st, err := os.Stat(cand); err == nil && st.IsDir() {
+				machinesDir = cand
+				break
+			}
+		}
 	}
 	if machinesDir != "" {
 		if err := ds.LoadMachineSpecs(machinesDir); err != nil {

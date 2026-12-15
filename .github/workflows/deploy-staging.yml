@@ -36,6 +36,7 @@ jobs:
           cp -a corpora release/corpora
           cp -a machines release/machines
           mkdir -p release/adapters
+          cp -a machines release/adapters/_machines
           cp adapters/features-catalog.json release/adapters/
           for d in adapters/*/; do
             id=$(basename "$d")
