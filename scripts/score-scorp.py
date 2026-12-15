@@ -20,8 +20,8 @@ import os
 import re
 import sys
 
-PUBLIC_WEIGHT = 163
-SCORP_WEIGHT = 205
+PUBLIC_WEIGHT = 152
+SCORP_WEIGHT = 150
 REF_ENGINE = "v8-turbofan"
 
 
@@ -115,24 +115,30 @@ def summarize_scorp_report(rep, vault_sha):
     steady_ms = []
     compile_ms = []
     inst_ms = []
+    first_ms = []
     e2e_ms = []
+    rss_compile = []
+    rss_inst = []
+    rss_first = []
+    rss_steady = []
     rel_cis = []
-    anon_workloads = {}
 
-    # First pass: collect aggregate stats and status per opaque ID
-    raw_entries = []
-    for idx, wid in enumerate(sorted(results.keys()), 1):
+    for wid in sorted(results.keys()):
         wr = results[wid]
-        anon_id = f"scorp/{idx:03d}"
         st = wr.get("status", "failed")
+        chk = bool(wr.get("checksum_ok", False))
         c = cell_median_ms(wr.get("compile"))
         ins = cell_median_ms(wr.get("inst"))
         fi = cell_median_ms(wr.get("first"))
         s = cell_median_ms(wr.get("steady"))
         e = cell_median_ms(wr.get("e2e"))
-        raw_entries.append((anon_id, st, bool(wr.get("checksum_ok", False)), wr.get("error")))
 
-        if st == "ok":
+        base_rss = int(wr.get("baseline_rss") or 0)
+        comp_rss = base_rss + int(wr.get("compile_rss_delta") or 0)
+        inst_rss = base_rss + int(wr.get("inst_rss_delta") or 0)
+        peak_rss = int(wr.get("peak_rss") or 0)
+
+        if st == "ok" and chk:
             passed += 1
             if s:
                 steady_ms.append(s)
@@ -140,8 +146,17 @@ def summarize_scorp_report(rep, vault_sha):
                 compile_ms.append(c)
             if ins:
                 inst_ms.append(ins)
+            if fi:
+                first_ms.append(fi)
             if e:
                 e2e_ms.append(e)
+            if comp_rss > 0:
+                rss_compile.append(comp_rss)
+            if inst_rss > 0:
+                rss_inst.append(inst_rss)
+            if peak_rss > 0:
+                rss_first.append(peak_rss)
+                rss_steady.append(peak_rss)
             rc = cell_rel_ci(wr.get("steady"))
             if rc is not None:
                 rel_cis.append(rc)
@@ -152,30 +167,11 @@ def summarize_scorp_report(rep, vault_sha):
         else:
             failed += 1
 
-    # Second pass: assign uniform total/n timing to passing opaque IDs (no per-workload timing fingerprint)
-    n_pass = max(1, passed)
-    avg_steady = round(sum(steady_ms) / n_pass, 4) if steady_ms else 0.0
-    avg_compile = round(sum(compile_ms) / n_pass, 4) if compile_ms else 0.0
-    avg_inst = round(sum(inst_ms) / n_pass, 4) if inst_ms else 0.0
-    avg_e2e = round(sum(e2e_ms) / n_pass, 4) if e2e_ms else 0.0
+    def avg_int(xs):
+        return int(round(sum(xs) / len(xs))) if xs else 0
 
-    for anon_id, st, chk, err in raw_entries:
-        entry = {
-            "status": st,
-            "checksum_ok": chk,
-        }
-        if st == "ok":
-            if avg_compile:
-                entry["compile_ms"] = avg_compile
-            if avg_inst:
-                entry["inst_ms"] = avg_inst
-            if avg_steady:
-                entry["steady_ms"] = avg_steady
-            if avg_e2e:
-                entry["e2e_ms"] = avg_e2e
-        elif err:
-            entry["error"] = sanitize_error(err)
-        anon_workloads[anon_id] = entry
+    def avg_ms(xs):
+        return round(sum(xs) / len(xs), 4) if xs else 0.0
 
     count = max(len(results), SCORP_WEIGHT) if results else SCORP_WEIGHT
     pol = rep.get("policy") or {}
@@ -191,12 +187,21 @@ def summarize_scorp_report(rep, vault_sha):
         "launches": int(pol.get("launches") or 0),
         "iterations": int(pol.get("iterations") or 0),
         "steady_geomean_ms": round(geomean(steady_ms), 4),
+        "steady_mean_ms": avg_ms(steady_ms),
         "steady_total_ms": round(sum(steady_ms), 3),
         "compile_geomean_ms": round(geomean(compile_ms), 4),
+        "compile_mean_ms": avg_ms(compile_ms),
         "inst_geomean_ms": round(geomean(inst_ms), 4),
+        "inst_mean_ms": avg_ms(inst_ms),
+        "first_geomean_ms": round(geomean(first_ms), 4),
+        "first_mean_ms": avg_ms(first_ms),
         "e2e_geomean_ms": round(geomean(e2e_ms), 4),
+        "rss_compile_bytes": avg_int(rss_compile),
+        "rss_inst_bytes": avg_int(rss_inst),
+        "rss_first_bytes": avg_int(rss_first),
+        "rss_steady_bytes": avg_int(rss_steady),
+        "peak_rss_bytes": avg_int(rss_steady),
         "mean_rel_ci": round(sum(rel_cis) / len(rel_cis), 5) if rel_cis else 0.0,
-        "workloads": anon_workloads,
         "_weight_n": count,
     }
 

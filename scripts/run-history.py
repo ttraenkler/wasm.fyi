@@ -343,11 +343,11 @@ HISTORY_PLAN = {
 CANONICAL_IDS = {
     "wago": ["wago-railshot"],
     "wago-tinygo": ["wago-tinygo"],
-    "wazero": ["wazero-compiler"],
+    "wazero": ["wazero-compiler", "wazero-interpreter"],
     "wazy": ["wazy-compiler"],
-    "wasmtime": ["wasmtime-cranelift"],
+    "wasmtime": ["wasmtime-cranelift", "wasmtime-winch"],
     "wasmtime-winch": ["wasmtime-winch"],
-    "wasmer": ["wasmer-cranelift"],
+    "wasmer": ["wasmer-cranelift", "wasmer-singlepass"],
     "wasmer-singlepass": ["wasmer-singlepass"],
     "wasmi": ["wasmi-interpreter"],
     "submilli": ["submilli-interpreter"],
@@ -361,20 +361,27 @@ CANONICAL_IDS = {
     "zwasm": ["zwasm-jit", "zwasm-interpreter"],
     "v8": ["v8-default", "v8-turbofan", "v8-liftoff"],
     "graalwasm": ["graalwasm-truffle-jit"],
-    "spidermonkey": ["spidermonkey-default", "spidermonkey-ion"],
+    "spidermonkey": ["spidermonkey-default", "spidermonkey-ion", "spidermonkey-baseline"],
     "w2c2": ["w2c2-cc"],
     "wizard": ["wizard-spc", "wizard-fast-int"],
     "wavm": ["wavm-llvm-jit"],
-    "jsc": ["jsc-default", "jsc-omg"],
+    "jsc": ["jsc-default", "jsc-omg", "jsc-ipint"],
     "chasm": ["chasm-interpreter"],
     "endive": ["endive-interpreter", "endive-jit"],
     "libwasm": ["libwasm-interpreter", "libwasm-jit"],
 }
 
 
-def run(cmd, cwd=None, env=None, check=True):
-    print("  $", " ".join(cmd), flush=True)
-    return subprocess.run(cmd, cwd=cwd, env=env, check=check)
+ATOCK_BUILD_CTX = {"enabled": False, "prio": "normal", "label": ""}
+
+
+def run(cmd, cwd=None, env=None, check=True, atock_build=False):
+    actual = list(cmd)
+    if atock_build and ATOCK_BUILD_CTX["enabled"] and shutil.which("atock"):
+        label = ATOCK_BUILD_CTX["label"] or "wasm.fyi: hist build"
+        actual = ["atock", "-t", "build", "-p", ATOCK_BUILD_CTX["prio"], "-d", label, "--"] + actual
+    print("  $", " ".join(actual), flush=True)
+    return subprocess.run(actual, cwd=cwd, env=env, check=check)
 
 
 def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name, arch):
@@ -416,30 +423,68 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         env["WASMFYI_WAGO_REF"] = tag
         if sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.27.1"
-        if tag in ("v0.1.0-beta.7", "v0.1.0-beta.8"):
-            mp = os.path.join(dst, "main.go")
-            ms = open(mp).read()
-            ms = ms.replace(
-                'imports := wago.NewImports()\n\t\t\t\timports.HostFunc("env", "host_id", func(x int32) int32 { return x })\n\t\t\t\tinstOpts.Imports = imports',
-                'opts = append(opts, wago.WithImport("env", "host_id", func(x int32) int32 { return x }), wago.WithSynchronousHostCalls())',
+        mp = os.path.join(dst, "main.go")
+        orig_main = open(mp).read()
+
+        def write_wago_no_session(src):
+            out = re.sub(
+                r'\tsess, sessErr := fn\.OpenSession\(\).*?return fn\.Invoke\(req\.Args\.\.\.\)\n\t\t\t\}',
+                '\tinvoke := func() ([]uint64, error) { return fn.Invoke(req.Args...) }',
+                src,
+                flags=re.DOTALL,
             )
-            ms = ms.replace(
-                'fn, err := inst.WasmFunc(req.Export)\n\t\t\tif err != nil {\n\t\t\t\t_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})\n\t\t\t\tcontinue\n\t\t\t}',
+            out = re.sub(
+                r'\t\t\t\tif sess != nil && len\(req\.Args\) == 1 \{.*?out, callErr = invoke\(\)\n\t\t\t\t\t\tif callErr != nil \{\n\t\t\t\t\t\t\tbreak\n\t\t\t\t\t\t\}\n\t\t\t\t\t\}\n\t\t\t\t\}',
+                '\t\t\t\tfor r := 0; r < repeat; r++ {\n\t\t\t\t\tout, callErr = invoke()\n\t\t\t\t\tif callErr != nil {\n\t\t\t\t\t\tbreak\n\t\t\t\t\t}\n\t\t\t\t}',
+                out,
+                flags=re.DOTALL,
+            )
+            out = out.replace('\t\t\tif sess != nil {\n\t\t\t\tsess.Close()\n\t\t\t}\n', '')
+            return out
+
+        def write_wago_legacy_rt(src):
+            out = write_wago_no_session(src)
+            if '"context"' not in out:
+                out = out.replace('"bufio"\n', '"bufio"\n\t"context"\n', 1)
+            out = out.replace(
+                'modules := map[string]*wago.Compiled{}',
+                'ctx := context.Background()\n\trt := wago.NewRuntime(wago.WithRuntimeConfig(cfg))\n\tdefer rt.Close()\n\tmodules := map[string]*wago.Module{}',
+            )
+            out = out.replace('wago.CompileWithConfig(cfg, data)', 'rt.Compile(data)')
+            out = out.replace(
+                'var instOpts wago.InstantiateOptions\n\t\t\tif req.Imports == "host_bench" {\n\t\t\t\timports := wago.NewImports()\n\t\t\t\timports.HostFunc("env", "host_id", func(x int32) int32 { return x })\n\t\t\t\tinstOpts.Imports = imports\n\t\t\t}\n\t\t\tt0 := time.Now()\n\t\t\tinst, err := wago.Instantiate(compiled, instOpts)',
+                'var opts []wago.InstantiateOption\n\t\t\tif req.Imports == "host_bench" {\n\t\t\t\topts = append(opts, wago.WithImport("env", "host_id", func(x int32) int32 { return x }), wago.WithSynchronousHostCalls())\n\t\t\t}\n\t\t\tt0 := time.Now()\n\t\t\tinst, err := rt.Instantiate(ctx, compiled, opts...)',
+            )
+            out = out.replace(
+                '\t\t\tfn, err := inst.WasmFunc(req.Export)\n\t\t\tif err != nil {\n\t\t\t\t_ = enc.Encode(map[string]any{"ok": false, "status": "failed", "error": err.Error()})\n\t\t\t\tcontinue\n\t\t\t}\n',
                 '',
             )
-            ms = ms.replace('fn.Invoke(req.Args...)', 'inst.Invoke(req.Export, req.Args...)')
-            open(mp, "w").write(ms)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+            out = out.replace('return fn.Invoke(req.Args...)', 'return inst.Invoke(req.Export, req.Args...)')
+            return out
+
+        if tag in ("v0.1.0-beta.7", "v0.1.0-beta.8"):
+            open(mp, "w").write(write_wago_legacy_rt(orig_main))
+            run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
+        else:
+            r = run(["bash", "build.sh"], cwd=dst, env=env, check=False, atock_build=True)
+            if r.returncode != 0:
+                print(f"  retrying {tag} without OpenSession...", flush=True)
+                open(mp, "w").write(write_wago_no_session(orig_main))
+                r = run(["bash", "build.sh"], cwd=dst, env=env, check=False, atock_build=True)
+                if r.returncode != 0:
+                    print(f"  retrying {tag} with legacy Runtime API...", flush=True)
+                    open(mp, "w").write(write_wago_legacy_rt(orig_main))
+                    run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wazero":
         gomod = open(os.path.join(dst, "go.mod")).read()
         gomod = re.sub(r"github\.com/tetratelabs/wazero\s+\S+", f"github.com/tetratelabs/wazero {tag}", gomod)
         open(os.path.join(dst, "go.mod"), "w").write(gomod)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wazy":
         gomod = open(os.path.join(dst, "go.mod")).read()
         gomod = re.sub(r"github\.com/samyfodil/wazy\s+\S+", f"github.com/samyfodil/wazy {tag}", gomod)
         open(os.path.join(dst, "go.mod"), "w").write(gomod)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir in ("wasmtime", "wasmer", "wasmi", "submilli"):
         crate = "submilli-wasm" if base_dir == "submilli" else base_dir
         ct = open(os.path.join(dst, "Cargo.toml")).read()
@@ -454,9 +499,9 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         if os.path.exists(lockf):
             os.remove(lockf)
         if base_dir == "submilli":
-            run(["bash", "build.sh"], cwd=dst, env=env)
+            run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
         else:
-            run(["cargo", "build", "--release"], cwd=dst, env=env)
+            run(["cargo", "build", "--release"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wamr":
         bs = open(os.path.join(dst, "build.sh")).read()
         bs = re.sub(r'WAMR_VER="[^"]+"', f'WAMR_VER="{tag}"', bs)
@@ -464,7 +509,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         ac = open(os.path.join(dst, "adapter.c")).read()
         ac = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', ac)
         open(os.path.join(dst, "adapter.c"), "w").write(ac)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wasm3":
         bs = open(os.path.join(dst, "build.sh")).read()
         bs = bs.replace("0.9.0", tag)
@@ -472,7 +517,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         ac = open(os.path.join(dst, "adapter.c")).read()
         ac = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', ac)
         open(os.path.join(dst, "adapter.c"), "w").write(ac)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "chicory":
         bs = open(os.path.join(dst, "build.sh")).read()
         bs = re.sub(r'^VER="[^"]+"', f'VER="{tag}"', bs, flags=re.MULTILINE)
@@ -499,7 +544,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         jc = open(jc_path).read()
         jc = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', jc)
         open(jc_path, "w").write(jc)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wasmedge":
         plat = "darwin_arm64" if (sys_name == "darwin" and arch == "arm64") else "ubuntu20.04_x86_64"
         url = f"https://github.com/WasmEdge/WasmEdge/releases/download/{tag}/WasmEdge-{tag}-{plat}.tar.gz"
@@ -514,18 +559,30 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
                     prefix = cand
                     break
         env["WASMEDGE_PREFIX"] = prefix
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wasm2c":
         plat = "macos-arm64" if (sys_name == "darwin" and arch == "arm64") else "linux-x64"
         url = f"https://github.com/WebAssembly/wabt/releases/download/{tag}/wabt-{tag}-{plat}.tar.gz"
         wabt_dir = os.path.join(dst, ".src", "wabt")
         os.makedirs(wabt_dir, exist_ok=True)
         run(["bash", "-c", f'curl -fsSL "{url}" | tar -xz --strip-components=1 -C "{wabt_dir}"'], cwd=dst, env=env)
-        env["PATH"] = os.path.join(wabt_dir, "bin") + os.pathsep + env.get("PATH", "")
-        env["WASM2C_RT_DIR"] = os.path.join(wabt_dir, "share", "wabt", "wasm2c")
+        wasm2c_bin = os.path.join(wabt_dir, "bin", "wasm2c")
+        probe = subprocess.run([wasm2c_bin, "--version"], capture_output=True)
+        if probe.returncode != 0:
+            # Fallback to building wabt from source (e.g. Ubuntu 20.04 lacking libcrypto.so.3).
+            src_dir = os.path.join(dst, ".src", "wabt-src")
+            run(["git", "clone", "--recursive", "--depth", "1", "--branch", tag, "https://github.com/WebAssembly/wabt.git", src_dir], cwd=dst, env=env)
+            b_dir = os.path.join(src_dir, "build")
+            run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTS=OFF", "-DBUILD_LIBWASM=OFF"], cwd=src_dir, env=env, atock_build=True)
+            run(["cmake", "--build", b_dir, "--target", "wasm2c", "-j"], cwd=src_dir, env=env, atock_build=True)
+            env["PATH"] = b_dir + os.pathsep + env.get("PATH", "")
+            env["WASM2C_RT_DIR"] = os.path.join(src_dir, "wasm2c")
+        else:
+            env["PATH"] = os.path.join(wabt_dir, "bin") + os.pathsep + env.get("PATH", "")
+            env["WASM2C_RT_DIR"] = os.path.join(wabt_dir, "share", "wabt", "wasm2c")
         if sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.26.0"
-        run(["go", "build", "-o", "bin/wasmfyi-wasm2c", "."], cwd=dst, env=env)
+        run(["go", "build", "-o", "bin/wasmfyi-wasm2c", "."], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wasm2go":
         bin_dir = os.path.join(dst, ".src", "bin")
         os.makedirs(bin_dir, exist_ok=True)
@@ -533,9 +590,9 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
             env["GOTOOLCHAIN"] = "go1.27.1"
         inst_env = env.copy()
         inst_env["GOBIN"] = bin_dir
-        run(["go", "install", f"github.com/ncruces/wasm2go@{tag}"], cwd=dst, env=inst_env)
+        run(["go", "install", f"github.com/ncruces/wasm2go@{tag}"], cwd=dst, env=inst_env, atock_build=True)
         env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
-        run(["go", "build", "-o", "bin/wasmfyi-wasm2go", "."], cwd=dst, env=env)
+        run(["go", "build", "-o", "bin/wasmfyi-wasm2go", "."], cwd=dst, env=env, atock_build=True)
     elif base_dir == "zwasm":
         z_dir = os.path.join(dst, ".src", "zwasm")
         os.makedirs(os.path.dirname(z_dir), exist_ok=True)
@@ -562,7 +619,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
             if zd:
                 zenv["PATH"] = zd + os.pathsep + zenv.get("PATH", "")
             try:
-                run(zcmd, cwd=z_dir, env=zenv)
+                run(zcmd, cwd=z_dir, env=zenv, atock_build=True)
                 built_ok = True
                 break
             except Exception as e:
@@ -570,7 +627,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         if not built_ok:
             raise last_err
         env["ZWASM_SRC"] = z_dir
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "v8":
         plat = "darwin-arm64" if (sys_name == "darwin" and arch == "arm64") else "linux-x64"
         url = f"https://nodejs.org/dist/{tag}/node-{tag}-{plat}.tar.gz"
@@ -615,8 +672,8 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
             if os.path.exists(cm):
                 txt = re.sub(r"-Werror(?:=[^\s\"')]+)?", "", open(cm).read())
                 open(cm, "w").write(txt)
-        run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_FLAGS=-Wno-error"], cwd=w_dir, env=env)
-        run(["cmake", "--build", b_dir, "--target", "w2c2", "-j"], cwd=w_dir, env=env)
+        run(["cmake", "-B", b_dir, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_FLAGS=-Wno-error"], cwd=w_dir, env=env, atock_build=True)
+        run(["cmake", "--build", b_dir, "--target", "w2c2", "-j"], cwd=w_dir, env=env, atock_build=True)
         go_path = os.path.join(dst, "main.go")
         go_src = open(go_path).read()
         go_src = re.sub(r'"version":\s*"[^"]+"', f'"version": "{tag}"', go_src)
@@ -624,7 +681,7 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         os.makedirs(os.path.join(dst, "bin"), exist_ok=True)
         if sys_name == "linux":
             env["GOTOOLCHAIN"] = "go1.26.0"
-        run(["go", "build", "-o", "bin/wasmfyi-w2c2", "."], cwd=dst, env=env)
+        run(["go", "build", "-o", "bin/wasmfyi-w2c2", "."], cwd=dst, env=env, atock_build=True)
         env["PATH"] = os.path.join(b_dir, "w2c2") + os.pathsep + env.get("PATH", "")
         env["W2C2_INCLUDE_DIR"] = os.path.join(w_dir, "w2c2")
     elif base_dir == "wizard":
@@ -636,20 +693,20 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
                 run(["git", "clone", "--depth", "1", "https://github.com/titzer/virgil", virgil_cache], env=env)
             v_env = env.copy()
             v_env["PATH"] = f"{virgil_cache}/bin:{virgil_cache}/bin/dev:" + v_env.get("PATH", "")
-            run(["make", f"-j{os.cpu_count() or 4}"], cwd=virgil_cache, env=v_env)
+            run(["make", f"-j{os.cpu_count() or 4}"], cwd=virgil_cache, env=v_env, atock_build=True)
         src_dir = os.path.join(dst, ".src")
         os.makedirs(src_dir, exist_ok=True)
         os.symlink(virgil_cache, os.path.join(src_dir, "virgil"))
         wiz_dir = os.path.join(src_dir, "wizard-engine")
         run(["git", "clone", "https://github.com/titzer/wizard-engine.git", wiz_dir], cwd=dst, env=env)
         run(["git", "checkout", tag], cwd=wiz_dir, env=env)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "wavm":
         ac_path = os.path.join(dst, "adapter.c")
         ac = open(ac_path).read()
         ac = re.sub(r'\\"version\\":\\"[^\\]+\\"', f'\\"version\\":\\"{tag}\\"', ac)
         open(ac_path, "w").write(ac)
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "jsc":
         jsc_dir = os.path.join(dst, ".src", "jsc")
         os.makedirs(jsc_dir, exist_ok=True)
@@ -690,15 +747,75 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     elif base_dir == "libwasm":
         env["WASMFYI_LIBWASM_REF"] = tag
         env["WASMFYI_LIBWASM_VERSION"] = tag
-        run(["bash", "build.sh"], cwd=dst, env=env)
+        run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     else:
         raise ValueError(f"unsupported history engine: {engine}")
     return env, run_engines
 
 
-INTERPRETER_ENGINES = {
-    "wasmi", "submilli", "wamr", "wasm3", "chicory", "wasmedge", "chasm",
+INTERPRETER_CIDS = {
+    "wasmi-interpreter", "submilli-interpreter", "wamr-interpreter",
+    "wasm3-interpreter", "chicory-interpreter", "wasmedge-interpreter",
+    "chasm-interpreter", "libwasm-interpreter", "zwasm-interpreter",
+    "wazero-interpreter", "jsc-ipint", "wizard-fast-int",
 }
+
+# Max workloads per atock bench slice (checked by canonical cid first, then engine)
+# so every exclusive hold stays under ~8-10 minutes.
+CHUNK_SIZES = {
+    "wago-tinygo": 40,
+    "wasm2c-cc": 40,
+    "w2c2-cc": 38,
+    "wasm2go-go": 38,
+    "wavm-llvm-jit": 55,
+    "chasm-interpreter": 30,
+    "submilli-interpreter": 38,
+    "libwasm-interpreter": 38,
+    "libwasm-jit": 55,
+    "wamr-interpreter": 50,
+    "wasmedge-interpreter": 50,
+    "wazero-interpreter": 50,
+    "wizard-fast-int": 50,
+    "jsc-ipint": 75,
+    "zwasm-interpreter": 40,
+    "zwasm-jit": 55,
+}
+
+BASE_ADAPTER_DIR = {
+    "wasmtime-winch": "wasmtime",
+    "wasmer-singlepass": "wasmer",
+    "chicory-compiler": "chicory",
+    "wago-tinygo": "wago",
+}
+
+
+def adapter_enabled(adapters_dir, eng):
+    base = BASE_ADAPTER_DIR.get(eng, eng)
+    p = os.path.join(adapters_dir, base, "adapter.json")
+    if not os.path.exists(p):
+        return False
+    try:
+        m = json.load(open(p))
+        return m.get("enabled", True) is not False
+    except Exception:
+        return False
+
+
+def chunk_workloads(ids, max_size):
+    if not ids:
+        return []
+    if not max_size or max_size >= len(ids):
+        return [ids]
+    n = max(1, (len(ids) + max_size - 1) // max_size)
+    if n > 1 and len(ids) <= int((n - 1) * max_size * 1.1):
+        n -= 1
+    q, r = divmod(len(ids), n)
+    out, pos = [], 0
+    for i in range(n):
+        sz = q + (1 if i < r else 0)
+        out.append(ids[pos:pos + sz])
+        pos += sz
+    return out
 
 
 def snapshot_has_wth_sha(path, expected_sha):
@@ -713,7 +830,47 @@ def snapshot_has_wth_sha(path, expected_sha):
         return False
 
 
-def acquire_and_run(run_cmd, build_env, lock_script, sys_name, low_priority, planned_minutes, owner):
+def snapshot_missing_workloads(path, target_ids):
+    if not os.path.exists(path):
+        return list(target_ids)
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            rep = json.load(f)
+        res = rep.get("results") or {}
+        return [wid for wid in target_ids if wid not in res]
+    except Exception:
+        return list(target_ids)
+
+
+def snapshot_has_any_workloads(path, target_ids):
+    if not os.path.exists(path):
+        return False
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            rep = json.load(f)
+        res = rep.get("results") or {}
+        return any(wid in res for wid in target_ids)
+    except Exception:
+        return False
+
+
+def acquire_and_run(run_cmd, build_env, lock_script, sys_name, low_priority, planned_minutes, owner, use_atock=True):
+    if use_atock and shutil.which("atock"):
+        prio = "low" if low_priority else "normal"
+        eta = f"{max(1, min(10, int(planned_minutes)))}m"
+        atock_cmd = [
+            "atock", "-t", "bench", "-p", prio, "--cooldown", "2s",
+            "-e", eta, "-d", owner, "--",
+        ] + run_cmd
+        for attempt in range(3):
+            t0 = time.time()
+            res = subprocess.run(atock_cmd, env=build_env)
+            dt = time.time() - t0
+            if res.returncode == 0 or dt >= 2.0:
+                return res.returncode
+            print(f"  atock transient rc={res.returncode} in {dt:.1f}s, retrying in 5s...", flush=True)
+            time.sleep(5)
+        return 1
     if lock_script:
         if low_priority:
             free_streak = 0
@@ -744,72 +901,105 @@ def acquire_and_run(run_cmd, build_env, lock_script, sys_name, low_priority, pla
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--engines", default="wago,wazero,wazy,wasm3,wamr,wasmi,submilli,wasmtime,wasmer")
-    ap.add_argument("--mode", default="full", choices=["full", "calls", "scorp", "calls+scorp"])
+    ap.add_argument("--engines", default="all", help="Comma-separated engines or 'all' (all enabled HISTORY_PLAN engines)")
+    ap.add_argument("--mode", default="full+scorp", choices=["full", "calls", "scorp", "calls+scorp", "full+scorp"])
     ap.add_argument("--data", default="data")
-    ap.add_argument("--scorp-dir", default="", help="Already-decrypted scorp directory (e.g. {SCORP_DIR})")
-    ap.add_argument("--scorp-data", default="", help="Private scorp output data dir")
+    ap.add_argument("--scorp-dir", default="corpora/scorp/repo", help="Private scorp directory containing manifest.json")
+    ap.add_argument("--scorp-data", default="corpora/scorp/repo/results/wasmfyi-data", help="Private scorp output data dir")
     ap.add_argument("--wasmfyi", default="./bin/wasmfyi")
     ap.add_argument("--adapters", default="adapters")
     ap.add_argument("--corpora", default="corpora")
     ap.add_argument("--machine-id", default="")
     ap.add_argument("--lock-script", default="")
-    ap.add_argument("--low-priority", action="store_true", help="Yield to other lock holders/waiters before acquiring lock")
-    ap.add_argument("--planned-minutes", type=int, default=15)
-    ap.add_argument("--launches", type=int, default=10)
-    ap.add_argument("--iters", type=int, default=10)
-    ap.add_argument("--scorp-launches", type=int, default=1)
+    ap.add_argument("--no-atock", action="store_true")
+    ap.add_argument("--low-priority", action="store_true", help="Run atock tasks at low priority")
+    ap.add_argument("--planned-minutes", type=int, default=8)
+    ap.add_argument("--launches", type=int, default=3)
+    ap.add_argument("--max-launches", type=int, default=15)
+    ap.add_argument("--iters", type=int, default=5)
+    ap.add_argument("--soft-budget", default="10s")
+    ap.add_argument("--timeout", default="30s")
+    ap.add_argument("--scorp-launches", type=int, default=3)
     ap.add_argument("--scorp-iters", type=int, default=5)
-    ap.add_argument("--scorp-max-launches", type=int, default=1)
-    ap.add_argument("--scorp-timeout", default="90s")
-    ap.add_argument("--interp-launches", type=int, default=1)
-    ap.add_argument("--interp-iters", type=int, default=2)
-    ap.add_argument("--interp-max-launches", type=int, default=1)
-    ap.add_argument("--interp-timeout", default="30s")
+    ap.add_argument("--scorp-max-launches", type=int, default=15)
+    ap.add_argument("--scorp-timeout", default="30s")
+    ap.add_argument("--interp-launches", type=int, default=2)
+    ap.add_argument("--interp-iters", type=int, default=3)
+    ap.add_argument("--interp-max-launches", type=int, default=5)
+    ap.add_argument("--interp-timeout", default="25s")
     ap.add_argument("--pin-cpu", type=int, default=0)
     ap.add_argument("--no-perf", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     sys_name = platform.system().lower()
     arch = platform.machine().lower()
     arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(arch, arch)
     mid = args.machine_id or os.environ.get("WASMFYI_MACHINE_ID") or f"{sys_name}-{arch}"
+    use_atock = not args.no_atock
 
+    pub_ids = []
     wth_sha = ""
     manifest_path = os.path.join(args.corpora, "manifest.json")
     if os.path.exists(manifest_path):
         m = json.load(open(manifest_path))
+        pub_ids = [w["id"] for w in m.get("workloads", [])]
         for w in m.get("workloads", []):
             if w.get("id") == "calls/wasm-to-host":
                 wth_sha = w.get("sha256", "")
                 break
 
-    if args.mode in ("scorp", "calls+scorp") and (not args.scorp_dir or not args.scorp_data):
-        print("ERROR: --scorp-dir and --scorp-data are required for scorp modes", file=sys.stderr)
-        sys.exit(2)
+    scorp_ids = []
+    if args.mode in ("scorp", "calls+scorp", "full+scorp"):
+        sm_path = os.path.join(args.scorp_dir, "manifest.json")
+        if not os.path.exists(sm_path):
+            print(f"ERROR: scorp manifest not found at {sm_path}", file=sys.stderr)
+            sys.exit(2)
+        scorp_ids = [w["id"] for w in json.load(open(sm_path)).get("workloads", [])]
+        os.makedirs(args.scorp_data, exist_ok=True)
 
-    eng_list = [e.strip() for e in args.engines.split(",") if e.strip()]
-    if "graalwasm" in eng_list:
-        eng_list = [e for e in eng_list if e != "graalwasm"] + ["graalwasm"]
+    if args.engines.strip().lower() == "all":
+        # Fast compilers first (combined multi-backend builds so each tag builds once),
+        # then interpreters, then heavy AOT transpilers.
+        preferred_order = [
+            "wago", "wazero", "wazy", "wasmtime",
+            "wasmer", "wizard", "spidermonkey",
+            "jsc", "v8", "wasmedge", "wavm",
+            "wasmi", "wasm3", "wamr", "submilli", "libwasm", "zwasm", "chasm",
+            "wago-tinygo", "wasm2c", "w2c2", "wasm2go",
+        ]
+        eng_list = [e for e in preferred_order if e in HISTORY_PLAN and adapter_enabled(args.adapters, e)]
+    else:
+        eng_list = [e.strip() for e in args.engines.split(",") if e.strip()]
+
+    planned_tags = 0
     for eng in eng_list:
         if eng not in HISTORY_PLAN:
             print(f"SKIP unknown history engine: {eng}")
             continue
+        if not adapter_enabled(args.adapters, eng):
+            print(f"SKIP disabled/removed adapter: {eng}")
+            continue
         if eng == "wizard" and (sys_name != "linux" or arch != "amd64"):
             print(f"SKIP {eng}: linux/amd64 only")
             continue
+        if eng == "wago-tinygo" and not shutil.which("tinygo"):
+            print(f"SKIP {eng}: tinygo not installed on this host")
+            continue
         cids = CANONICAL_IDS[eng]
-        is_interp = eng in INTERPRETER_ENGINES
 
         for tag, dates in HISTORY_PLAN[eng]:
             missing_full = []
             missing_calls = []
             missing_scorp = []
 
-            if args.mode == "full":
+            if args.mode in ("full", "full+scorp"):
                 missing_full = [
                     d for d in dates
-                    if any(not os.path.exists(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz")) for cid in cids)
+                    if any(
+                        len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), pub_ids)) > 0
+                        for cid in cids
+                    )
                 ]
             if args.mode in ("calls", "calls+scorp"):
                 missing_calls = [
@@ -820,17 +1010,28 @@ def main():
                         for cid in cids
                     )
                 ]
-            if args.mode in ("scorp", "calls+scorp"):
+            if args.mode in ("scorp", "calls+scorp", "full+scorp"):
                 missing_scorp = [
                     d for d in dates
                     if any(
-                        not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"))
+                        len(snapshot_missing_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"), scorp_ids)) > 0
                         for cid in cids
                     )
                 ]
 
             if not missing_full and not missing_calls and not missing_scorp:
                 print(f"✓ SKIP {eng}@{tag} ({mid}): up to date", flush=True)
+                continue
+
+            planned_tags += 1
+            if args.dry_run:
+                chunks_desc = ",".join(f"{cid}:{CHUNK_SIZES.get(cid, CHUNK_SIZES.get(eng, 152))}" for cid in cids)
+                print(
+                    f"PLAN {planned_tags:3d}. {eng}@{tag} ({mid}) "
+                    f"pub_dates={len(missing_full)} scorp_dates={len(missing_scorp)} "
+                    f"cids=[{chunks_desc}]",
+                    flush=True,
+                )
                 continue
 
             print(
@@ -841,6 +1042,9 @@ def main():
             tmp_dir = tempfile.mkdtemp(prefix=f"wasmfyi-hist-{eng}-{tag}-")
             try:
                 tmp_adapters = os.path.join(tmp_dir, "adapters")
+                ATOCK_BUILD_CTX["enabled"] = use_atock
+                ATOCK_BUILD_CTX["prio"] = "low" if args.low_priority else "normal"
+                ATOCK_BUILD_CTX["label"] = f"wasm.fyi: hist build {eng}@{tag}"
                 try:
                     build_env, run_engines = build_tag_adapter(eng, tag, args.adapters, tmp_adapters, sys_name, arch)
                 except Exception as e:
@@ -852,25 +1056,58 @@ def main():
                 common_flags = [
                     "--adapters", os.path.abspath(tmp_adapters),
                     "--pin-cpu", str(args.pin_cpu),
+                    "--soft-budget", args.soft_budget,
+                    "--auto-build=false",
                 ]
                 if args.no_perf:
                     common_flags.append("--perf=false")
 
                 if missing_full:
-                    run_cmd = [
-                        os.path.abspath(args.wasmfyi), "run",
-                        "-e", ",".join(run_engines),
-                        "--corpora-dir", os.path.abspath(args.corpora),
-                        "--data", os.path.abspath(args.data),
-                        "--launches", str(args.launches),
-                        "--iters", str(args.iters),
-                        "--history-dates", ",".join(missing_full),
-                    ] + common_flags
-                    acquire_and_run(
-                        run_cmd, build_env, args.lock_script, sys_name,
-                        args.low_priority, args.planned_minutes,
-                        f"wasm.fyi: history {eng}@{tag} ({mid})",
-                    )
+                    for reid in run_engines:
+                        re_interp = reid in INTERPRETER_CIDS
+                        pl = args.interp_launches if re_interp else args.launches
+                        pi = args.interp_iters if re_interp else args.iters
+                        pm = args.interp_max_launches if re_interp else args.max_launches
+                        pt = args.interp_timeout if re_interp else args.timeout
+                        re_chunk_sz = CHUNK_SIZES.get(reid, CHUNK_SIZES.get(eng, 152))
+                        pub_chunks = chunk_workloads(pub_ids, re_chunk_sz)
+                        re_dates = [
+                            d for d in missing_full
+                            if len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{reid}.json.gz"), pub_ids)) > 0
+                        ]
+                        if not re_dates:
+                            continue
+                        for ci, ch in enumerate(pub_chunks, 1):
+                            ch_dates = [
+                                d for d in re_dates
+                                if len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{reid}.json.gz"), ch)) > 0
+                            ]
+                            if not ch_dates:
+                                continue
+                            other_pub = [w for w in pub_ids if w not in ch]
+                            use_merge = (ci > 1) or any(
+                                snapshot_has_any_workloads(os.path.join(args.data, "results", mid, "history", d, f"{reid}.json.gz"), other_pub)
+                                for d in ch_dates
+                            )
+                            part_s = f" {ci}/{len(pub_chunks)}" if len(pub_chunks) > 1 else ""
+                            run_cmd = [
+                                os.path.abspath(args.wasmfyi), "run",
+                                "-e", reid,
+                                "-c", ",".join(ch),
+                                "--corpora-dir", os.path.abspath(args.corpora),
+                                "--data", os.path.abspath(args.data),
+                                "--launches", str(pl),
+                                "--max-launches", str(pm),
+                                "--iters", str(pi),
+                                "--timeout", pt,
+                                "--history-dates", ",".join(ch_dates),
+                            ] + (["--merge"] if use_merge else []) + common_flags
+                            acquire_and_run(
+                                run_cmd, build_env, args.lock_script, sys_name,
+                                args.low_priority, args.planned_minutes,
+                                f"wasm.fyi: hist pub {reid}@{tag}{part_s} ({len(ch)}w)",
+                                use_atock=use_atock,
+                            )
 
                 if missing_calls:
                     run_cmd = [
@@ -887,42 +1124,64 @@ def main():
                     acquire_and_run(
                         run_cmd, build_env, args.lock_script, sys_name,
                         args.low_priority, 5,
-                        f"wasm.fyi: history calls/wasm-to-host {eng}@{tag} ({mid})",
+                        f"wasm.fyi: hist calls {eng}@{tag}",
+                        use_atock=use_atock,
                     )
 
                 if missing_scorp:
-                    sl = args.interp_launches if is_interp else args.scorp_launches
-                    si = args.interp_iters if is_interp else args.scorp_iters
-                    sm = args.interp_max_launches if is_interp else args.scorp_max_launches
-                    st = args.interp_timeout if is_interp else args.scorp_timeout
                     for reid in run_engines:
+                        re_interp = reid in INTERPRETER_CIDS
+                        sl = args.interp_launches if re_interp else args.scorp_launches
+                        si = args.interp_iters if re_interp else args.scorp_iters
+                        sm = args.interp_max_launches if re_interp else args.scorp_max_launches
+                        st = args.interp_timeout if re_interp else args.scorp_timeout
+                        re_chunk_sz = CHUNK_SIZES.get(reid, CHUNK_SIZES.get(eng, 152))
+                        scorp_chunks = chunk_workloads(scorp_ids, re_chunk_sz)
                         re_missing = [
                             d for d in missing_scorp
-                            if not os.path.exists(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"))
+                            if len(snapshot_missing_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"), scorp_ids)) > 0
                         ]
                         if not re_missing:
                             continue
-                        run_cmd = [
-                            os.path.abspath(args.wasmfyi), "run",
-                            "-e", reid,
-                            "--corpora-dir", os.path.abspath(args.scorp_dir),
-                            "--data", os.path.abspath(args.scorp_data),
-                            "--launches", str(sl),
-                            "--max-launches", str(sm),
-                            "--target-err", "0.05",
-                            "--iters", str(si),
-                            "--timeout", st,
-                            "--history-dates", ",".join(re_missing),
-                        ] + common_flags
-                        acquire_and_run(
-                            run_cmd, build_env, args.lock_script, sys_name,
-                            args.low_priority, args.planned_minutes,
-                            f"wasm.fyi: history scorp {reid}@{tag} ({mid})",
-                        )
+                        for ci, ch in enumerate(scorp_chunks, 1):
+                            ch_dates = [
+                                d for d in re_missing
+                                if len(snapshot_missing_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"), ch)) > 0
+                            ]
+                            if not ch_dates:
+                                continue
+                            other_scorp = [w for w in scorp_ids if w not in ch]
+                            use_merge = (ci > 1) or any(
+                                snapshot_has_any_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{reid}.json.gz"), other_scorp)
+                                for d in ch_dates
+                            )
+                            part_s = f" {ci}/{len(scorp_chunks)}" if len(scorp_chunks) > 1 else ""
+                            run_cmd = [
+                                os.path.abspath(args.wasmfyi), "run",
+                                "-e", reid,
+                                "-c", ",".join(ch),
+                                "--corpora-dir", os.path.abspath(args.scorp_dir),
+                                "--data", os.path.abspath(args.scorp_data),
+                                "--launches", str(sl),
+                                "--max-launches", str(sm),
+                                "--target-err", "0.05",
+                                "--iters", str(si),
+                                "--timeout", st,
+                                "--history-dates", ",".join(ch_dates),
+                            ] + (["--merge"] if use_merge else []) + common_flags
+                            acquire_and_run(
+                                run_cmd, build_env, args.lock_script, sys_name,
+                                args.low_priority, args.planned_minutes,
+                                f"wasm.fyi: hist scorp {reid}@{tag}{part_s} ({len(ch)}w)",
+                                use_atock=use_atock,
+                            )
             finally:
                 # Immediately trash SDK build tree to keep disk space free!
                 shutil.rmtree(tmp_dir, ignore_errors=True)
                 print(f"  cleaned SDK build dir {tmp_dir}", flush=True)
+
+    if args.dry_run:
+        print(f"Total planned historical engine-tags for {mid}: {planned_tags}")
 
 
 if __name__ == "__main__":

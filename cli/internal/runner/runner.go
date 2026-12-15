@@ -94,10 +94,20 @@ type ScorpSummary struct {
 	Launches           int                           `json:"launches,omitempty"`
 	Iterations         int                           `json:"iterations,omitempty"`
 	SteadyGeomeanMs    float64                       `json:"steady_geomean_ms,omitempty"`
+	SteadyMeanMs       float64                       `json:"steady_mean_ms,omitempty"`
 	SteadyTotalMs      float64                       `json:"steady_total_ms,omitempty"`
 	CompileGeomeanMs   float64                       `json:"compile_geomean_ms,omitempty"`
+	CompileMeanMs      float64                       `json:"compile_mean_ms,omitempty"`
 	InstGeomeanMs      float64                       `json:"inst_geomean_ms,omitempty"`
+	InstMeanMs         float64                       `json:"inst_mean_ms,omitempty"`
+	FirstGeomeanMs     float64                       `json:"first_geomean_ms,omitempty"`
+	FirstMeanMs        float64                       `json:"first_mean_ms,omitempty"`
 	E2EGeomeanMs       float64                       `json:"e2e_geomean_ms,omitempty"`
+	RSSCompileBytes    int64                         `json:"rss_compile_bytes,omitempty"`
+	RSSInstBytes       int64                         `json:"rss_inst_bytes,omitempty"`
+	RSSFirstBytes      int64                         `json:"rss_first_bytes,omitempty"`
+	RSSSteadyBytes     int64                         `json:"rss_steady_bytes,omitempty"`
+	PeakRSSBytes       int64                         `json:"peak_rss_bytes,omitempty"`
 	MeanRelCI          float64                       `json:"mean_rel_ci,omitempty"`
 	WeightedGeomeanMs  float64                       `json:"weighted_geomean_ms,omitempty"`
 	BaselineFirstVer   string                        `json:"baseline_first_version,omitempty"`

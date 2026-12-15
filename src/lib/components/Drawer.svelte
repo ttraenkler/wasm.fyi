@@ -679,11 +679,6 @@
 	});
 
 	// ── Runtime profile ────────────────────────────────────────────────────
-	// Official project sites, only where known; GitHub and releases come from the registry repo.
-	const SITES: Record<string, string> = {
-		wasmtime: 'https://wasmtime.dev', wasmer: 'https://wasmer.io', wazero: 'https://wazero.io', v8: 'https://v8.dev', wago: 'https://wago.sh',
-		wasmedge: 'https://wasmedge.org', spidermonkey: 'https://spidermonkey.dev', chicory: 'https://chicory.dev', graalwasm: 'https://www.graalvm.org/webassembly/', jsc: 'https://webkit.org'
-	};
 	const SUPPORT_TEXT: Record<string, string> = { y: 'yes', f: 'behind a flag', p: 'partial', n: 'no', '?': 'unknown', '-': ST.na[0] };
 	const profile = $derived.by(() => {
 		if (d?.type !== 'profile') return null;
@@ -718,10 +713,8 @@
 				if (p && p.of > 2 && p.n === p.of) highlights.push({ lead: false, text: `${m.best === 'fastest' ? 'Slowest' : 'Largest'} ${lowerWords(m.label)}`, place: `${c.be} · ${ordinal(p.n)} of ${p.of}` });
 				return { label: m.label, v: v == null ? '—' : fmtU(v, unit[m.group]), place: p ? `${ordinal(p.n)}/${p.of}` : '', top: p?.n === 1 && p.of > 1 };
 			});
-			const st = startup(c), sp = place(st, visible.map(startup));
-			tiles.splice(2, 0, { label: 'Startup', v: st == null ? '—' : fmtU(st, 'ms'), place: sp ? `${ordinal(sp.n)}/${sp.of}` : '', top: sp?.n === 1 && sp.of > 1 });
 			const total = e2e(c), tp = place(total, visible.map(e2e));
-			tiles.splice(4, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
+			tiles.splice(3, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
 			const sc = host.configurations[c.id]?.scorp;
 			if (sc?.confidence != null) {
 				const score = sc.confidence;
@@ -729,7 +722,12 @@
 				const drift = sc.vsBaselinePct ?? sc.deviancePct;
 				const driftStr = drift != null ? `${drift >= 0 ? '+' : ''}${Math.abs(drift) >= 10 ? Math.round(drift) : drift.toFixed(1)}% drift` : 'baseline';
 				const color = score >= 85 ? 'var(--st-pass)' : score >= 65 ? 'var(--warn, #e5a00d)' : 'var(--st-fail, #e5534b)';
-				const passInfo = sc.corpusCount ? ` · ${sc.passCount ?? 0}/${sc.corpusCount} holdout passed` : '';
+				const failParts = [
+					sc.failCount ? `${sc.failCount} failed` : '',
+					sc.timeoutCount ? `${sc.timeoutCount} timed out` : '',
+					sc.unsupportedCount ? `${sc.unsupportedCount} unsupported` : ''
+				].filter(Boolean);
+				const passInfo = sc.corpusCount ? ` · ${sc.passCount ?? 0}/${sc.corpusCount} holdout passed${failParts.length ? ` (${failParts.join(', ')})` : ''}` : '';
 				tiles.push({
 					label: 'Confidence',
 					v: `${Math.round(score)}%`,
@@ -747,7 +745,7 @@
 					tip: 'Holdout confidence is computed once the blind-holdout corpus is captured on this machine'
 				});
 			}
-			const correct = cov(c.id, s)[0], total2 = totalWorkloads();
+			const correct = cov(c.id, s)[0], total2 = totalWorkloads(s);
 			return { c, kind: c.kind, correct: `${n0(correct)}/${total2}`, full: total2 > 0 && correct === total2, tiles };
 		});
 		// One log-scale box plot per metric: every shown runtime, this runtime's configurations ringed.
@@ -785,6 +783,7 @@
 		});
 		const fams = COMPAT[1]?.fams ?? [];
 		const repo = info?.repo ? 'https://' + info.repo.replace(/^https?:\/\//, '') : '';
+		const site = info?.website && info.website.replace(/\/$/, '') !== repo.replace(/\/$/, '') ? info.website : '';
 		return {
 			title: `${info?.name ?? d.rt}${chosen ? ' · ' + chosen.be : ''}`,
 			rt: d.rt,
@@ -794,10 +793,10 @@
 			license: info?.lic && info.lic !== 'not reviewed' ? info.lic : '',
 			links: [
 				...(repo ? [{ label: 'GitHub', href: repo }, ...(repo.includes('github.com') ? [{ label: 'Releases', href: repo + '/releases' }] : [])] : []),
-				...(SITES[d.rt] ? [{ label: 'Website', href: SITES[d.rt] }] : [])
+				...(site ? [{ label: 'Website', href: site }] : [])
 			],
 			repo,
-			site: SITES[d.rt] ?? '',
+			site,
 			configs,
 			compare,
 			highlights,

@@ -158,11 +158,11 @@ type Fields = typeof FIELDS;
  * full workload scan per read made prerendering the workload matrix quadratic. Cache per dataset.
  */
 let filterRowsCache: { view: unknown; key: string; rows: ReturnType<typeof runtimeFilterRows> } | undefined;
-function cachedFilterRows(machine: MachineId, features: boolean, average: 'geo' | 'mean') {
+function cachedFilterRows(machine: MachineId, features: boolean, average: 'geo' | 'mean', corpusScope: CorpusVisibility) {
 	const view = datasetView.current;
-	const key = `${datasetView.generation}|${machine}|${features}|${average}|${CFG.map((c) => c.id).join()}`;
+	const key = `${datasetView.generation}|${machine}|${features}|${average}|${corpusScope}|${CFG.map((c) => c.id).join()}`;
 	if (filterRowsCache?.view === view && filterRowsCache.key === key) return filterRowsCache.rows;
-	const rows = runtimeFilterRows(view, machine, CFG, features, average);
+	const rows = runtimeFilterRows(view, machine, CFG, features, average, corpusScope);
 	filterRowsCache = { view, key, rows };
 	return rows;
 }
@@ -199,7 +199,7 @@ class UiState {
 	set passRate(v: number) { if (this.filterFeatures) this.featurePassRate = v; else this.mainPassRate = v; }
 	filterFeatures = $state(false);
 	filterOpen = $state(false);
-	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average));
+	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average,this.corpusScope));
 	baseHide: Partial<Record<CfgId,boolean>> = $derived({
 		...this.hide,
 		...Object.fromEntries(CFG.filter((c) => (this.exec !== 'all' && execOf(c) !== this.exec) || (this.lang !== 'all' && langOf(c) !== this.lang) || !featureSupport.matches(c, this.wasmSpec, this.reqFeatures)).map((c) => [c.id, true]))

@@ -269,6 +269,7 @@ func (s *Server) handleCompatSummary(w http.ResponseWriter, r *http.Request) {
 	writeCompatJSON(w, rev, map[string]any{
 		"revision":  rev,
 		"platforms": plats,
+		"adapters":  ds.Adapters,
 	})
 }
 
@@ -467,12 +468,15 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		Display        map[string]any `json:"display"`
 	}
 	type scorpMeta struct {
-		Confidence    *float64 `json:"confidence,omitempty"`
-		Tier          string   `json:"tier,omitempty"`
-		DeviancePct   *float64 `json:"deviancePct,omitempty"`
-		VsBaselinePct *float64 `json:"vsBaselinePct,omitempty"`
-		PassCount     int      `json:"passCount,omitempty"`
-		CorpusCount   int      `json:"corpusCount,omitempty"`
+		Confidence       *float64 `json:"confidence,omitempty"`
+		Tier             string   `json:"tier,omitempty"`
+		DeviancePct      *float64 `json:"deviancePct,omitempty"`
+		VsBaselinePct    *float64 `json:"vsBaselinePct,omitempty"`
+		PassCount        int      `json:"passCount,omitempty"`
+		FailCount        int      `json:"failCount,omitempty"`
+		UnsupportedCount int      `json:"unsupportedCount,omitempty"`
+		TimeoutCount     int      `json:"timeoutCount,omitempty"`
+		CorpusCount      int      `json:"corpusCount,omitempty"`
 	}
 	type cfgDict struct {
 		Engine  string     `json:"engine"`
@@ -605,11 +609,14 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
 		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
-	if scorpEnabled() && rep.Scorp != nil && cfgs[cI].Scorp == nil {
+		if scorpEnabled() && rep.Scorp != nil && cfgs[cI].Scorp == nil {
 			sm := &scorpMeta{
-				Tier:        rep.Scorp.ConfidenceTier,
-				PassCount:   rep.Scorp.Passed,
-				CorpusCount: rep.Scorp.CorpusCount,
+				Tier:             rep.Scorp.ConfidenceTier,
+				PassCount:        rep.Scorp.Passed,
+				FailCount:        rep.Scorp.Failed,
+				UnsupportedCount: rep.Scorp.Unsupported,
+				TimeoutCount:     rep.Scorp.Timeout,
+				CorpusCount:      rep.Scorp.CorpusCount,
 			}
 			if rep.Scorp.Confidence > 0 || rep.Scorp.ConfidenceTier != "" {
 				c := rep.Scorp.Confidence
@@ -742,78 +749,99 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		// Also emit anonymized blind-holdout scorp/001..scorp/205 entries under "Secret Holdout (scorp)".
-		if scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
-			swids := make([]string, 0, len(rep.Scorp.Workloads))
-			for swid := range rep.Scorp.Workloads {
-				swids = append(swids, swid)
+		// Emit a single aggregate blind-holdout entry ("scorp/aggregate") with latency + RSS.
+		// Exact pass/fail/unsupported/timeout counts are forwarded in cfgs[cI].Scorp.
+		if scorpEnabled() && rep.Scorp != nil && (rep.Scorp.CorpusCount > 0 || len(rep.Scorp.Workloads) > 0) {
+			const swid = "scorp/aggregate"
+			ctI, ok := contractIdx[swid]
+			if !ok {
+				ctI = len(contracts)
+				contracts = append(contracts, contractDict{
+					Workload:       swid,
+					Wasm:           "",
+					ArtifactSha256: fullHash("scorp-anon:" + swid),
+					ContractSha256: fullHash("contract:" + swid),
+					Display: map[string]any{
+						"group":   "Secret Holdout (scorp)",
+						"purpose": "Private blind-holdout suite aggregate (150 workloads; exact pass/fail counts tracked per runtime)",
+						"tags":    []string{"scorp", "secret", "mvp"},
+						"abi":     "core",
+						"bytes":   0,
+						"source":  "private/scorp",
+						"reset":   "stateless",
+					},
+				})
+				contractIdx[swid] = ctI
 			}
-			sort.Strings(swids)
-			for _, swid := range swids {
-				entry := rep.Scorp.Workloads[swid]
-				ctI, ok := contractIdx[swid]
-				if !ok {
-					ctI = len(contracts)
-					contracts = append(contracts, contractDict{
-						Workload:       swid,
-						Wasm:           "",
-						ArtifactSha256: fullHash("scorp-anon:" + swid),
-						ContractSha256: fullHash("contract:" + swid),
-						Display: map[string]any{
-							"group":   "Secret Holdout (scorp)",
-							"purpose": "Private blind-holdout workload (anonymized ID; open an issue on wasm.fyi with this ID to request an obfuscated repro)",
-							"tags":    []string{"scorp", "secret", "mvp"},
-							"abi":     "core",
-							"bytes":   0,
-							"source":  "private/scorp",
-							"reset":   "stateless",
-						},
-					})
-					contractIdx[swid] = ctI
+			firstMs := rep.Scorp.FirstGeomeanMs
+			if firstMs <= 0 {
+				firstMs = rep.Scorp.SteadyGeomeanMs
+			}
+			rssComp := rep.Scorp.RSSCompileBytes
+			if rssComp <= 0 {
+				rssComp = rep.Scorp.PeakRSSBytes
+			}
+			rssInst := rep.Scorp.RSSInstBytes
+			if rssInst <= 0 {
+				rssInst = rep.Scorp.PeakRSSBytes
+			}
+			rssFirst := rep.Scorp.RSSFirstBytes
+			if rssFirst <= 0 {
+				rssFirst = rep.Scorp.PeakRSSBytes
+			}
+			rssSteady := rep.Scorp.RSSSteadyBytes
+			if rssSteady <= 0 {
+				rssSteady = rep.Scorp.PeakRSSBytes
+			}
+			type scorpPhase struct {
+				name string
+				ms   float64
+				rss  int64
+			}
+			sPhases := []scorpPhase{
+				{"compile", rep.Scorp.CompileGeomeanMs, rssComp},
+				{"instantiate", rep.Scorp.InstGeomeanMs, rssInst},
+				{"first-call", firstMs, rssFirst},
+				{"steady", rep.Scorp.SteadyGeomeanMs, rssSteady},
+			}
+			for _, sp := range sPhases {
+				if !wantedPhases[sp.name] {
+					continue
 				}
-				type scorpPhase struct {
-					name string
-					ms   float64
+				latStatus := "not-measured"
+				var latNs any = nil
+				var statTuple any = nil
+				nSamples := rep.Scorp.Passed
+				if nSamples < 1 {
+					nSamples = rep.Scorp.Iterations
 				}
-				sPhases := []scorpPhase{
-					{"compile", entry.CompileMs},
-					{"instantiate", entry.InstMs},
-					{"first-call", entry.SteadyMs},
-					{"steady", entry.SteadyMs},
-				}
-				for _, sp := range sPhases {
-					if !wantedPhases[sp.name] {
-						continue
+				if rep.Scorp.Passed == 0 {
+					latStatus = "failed"
+					if rep.Scorp.Unsupported > 0 && rep.Scorp.Failed == 0 {
+						latStatus = "unsupported"
+					} else if rep.Scorp.Timeout > 0 && rep.Scorp.Failed == 0 {
+						latStatus = "timeout"
 					}
-					latStatus := "not-measured"
-					var latNs any = nil
-					var statTuple any = nil
-					nSamples := rep.Scorp.Iterations
-					if nSamples < 1 {
-						nSamples = 5
-					}
-					if entry.Status != "ok" || !entry.ChecksumOK {
-						latStatus = "failed"
-						if entry.Status == "unsupported" {
-							latStatus = "unsupported"
-						} else if entry.Status == "timeout" {
-							latStatus = "timeout"
-						}
-					} else if sp.ms > 0 {
-						latStatus = "ok"
-						val := sp.ms * 1e6
-						latNs = val
-						statTuple = []any{nSamples, val, 0.0, val, val}
-					}
-					obsID := fallbackObsID
-					fallbackObsID++
-					rows = append(rows, []any{
-						obsID, ctI, cI, srcIdx, capI,
-						latNs, nil, nil,
-						latStatus, "not-measured", "not-measured", nil,
-						nSamples, sampIdx, statTuple, sp.name,
-					})
+				} else if sp.ms > 0 {
+					latStatus = "ok"
+					val := sp.ms * 1e6
+					latNs = val
+					statTuple = []any{nSamples, val, 0.0, val, val}
 				}
+				memStatus := "not-measured"
+				var rssAny any = nil
+				if sp.rss > 0 {
+					memStatus = "ok"
+					rssAny = sp.rss
+				}
+				obsID := fallbackObsID
+				fallbackObsID++
+				rows = append(rows, []any{
+					obsID, ctI, cI, srcIdx, capI,
+					latNs, rssAny, nil,
+					latStatus, memStatus, "not-measured", nil,
+					nSamples, sampIdx, statTuple, sp.name,
+				})
 			}
 		}
 	}
@@ -887,53 +915,149 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
+	extractPublicAggMetric := func(wr runner.WorkloadResult, uiMetric string) float64 {
+		switch uiMetric {
+		case "rssCompile":
+			if v := wr.BaselineRSS + wr.CompileRSSDelta; v > 0 {
+				return float64(v)
+			}
+			return 0
+		case "rssInst":
+			if v := wr.BaselineRSS + wr.InstRSSDelta; v > 0 {
+				return float64(v)
+			}
+			return 0
+		case "rss":
+			if wr.PeakRSS > 0 {
+				return float64(wr.PeakRSS)
+			}
+			return 0
+		case "rssAverage":
+			sum, n := 0.0, 0
+			for _, v := range []int64{wr.BaselineRSS + wr.CompileRSSDelta, wr.BaselineRSS + wr.InstRSSDelta, wr.PeakRSS, wr.PeakRSS} {
+				if v > 0 {
+					sum += float64(v)
+					n++
+				}
+			}
+			if n > 0 {
+				return sum / float64(n)
+			}
+			return 0
+		default:
+			v, _ := data.ExtractMetric(wr, mapUIMetric(uiMetric))
+			return v
+		}
+	}
+
+	extractScorpAggMetric := func(sc *runner.ScorpSummary, uiMetric, avg string) float64 {
+		if sc == nil || sc.Passed <= 0 {
+			return 0
+		}
+		switch uiMetric {
+		case "rssCompile":
+			if sc.RSSCompileBytes > 0 {
+				return float64(sc.RSSCompileBytes)
+			}
+			return float64(sc.PeakRSSBytes)
+		case "rssInst":
+			if sc.RSSInstBytes > 0 {
+				return float64(sc.RSSInstBytes)
+			}
+			return float64(sc.PeakRSSBytes)
+		case "rss":
+			if sc.RSSSteadyBytes > 0 {
+				return float64(sc.RSSSteadyBytes)
+			}
+			return float64(sc.PeakRSSBytes)
+		case "rssAverage":
+			sum, n := 0.0, 0
+			for _, v := range []int64{sc.RSSCompileBytes, sc.RSSInstBytes, sc.RSSFirstBytes, sc.RSSSteadyBytes} {
+				if v > 0 {
+					sum += float64(v)
+					n++
+				}
+			}
+			if n > 0 {
+				return sum / float64(n)
+			}
+			return float64(sc.PeakRSSBytes)
+		case "compile":
+			ms := sc.CompileGeomeanMs
+			if avg == "mean" && sc.CompileMeanMs > 0 {
+				ms = sc.CompileMeanMs
+			}
+			return ms * 1e6
+		case "inst":
+			ms := sc.InstGeomeanMs
+			if avg == "mean" && sc.InstMeanMs > 0 {
+				ms = sc.InstMeanMs
+			}
+			return ms * 1e6
+		case "first":
+			ms := sc.FirstGeomeanMs
+			if avg == "mean" && sc.FirstMeanMs > 0 {
+				ms = sc.FirstMeanMs
+			}
+			if ms <= 0 {
+				ms = sc.SteadyGeomeanMs
+				if avg == "mean" && sc.SteadyMeanMs > 0 {
+					ms = sc.SteadyMeanMs
+				}
+			}
+			return ms * 1e6
+		case "e2e":
+			return sc.E2EGeomeanMs * 1e6
+		default:
+			ms := sc.SteadyGeomeanMs
+			if avg == "mean" && sc.SteadyMeanMs > 0 {
+				ms = sc.SteadyMeanMs
+			}
+			return ms * 1e6
+		}
+	}
+
 	buildOne := func(metric, avg string) map[string]any {
-		mapped := mapUIMetric(metric)
+		effAvg := avg
+		if metric == "rssAverage" {
+			effAvg = "mean"
+		}
 		var workloads []string
 		if corporaParam != "private" && ds.Corpus != nil {
 			for _, cw := range ds.Corpus.Workloads {
 				workloads = append(workloads, mapWorkloadToUI(cw.ID))
 			}
 		}
+		hasAnyScorp := false
 
 		// Collect valid per-workload values per engine.
 		perEngineVals := make(map[string]map[string]float64, len(uiEngs))
+		perEngineScorpWeight := make(map[string]int, len(uiEngs))
 		for _, uiEng := range uiEngs {
 			rep := reports[uiEng]
-			m := make(map[string]float64, len(rep.Results))
+			m := make(map[string]float64, len(rep.Results)+1)
 			if corporaParam != "private" {
 				for wid, wr := range rep.Results {
 					if wr.Status != "ok" || !wr.ChecksumOK {
 						continue
 					}
-					v, _ := data.ExtractMetric(wr, mapped)
+					v := extractPublicAggMetric(wr, metric)
 					if v > 0 {
 						m[wid] = v
 					}
 				}
 			}
-			if corporaParam != "public" && scorpEnabled() && rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
-				for swid, entry := range rep.Scorp.Workloads {
-					if entry.Status != "ok" || !entry.ChecksumOK {
-						continue
-					}
-					var ms float64
-					switch mapped {
-					case "compile":
-						ms = entry.CompileMs
-					case "inst":
-						ms = entry.InstMs
-					case "e2e":
-						ms = entry.E2EMs
-					case "steady", "first":
-						ms = entry.SteadyMs
-					}
-					if ms > 0 {
-						m[swid] = ms * 1e6
-					}
+			if corporaParam != "public" && scorpEnabled() && rep.Scorp != nil && rep.Scorp.Passed > 0 {
+				if v := extractScorpAggMetric(rep.Scorp, metric, effAvg); v > 0 {
+					m["scorp/aggregate"] = v
+					perEngineScorpWeight[uiEng] = rep.Scorp.Passed
+					hasAnyScorp = true
 				}
 			}
 			perEngineVals[uiEng] = m
+		}
+		if hasAnyScorp {
+			workloads = append(workloads, "scorp/aggregate")
 		}
 
 		// Determine shared workload cohort when cohort == "shared".
@@ -949,7 +1073,6 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 				}
 			}
 			if len(participants) > 0 {
-				// Start with the first participant's workloads and intersect with the rest.
 				for wid := range perEngineVals[participants[0]] {
 					allHave := true
 					for _, p := range participants[1:] {
@@ -966,36 +1089,63 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 			}
 		}
 
-		// Compute aggregate value per engine using requested average ("geo" or "mean").
+		// Compute aggregate value per engine using requested average ("geo" or "mean"),
+		// weighting the single "scorp/aggregate" entry by its passing scorp workload count.
 		engVal := make(map[string]float64, len(uiEngs))
 		engCnt := make(map[string]int, len(uiEngs))
 		bestVal := 0.0
 		for _, uiEng := range uiEngs {
 			m := perEngineVals[uiEng]
-			var vals []float64
+			var wids []string
 			if cohortParam == "shared" && len(sharedWids) > 0 {
 				complete := true
 				for _, wid := range sharedWids {
-					v, ok := m[wid]
-					if !ok {
+					if _, ok := m[wid]; !ok {
 						complete = false
 						break
 					}
-					vals = append(vals, v)
 				}
-				if !complete {
-					vals = nil
+				if complete {
+					wids = sharedWids
 				}
 			} else {
-				for _, v := range m {
-					vals = append(vals, v)
+				for wid := range m {
+					wids = append(wids, wid)
 				}
 			}
-			if v, ok := aggregateSlice(vals, avg); ok && v > 0 {
-				engVal[uiEng] = v
-				engCnt[uiEng] = len(vals)
-				if (len(requestedEngines) == 0 || requestedEngines[uiEng]) && (bestVal == 0 || v < bestVal) {
-					bestVal = v
+			if len(wids) == 0 {
+				continue
+			}
+			wSum, logSum, linSum := 0.0, 0.0, 0.0
+			totalCount := 0
+			for _, wid := range wids {
+				v := m[wid]
+				if v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+					continue
+				}
+				wt := 1
+				if wid == "scorp/aggregate" && perEngineScorpWeight[uiEng] > 0 {
+					wt = perEngineScorpWeight[uiEng]
+				}
+				fw := float64(wt)
+				wSum += fw
+				logSum += fw * math.Log(v)
+				linSum += fw * v
+				totalCount += wt
+			}
+			if wSum > 0 {
+				var v float64
+				if effAvg == "mean" {
+					v = linSum / wSum
+				} else {
+					v = math.Exp(logSum / wSum)
+				}
+				if v > 0 && !math.IsNaN(v) && !math.IsInf(v, 0) {
+					engVal[uiEng] = v
+					engCnt[uiEng] = totalCount
+					if (len(requestedEngines) == 0 || requestedEngines[uiEng]) && (bestVal == 0 || v < bestVal) {
+						bestVal = v
+					}
 				}
 			}
 		}

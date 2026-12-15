@@ -11,7 +11,7 @@
 
 	// Passed per engine: every engine averages its own passed workloads out of the whole corpus.
 	// Passed on all engines: retain the workloads every measured engine passes.
-	const nShared = $derived(ui.cohortMode === 'shared' ? `${sharedCount(ui.scope)} workloads passed by all shown engines` : `${totalWorkloads()} application workloads, each engine's passed ones`);
+	const nShared = $derived(ui.cohortMode === 'shared' ? `${sharedCount(ui.scope)} workloads passed by all shown engines` : `${totalWorkloads(ui.scope)} application workloads, each engine's passed ones`);
 
 	async function showOverview(group: OvKey) {
 		ui.group = group;

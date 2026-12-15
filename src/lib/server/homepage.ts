@@ -24,7 +24,7 @@ export async function bakeHomepage(origin:string):Promise<Homepage>{
    metrics[metric]={total:rows.length,rows:rows.slice(0,10).map(r=>({...r,bar:rows[0].v/r.v*100}))};
   }
   const updated=Object.values(viewData.reports).map(r=>r.created.slice(0,10)).sort().at(-1)??null;
-  const host=viewData.hosts[machine].label,workloads=totalWorkloads();
+  const host=viewData.hosts[machine].label,workloads=totalWorkloads(scope);
   out.revision=seed.summary.revision;out.samples={all:viewData.statistics.allTimingSamples??0,latest:viewData.statistics.timingSamples??0};
   const featureSeed=await bakePageSeed(origin,'/features/',machine);
   out.machines[machine]={host,updated,workloads,metrics,features:featureSeed.machine===machine?summarizeFeatures(ui.scope):null};

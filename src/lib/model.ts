@@ -13,9 +13,22 @@ import { fmtU, fmtAverage, fmtUGroup, fx, n0, relative, type DeltaFormat } from 
 
 export type CorpusVisibility = 'all' | 'public' | 'private';
 
+export const SCORP_AGGREGATE_ID = 'scorp/aggregate';
 export const isPrivateWorkload = (id: string) => id.startsWith('scorp/');
 export const matchesCorpusScope = (w: { id: string }, corpusScope: CorpusVisibility = 'all') =>
 	corpusScope === 'all' ? true : corpusScope === 'private' ? isPrivateWorkload(w.id) : !isPrivateWorkload(w.id);
+
+/** Total private scorp workload count reported on a machine (0 if scorp is not present). */
+export function scorpCorpusTotal(machine: MachineId): number {
+	const cfgs = viewData.hosts[machine]?.configurations;
+	if (!cfgs) return 0;
+	let max = 0;
+	for (const info of Object.values(cfgs)) {
+		const n = info?.scorp?.corpusCount ?? 0;
+		if (n > max) max = n;
+	}
+	return max;
+}
 
 export interface Scope {
 	machine: MachineId;
@@ -36,7 +49,11 @@ export const compileExcluded = (s: Scope, c: Cfg, metric: string) =>
 
 export type PerfGroup = 'lat' | 'mem';
 
-export const totalWorkloads = ()=>viewData.statistics.measuredWorkloads??viewData.catalogue.filter(w=>!w.id.startsWith('features/')).length;
+export const totalWorkloads = (scope?: Scope) => {
+	const hasCatalogue = viewData.catalogue.some((w) => !w.id.startsWith('features/'));
+	if (hasCatalogue) return correctnessWorkloadCount(scope);
+	return viewData.statistics.measuredWorkloads ?? 0;
+};
 export const TOTAL_WORKLOADS = viewData.catalogue.length;
 
 /** Swatch/identity fields for a config, spread into view rows. */
@@ -75,11 +92,46 @@ function averagingWorkloads(scope?:Scope):Bench[]{
  if(correctnessCache.size>=64)correctnessCache.clear();correctnessCache.set(key,result);return result;
 }
 export function correctnessWorkloads(scope?:Scope):Bench[]{return averagingWorkloads(scope ? { ...scope, cohortMode: undefined } : undefined)}
+export function correctnessWorkloadCount(scope?:Scope):number{
+  const machine=scope?.machine || 'm1';
+  let total=0;
+  for(const b of correctnessWorkloads(scope)){
+    if(b.id===SCORP_AGGREGATE_ID){
+      total+=scorpCorpusTotal(machine)||1;
+    }else{
+      total+=1;
+    }
+  }
+  return total;
+}
 export const cov = (cid: CfgId, scope?:Scope) => {
   if(datasetView.revision)return apiView.coverage[cid]||[0,0,0,0,0];
+  const machine=scope?.machine || 'm1';
   const counts=[0,0,0,0,0];
   for(const b of correctnessWorkloads(scope)){
-    const c=viewCell(scope?.machine || 'm1',scope?.snapshot || 's1',b.id,cid,'steady');
+    if(b.id===SCORP_AGGREGATE_ID){
+      const sc=viewData.hosts[machine]?.configurations[cid]?.scorp;
+      const corpusTotal=sc?.corpusCount||scorpCorpusTotal(machine);
+      if(sc&&corpusTotal>0){
+        const passed=Math.max(0,sc.passCount??0);
+        const failed=Math.max(0,sc.failCount??0);
+        const timeout=Math.max(0,sc.timeoutCount??0);
+        const unsupported=Math.max(0,sc.unsupportedCount??0);
+        const accounted=passed+failed+timeout+unsupported;
+        const missing=Math.max(0,corpusTotal-accounted);
+        counts[0]+=passed;
+        counts[1]+=failed;
+        counts[2]+=timeout;
+        counts[3]+=unsupported;
+        counts[4]+=missing;
+        continue;
+      }
+      if(corpusTotal>0){
+        counts[4]+=corpusTotal;
+        continue;
+      }
+    }
+    const c=viewCell(machine,scope?.snapshot || 's1',b.id,cid,'steady');
     const i=c.st==='ok'?0:c.st==='failed'?1:['crashed','timeout'].includes(c.st)?2:['unsupported','disabled'].includes(c.st)?3:4;
     counts[i]++;
   }
@@ -96,10 +148,16 @@ export function absOf(s:Scope,group:PerfGroup,cid:CfgId,col:number) {
   return a?{v:a.v,ci:a.interval?Math.max(Math.abs(a.v-a.interval[0]),Math.abs(a.interval[1]-a.v)):Number.NaN,interval:a.interval,count:a.count,report:a.report}:null;
 }
 export function sharedCount(s:Scope,group:PerfGroup='lat',col=3) {
- if(s.cohortMode==='shared'&&group==='lat'&&col===3)return averagingWorkloads(s).length;
   // Shown engines only: a hidden engine's cohort says nothing about the comparison on screen.
   const application=CFG.filter(c=>viewData.applicationConfigurations.includes(c.id)&&!s.hide[c.id]);
-  return application.map(c=>aggregate(s,group,c.id,col)).find(a=>a)?.count || 0;
+  const aggCount=application.map(c=>aggregate(s,group,c.id,col)).find(a=>a)?.count;
+  if(aggCount)return aggCount;
+  if(s.cohortMode==='shared'&&group==='lat'&&col===3){
+    const wls=averagingWorkloads(s);
+    const hasScorp=wls.some(w=>w.id===SCORP_AGGREGATE_ID);
+    return hasScorp?wls.length-1+(scorpCorpusTotal(s.machine)||1):wls.length;
+  }
+  return 0;
 }
 export function disp(s:Scope,group:PerfGroup,cid:CfgId,col:number) {
   const a=absOf(s,group,cid,col);

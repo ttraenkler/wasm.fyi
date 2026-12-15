@@ -35,6 +35,7 @@ export interface Runtime {
 	wasi: string;
 	cm: SupportCode;
 	repo: string;
+	website?: string;
 	lic: string;
 	rel: string;
 	size: string;

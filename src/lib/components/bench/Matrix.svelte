@@ -10,7 +10,7 @@ import { CFG } from '$lib/data/runtimes';
 	import type { MetricKey, OvKey } from '$lib/data/types';
 	import { fmtU, fmtUGroup, n0 } from '$lib/format';
 	import { heatCount, heatField, heatFields, heatCorrectness } from '$lib/heat';
-	import { totalWorkloads, correctnessWorkloads, sharedCount, cov, absOf, combinedLatency, disp, isOff, isVisible, compileExcluded } from '$lib/model';
+	import { totalWorkloads, correctnessWorkloadCount, sharedCount, cov, absOf, combinedLatency, disp, isOff, isVisible, compileExcluded } from '$lib/model';
 import { ui } from '$lib/state.svelte';
 import { viewCell, viewData } from '$lib/view-data';
 	import Carousel from '../Carousel.svelte';
@@ -24,14 +24,14 @@ import { viewCell, viewData } from '$lib/view-data';
 	const step = (d: number) => (ui.group = KEYS[(gi + d + KEYS.length) % KEYS.length]);
 	const g = $derived(OV[ui.group]);
 
-	const SHARED_NOTE: Record<OvKey, string> = {
+	const SHARED_NOTE: Record<OvKey, string> = $derived({
 		calls: 'Two independently measured call paths; callback averages use a guest loop.',
 		lat: 'Shared exact contracts from explicit host-local report membership.',
 		mem: 'RSS retains its source pass and observation boundary.',
-		cov: `All ${totalWorkloads()} measured contracts.`
-	};
+		cov: `All ${totalWorkloads(ui.scope)} measured contracts.`
+	});
 
-	const correctnessTotal=$derived(correctnessWorkloads(ui.scope).length);
+	const correctnessTotal=$derived(correctnessWorkloadCount(ui.scope));
 	const coverageCounts=$derived(new Map(CFG.filter(c=>isVisible(ui.scope,c)).map(c=>[c.id,cov(c.id,ui.scope)])));
 	/** Badness of a count within its column across runtimes available on this machine, 0…1. */
 	const countBadness = (col: number, v: number) => {

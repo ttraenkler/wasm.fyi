@@ -10,9 +10,9 @@ import {unpackMatrixAsync,type CompactMatrix,type ScalarResult,type CompactAggre
 import {computationCheckpoint} from '../computation';
 import {datasetView,emptyView,viewData} from './view.svelte';
 import {ui} from '../state.svelte';
-import {CFG,CB,WF,sortCFG,registerConfiguration} from '../data/runtimes';
+import {CFG,CB,WF,sortCFG,registerConfiguration,syncRuntimeRegistry} from '../data/runtimes';
 import {legacySlots} from './catalog';
-import {engineMarker} from '../data/engine-marker';
+import {plannedEngineIds,resolveEngineMeta,uiEngineIdFor,type AdapterManifest} from '../data/adapters';
 import type {CfgId,MachineId,MetricKey,OtMetricKey,Cfg,Bench} from '../data/types';
 import type {Scope} from '../model';
 import type {SiteDataset,MatrixPage} from './site-data';
@@ -43,7 +43,6 @@ const hasBothWagoToolchains = (engines: Iterable<string>) => {
  const available = new Set(engines);
  return [...wagoToolchains.keys()].every(engine => available.has(engine));
 };
-const plannedBackends:Record<string,string>={'submilli':'interpreter','v8-liftoff':'liftoff','wasmtime-winch':'winch','wasmer-llvm':'llvm-jit','wasmer-singlepass':'singlepass-jit','wasmer-cranelift':'cranelift-jit','chicory-jit':'jvm-bytecode-compiler','endive-interpreter':'jvm-interpreter','endive-jit':'jvm-bytecode-compiler','wazy':'native-jit','chasm':'jvm-interpreter','wizard-v3-int':'v3-interpreter','wizard-fast-int':'fast-interpreter','wizard-spc':'spc','graalwasm':'truffle-graal','zwasm-interpreter':'interpreter','zwasm-jit':'jit','wazero-interpreter':'interpreter','wamr':'interpreter','wamr-fast-jit':'fast-jit','wamr-llvm-jit':'llvm-jit','wasmedge':'interpreter','wasmedge-jit':'jit','wasmi':'interpreter','wasm3':'interpreter','chicory':'interpreter','wasm2c-gcc':'gcc','w2c2-gcc':'gcc','wasm2go':'native-go-aot','jsc':'OMG (forced tier-up)','libwasm':'interpreter','libwasm-jit':'optimizing-jit-tiered','spidermonkey':'ion-only'};
 const status=(s:string):ViewCell['st']=>s==='not-measured'?'nm':s==='unavailable'?'unavail':s as ViewCell['st'];
 function slot(engine:string):CfgId{
  const previous=slots.get(engine);if(previous)return previous;
@@ -52,20 +51,42 @@ function slot(engine:string):CfgId{
  if(engine==='wago-main')id='G';
  if(engine==='wago-beta.12')id='B';
  if(engine==='wago-beta.11')id='C';
- if(!id){const available='HIJKMNOPQRS'.split('').find(c=>!CFG.some(x=>x.id===c));id=available?available as CfgId:`engine:${engine}`}
+ if(!id)id=`engine:${engine}`;
  if(!CFG.some(c=>c.id===id)){
-  const marker=engineMarker(engine);
-  const runtime=marker.runtime;
+  const meta=resolveEngineMeta(engine);
+  const runtime=meta.rt;
   const template=CFG.find(c=>c.rt===runtime);
   const toolchain=wagoToolchains.get(engine);
-  const cfg={...template,id,rt:runtime,ver:'not collected',be:plannedBackends[engine]||'',kind:'',col:marker.color,hollow:marker.pattern==='hollow',pattern:marker.pattern,interp:/interpreter/.test(plannedBackends[engine]||''),label:toolchain||plannedBackends[engine]||''} as Cfg;
-  Object.defineProperty(cfg,'ver',{enumerable:true,get:()=> (viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])?.version?shortVersion((viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])!.version):'not collected'});
-  Object.defineProperty(cfg,'be',{enumerable:true,get:()=>toolchain||(viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])?.backend||plannedBackends[engine]||''});
+  const label=toolchain||meta.backendLabel||'';
+  const cfg={...template,id,rt:runtime,ver:'not collected',be:label,kind:meta.kind||'',col:meta.color,hollow:meta.pattern==='hollow',pattern:meta.pattern,interp:meta.interp,label} as Cfg;
+  Object.defineProperty(cfg,'ver',{enumerable:true,configurable:true,get:()=> (viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])?.version?shortVersion((viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])!.version):'not collected'});
+  Object.defineProperty(cfg,'be',{enumerable:true,configurable:true,get:()=>toolchain||(viewData.hosts.m1.configurations[cfg.id]||viewData.hosts.m2.configurations[cfg.id]||viewData.hosts.m3.configurations[cfg.id])?.backend||meta.backendLabel||''});
   registerConfiguration(cfg);
  }
  WF[id]=1;slots.set(engine,id);return id;
 }
-for(const engine of ['wago',...wagoToolchains.keys(),'wasmtime','wasmtime-winch','wasmer-singlepass','wasmer-llvm','wazero','wazero-interpreter','v8','wavm','spidermonkey','jsc','wasmi','wamr','wamr-fast-jit','wamr-llvm-jit','wasm3','wasmedge','wasmedge-jit','chicory','wasm2go','wasm2c-gcc','w2c2-gcc','libwasm','libwasm-jit','wasmer-cranelift','chicory-jit','endive-interpreter','endive-jit','wazy','chasm','wizard-v3-int','wizard-fast-int','wizard-spc','graalwasm','zwasm-interpreter','zwasm-jit','submilli'])slot(engine);
+function syncSummaryAdapters(adapters?:AdapterManifest[]){
+ if(!adapters?.length)return;
+ syncRuntimeRegistry(adapters);
+ for(const ad of adapters){
+  for(const be of ad.backends||[]){
+   const eng=uiEngineIdFor(ad.id,be.id);
+   const cid=slot(eng);
+   const cfg=CB[cid];
+   const meta=resolveEngineMeta(eng);
+   if(cfg){
+    cfg.col=meta.color;
+    cfg.pattern=meta.pattern;
+    cfg.hollow=meta.pattern==='hollow';
+    if(!cfg.kind&&meta.kind)cfg.kind=meta.kind;
+    if(!cfg.label&&meta.backendLabel)cfg.label=meta.backendLabel;
+    if(meta.interp)cfg.interp=true;
+   }
+  }
+ }
+ sortCFG();
+}
+for(const engine of plannedEngineIds())slot(engine);
 let compactClient=new CompactClient();
 let buildPath:string|undefined;
 async function get<T>(path:string,signal:AbortSignal,revalidate=false):Promise<T>{return compactClient.load<T>(path,signal,revalidate)}
@@ -83,7 +104,7 @@ async function rows(platform:string,phase:string,signal:AbortSignal,history=fals
   }catch(error){if((error as {status?:number}).status===422&&phase==='*'&&limit>256){limit=Math.floor(limit/2);signal.throwIfAborted();continue;}if((error as {status?:number}).status!==409||attempt>=3)throw error;compactClient.invalidate();signal.throwIfAborted();}
  }
 }
-type Summary={revision:string;platforms:(PlatformChoice&{capturedAt?:string;importedAt?:string;revision?:string;latestRevision?:string;historyRevision?:string;latestRows?:number;latestTimingSamples?:number;allTimingSamples?:number})[]};
+type Summary={revision:string;platforms:(PlatformChoice&{capturedAt?:string;importedAt?:string;revision?:string;latestRevision?:string;historyRevision?:string;latestRows?:number;latestTimingSamples?:number;allTimingSamples?:number})[];adapters?:AdapterManifest[]};
 let summary:Summary|undefined;
 let summaryCheckedAt=0;
 const metadataMachines=new Map<MachineId,string>();
@@ -192,7 +213,7 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
     if(latestChanged)for(const [key,result] of Object.entries(apiView.precomputed))if(group.includes(result.platform))delete apiView.precomputed[key];
    }
   }
-  summary=fresh;apiView.historyRevision=fresh.revision;
+  summary=fresh;apiView.historyRevision=fresh.revision;syncSummaryAdapters(fresh.adapters);
   const platforms:PlatformList={revision:fresh.revision,items:fresh.platforms};
   platformTargets=platformGroups(platforms.items).map(group=>({machine:group.machine,platforms:group.platforms.map(p=>p.id)}));
   machines=platformTargets.map(group=>group.machine);
@@ -225,7 +246,7 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
    const splitWago=hasBothWagoToolchains(metadata.cards.map(card=>card.engine));
    for(const card of metadata.cards){
     if(splitWago&&(card.engine==='wago'||isLegacyWagoAlias(card.engine)))continue;
-    const cid=slot(card.engine),cfg=CB[cid];view.configurations[cid]=card.engine;host.configurations[cid]={runtime:cfg.rt,version:card.version,backend:card.backend,source:card.source};if(card.latestCreated){const report=card.latestCreated+'|'+card.engine;view.reports[report]={runId:report,created:card.latestCreated,evidence:'',sha256:'',options:{},codeRecords:[],configurations:[card.engine],host:ui.machine}}}
+    const cid=slot(card.engine),cfg=CB[cid];if(!cfg.label&&card.backend)cfg.label=card.backend;if(!cfg.interp&&/interp/i.test(card.backend||''))cfg.interp=true;view.configurations[cid]=card.engine;host.configurations[cid]={runtime:cfg.rt,version:card.version,backend:card.backend,source:card.source};if(card.latestCreated){const report=card.latestCreated+'|'+card.engine;view.reports[report]={runId:report,created:card.latestCreated,evidence:'',sha256:'',options:{},codeRecords:[],configurations:[card.engine],host:ui.machine}}}
    view.applicationConfigurations=[...slots.values()];view.statistics={...view.statistics,machines:platformTargets.length,measuredWorkloads:metadata.workloads?.length,timingSamples:fresh.platforms.reduce((n,p)=>n+(p.latestTimingSamples||0),0),allTimingSamples:fresh.platforms.reduce((n,p)=>n+(p.allTimingSamples||0),0)};
    signal.throwIfAborted();datasetView.current=view;datasetView.generation++;metadataMachines.set(ui.machine,selectedRevision);apiView.ready=true;
    if(!pagePath.startsWith('/history'))await loadOverview({...ui.scope,machine:ui.machine,snapshot:ui.snap,metric:ui.metric},'steady','',signal);return;
@@ -280,7 +301,7 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
    for(const row of all){
     const pause=checkpoint();if(pause)await pause;
     if(row.latencyStatus==='ok'){if(row.samplesNs?.length||row.timingSamples)timingSamples+=row.samplesNs?.length||row.timingSamples||0;else timingSamplesComplete=false;}
-    const cid=slot(row.engine);const cfg=CB[cid];const prevScorp=host.configurations[cid]?.scorp;if(!host.configurations[cid]||!reuse&&!row.workload.startsWith('features/'))host.configurations[cid]={runtime:cfg.rt,version:isLegacyWagoAlias(row.engine)?row.engine.slice(5)+' · '+row.version:row.version,backend:row.backend,source:row.source,scorp:row.scorp??prevScorp};else if(row.scorp&&!prevScorp)host.configurations[cid]={...host.configurations[cid]!,scorp:row.scorp};view.configurations[cid]=row.engine;
+    const cid=slot(row.engine);const cfg=CB[cid];if(!cfg.label&&row.backend)cfg.label=row.backend;if(!cfg.interp&&/interp/i.test(row.backend||''))cfg.interp=true;const prevScorp=host.configurations[cid]?.scorp;if(!host.configurations[cid]||!reuse&&!row.workload.startsWith('features/'))host.configurations[cid]={runtime:cfg.rt,version:isLegacyWagoAlias(row.engine)?row.engine.slice(5)+' · '+row.version:row.version,backend:row.backend,source:row.source,scorp:row.scorp??prevScorp};else if(row.scorp&&!prevScorp)host.configurations[cid]={...host.configurations[cid]!,scorp:row.scorp};view.configurations[cid]=row.engine;
     const report=row.capturedAt+'|'+row.engine;view.reports[report]={runId:report,created:row.capturedAt,evidence:'',sha256:'',options:{},codeRecords:[],configurations:[row.engine],host:machine};
     // Host-call mechanism workloads feed the call-latency view only; they are not listed as workloads.
     if(!row.workload.startsWith('mechanisms/')&&!catalogue.has(row.workload))catalogue.set(row.workload,{id:row.workload,artifactSha256:row.artifactSha256,baseline:row.display?.tags?.includes('baseline'),tags:row.display?.tags||[],kb:row.display?.bytes?row.display.bytes/1024:null,ms:null,group:row.display?.group||(row.workload.startsWith('mechanisms/')?'Host calls':row.workload.split('/')[1]||'Other workloads'),purpose:row.display?.purpose||undefined,abi:row.display?.abi||'',src:row.display?.source,reset:row.display?.reset,evidenceScope:phases.get(JSON.stringify([row.engine,row.workload]))?.has('steady')?'execution':phases.get(JSON.stringify([row.engine,row.workload]))?.has('instantiate')?'compile-and-instantiate':'compile-only'});
@@ -409,8 +430,11 @@ function canRestoreHistory(seed:BakedPageSeed){
 function applyPageSeed(seed:BakedPageSeed,merge=false){
  if(!merge){
   summary=seed.summary;summaryCheckedAt=typeof window==='undefined'?0:Date.now();
+  syncSummaryAdapters((seed.summary as Summary).adapters);
   platformTargets=platformGroups(summary.platforms).map(group=>({machine:group.machine,platforms:group.platforms.map(p=>p.id)}));
   machines=platformTargets.map(group=>group.machine);
+ }else{
+  syncSummaryAdapters((seed.summary as Summary).adapters);
  }
  for(const [engine,id] of seed.slots){if(!slots.has(engine))slot(engine);if(slots.get(engine)!==id)throw Error('Snapshot engine slots changed')}
  const current=datasetView.current;

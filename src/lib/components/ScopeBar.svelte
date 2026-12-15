@@ -23,7 +23,7 @@
 	import { onMount } from 'svelte';
 	import Select from './Select.svelte';
 	import { viewData } from '$lib/view-data';
-	import { isPrivateWorkload, type CorpusVisibility } from '$lib/model';
+	import { isPrivateWorkload, scorpCorpusTotal, type CorpusVisibility } from '$lib/model';
 
 	$effect(() => {datasetView.machine=ui.machine;untrack(()=>{const count=viewData.history[ui.machine].points.length;ui.histTo=Math.max(0,count-1);ui.histFrom=Math.min(ui.histFrom,Math.max(0,count-1));});});
 	$effect(() => { if (ui.snap !== 's1') ui.snap = 's1'; });
@@ -41,8 +41,9 @@
 		return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l);
 	});
 	const mainWorkloads = $derived(viewData.catalogue.filter((w) => !w.id.startsWith('features/')));
-	const privateCount = $derived(mainWorkloads.filter((w) => isPrivateWorkload(w.id)).length);
-	const publicCount = $derived(mainWorkloads.length - privateCount);
+	const privateEntries = $derived(mainWorkloads.filter((w) => isPrivateWorkload(w.id)));
+	const privateCount = $derived(privateEntries.some((w) => w.id === 'scorp/aggregate') ? scorpCorpusTotal(ui.machine) || privateEntries.length : privateEntries.length);
+	const publicCount = $derived(mainWorkloads.length - privateEntries.length);
 
 	// A machine without the selected execution model or language would show an empty table.
 	$effect(() => {

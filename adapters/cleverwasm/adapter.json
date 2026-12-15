@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "cleverwasm",
+  "name": "cleverWASM",
+  "language": "CleverLang",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/cleverlang/clever-wasm",
+  "website": "https://github.com/cleverlang/clever-wasm",
+  "color": "oklch(0.76 0.14 175)",
+  "platforms": ["darwin/arm64", "linux/amd64"],
+  "backends": [
+    {
+      "id": "jit",
+      "name": "Native JIT",
+      "kind": "jit",
+      "default": true,
+      "args": ["--backend=jit"],
+      "description": "Formally verified zero-trap native JIT (ARM64 NEON / x86_64 AVX2+BMI2)"
+    },
+    {
+      "id": "interpreter",
+      "name": "Verified VM",
+      "kind": "interpreter",
+      "args": ["--backend=interpreter"],
+      "description": "Formally verified deterministic fuel-metered bytecode interpreter"
+    }
+  ],
+  "build": ["bash", "build.sh"],
+  "run": ["./bin/wasmfyi-cleverwasm"],
+  "notes": [
+    "Formally verified WebAssembly 2.0 validator, fuel-metered VM, and native JIT written in CleverLang (@noabort(strict), zero unsafe, zero heap in generated C).",
+    "ARM64 macOS JIT emits native NEON code; Linux x86_64 JIT emits VEX AVX + strict IEEE-754 256-bit AVX2 + BMI2 code.",
+    "Built from cleverlang/clever-wasm with CLEVER_TV=strict --require-noabort and host -O3 -mcpu=native / -march=native."
+  ],
+  "features": {
+    "mvp": { "status": "default" },
+    "mutable-globals": { "status": "default" },
+    "sign-extension": { "status": "default" },
+    "saturating-float-to-int": { "status": "default" },
+    "multi-value": { "status": "default" },
+    "bulk-memory": { "status": "default" },
+    "reference-types": { "status": "default" },
+    "simd": { "status": "default" },
+    "tail-call": { "status": "default" },
+    "extended-const": { "status": "default" },
+    "multi-memory": { "status": "unsupported" },
+    "relaxed-simd": { "status": "unsupported" },
+    "gc": { "status": "unsupported" },
+    "typed-function-references": { "status": "unsupported" },
+    "memory64": { "status": "unsupported" },
+    "exceptions": { "status": "unsupported" },
+    "branch-hinting": { "status": "unsupported" },
+    "js-string-builtins": { "status": "na" },
+    "threads": { "status": "unsupported" },
+    "wide-arithmetic": { "status": "unsupported" },
+    "custom-page-sizes": { "status": "unsupported" },
+    "stack-switching": { "status": "unsupported" },
+    "jspi": { "status": "na" },
+    "legacy-exceptions": { "status": "unsupported" },
+    "wasi-p1": { "status": "unsupported" },
+    "wasi-p2": { "status": "unsupported" },
+    "component-model": { "status": "unsupported" }
+  }
+}

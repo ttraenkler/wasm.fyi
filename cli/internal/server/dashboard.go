@@ -1004,7 +1004,7 @@ func (s *Server) buildSystemInfo() map[string]any {
 			if len(rep.Results) > maxWL {
 				maxWL = len(rep.Results)
 			}
-			if rep.Scorp != nil && len(rep.Scorp.Workloads) > 0 {
+			if rep.Scorp != nil && (rep.Scorp.CorpusCount > 0 || len(rep.Scorp.Workloads) > 0) {
 				scorpN++
 			}
 		}

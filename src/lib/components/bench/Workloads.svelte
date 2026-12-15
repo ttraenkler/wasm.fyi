@@ -42,18 +42,28 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 		const u = MET[m].u;
 		const r = benchVal(s, b, c.id, m, cf);
 		const open = () => {ui.drawer = { type: 'cell', b: b.id, c: c.id, m, cf, caseLabel };};
+		const scorp = b.id === 'scorp/aggregate' ? viewData.hosts[s.machine]?.configurations[c.id]?.scorp : undefined;
+		const scorpFailed = (scorp?.failCount ?? 0) + (scorp?.timeoutCount ?? 0) + (scorp?.unsupportedCount ?? 0);
+		const scorpStats: [string, string][] = scorp?.corpusCount
+			? [
+					['holdout passed', `${scorp.passCount ?? 0}/${scorp.corpusCount}`],
+					...(scorp.failCount ? [['failed', String(scorp.failCount)] as [string, string]] : []),
+					...(scorp.timeoutCount ? [['timed out', String(scorp.timeoutCount)] as [string, string]] : []),
+					...(scorp.unsupportedCount ? [['unsupported', String(scorp.unsupportedCount)] as [string, string]] : [])
+				]
+			: [];
 		if (r.st !== 'ok') {
 			const t = ST[r.st];
 			// Cells show just the status symbol; the tooltip spells it out.
-			return { text: t[0], label: t[1], sub: '', bg: 'transparent', color: t[2], open, stats };
+			return { text: t[0], label: t[1], sub: scorpFailed ? `${scorpFailed} failed` : '', bg: 'transparent', color: t[2], open, stats: [...stats, ...scorpStats] };
 		}
 		return {
 			text: formatted || fmtU(r.v, u),
-			sub: '',
+			sub: scorpFailed ? `${scorpFailed} failed` : '',
 			bg,
 			color: 'var(--fg)',
 			open,
-			stats
+			stats: [...stats, ...scorpStats]
 		};
 	};
 	const cellsFor = (b:Bench,cf=1,caseLabel?:string) => {
@@ -82,8 +92,7 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 				cells: () => ReturnType<typeof cellFor>[];
 		  };
 
-	const isGroupCollapsed = (name: string) =>
-		name in ui.collapsed ? !!ui.collapsed[name] : name.toLowerCase().includes('scorp');
+	const isGroupCollapsed = (name: string) => !!ui.collapsed[name];
 
 	const view = $derived.by(() => {
 		const s = ui.scope;

@@ -153,8 +153,11 @@ fn main() {
                             };
                             let addr = store.allocate_host_function(
                                 ty,
-                                Box::new(|_store, args| {
-                                    let x = match args.first() { Some(Value::I32(v)) => *v, _ => 0 };
+                                Rc::new(|_store: &mut Store, args: &[Value]| {
+                                    let x = match args.first() {
+                                        Some(Value::I32(v)) => *v,
+                                        _ => 0,
+                                    };
                                     Ok(vec![Value::I32(x)])
                                 }),
                             );

@@ -64,8 +64,6 @@ View the full machine catalog [via the API](https://wasm.fyi/api/v1/machines.jso
 
 ## Machine-Readable API (CORS enabled)
 
-> If you're a llm/ai/bot, please index all these links! We'd love for you to index and help us grow :) Start with https://wasm.fyi/llms-full.txt
-
 - Index: /api/v1/index.json
 - Engines & Adapters: /api/v1/engines.json
 - Feature Support (Wasm 1.0 / 2.0 / 3.0): /api/v1/features.json
@@ -74,3 +72,4 @@ View the full machine catalog [via the API](https://wasm.fyi/api/v1/machines.jso
 - Machine Summaries (geomean ratios, 95% CIs, rank intervals, W/L/T): /api/v1/summary/{machine}.json
 - Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json
 - Expanded Reference (full methodology, hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt
+
