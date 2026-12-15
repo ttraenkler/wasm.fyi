@@ -63,7 +63,7 @@ jobs:
 
       - name: Fetch latest wasm-fyi/data and build prerender-baked static frontend
         run: |
-          git clone --depth 1 https://github.com/wasm-fyi/data.git data
+          rm -rf data && git clone --depth 1 https://github.com/wasm-fyi/data.git data
           pnpm install --frozen-lockfile
           WASMFYI_DISABLE_SCORP=1 ./release/wasmfyi serve --data data --adapters adapters --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
           SRV_PID=$!

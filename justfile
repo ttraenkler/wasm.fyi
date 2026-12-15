@@ -33,9 +33,9 @@ serve port="8788": build
 dev port="8788": cli
     ./bin/wasmfyi serve --dev -p {{port}}
 
-# Shallow-sync latest compact JSON benchmark data from wasm-fyi/data
-sync: cli
-    ./bin/wasmfyi sync --data data --repo git@github.com:wasm-fyi/data.git
+# Shallow-sync latest compact JSON benchmark data from wasm-fyi/data submodule
+sync:
+    git submodule update --init --remote --depth 1 data
 
 # Rebuild and MVP-validate all 163 pure Wasm 1.0 corpora from source
 corpora:
