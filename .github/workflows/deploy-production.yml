@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p release/frontend/cli/${GITHUB_SHA}
           cp -a corpora release/corpora
+          cp -a machines release/machines
           mkdir -p release/adapters
           cp adapters/features-catalog.json release/adapters/
           for d in adapters/*/; do

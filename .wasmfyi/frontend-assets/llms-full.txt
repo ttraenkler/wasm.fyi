@@ -5,10 +5,16 @@
 ## Snapshot Metadata
 
 - **Dataset Revision**: `b73d1a5603aecf42`
-- **Loaded At**: `2026-12-15T18:57:36Z`
+- **Loaded At**: `2026-12-15T19:34:06Z`
 - **Declared Machines**: 3 (`linux-amd64-5950x`, `darwin-arm64`, `linux-amd64`)
 - **Active Adapters**: 22 · **Latest Machine×Engine Reports**: 100
 - **Public Corpus**: 152 pure Wasm 1.0 MVP workloads (19.08 MiB total, `mvp_validated=true`, generated `2026-12-14T08:10:06.122Z`)
+
+## Scope Reconciliation & Modular Docs
+
+- **Corpus Counts**: 152 public pure Wasm 1.0 MVP workloads (**150** standalone domain projects + **2** FFI call benchmarks `calls/host-to-wasm` & `calls/wasm-to-host`) + **150** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **300** application workloads total.
+- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%-passing compilers** over a **shared intersection cohort** across all 300 application workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the 152 public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.
+- **Focused Agent Docs**: `/llms/methodology.txt`, `/llms/features.txt`, and `/llms/machines/<slug>.txt`.
 
 ## Detailed Machine Specifications (`machines/<tier>/*.json`)
 
@@ -334,37 +340,37 @@ Baseline: `v8-default` · Engines measured: 31 · Ratios are relative to baselin
 
 | Rank | Engine | Backend | Kind | Version | Cat-Weighted Ratio (95% CI) | Unweighted Geomean | W / L / T | Passed | Peak RSS | Exec RSS Δ | Host→Wasm | Wasm→Host |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rank 4–15 | wasm2go | go | aot | v0.4.24 | 0.125x [0.015, 1.080] | 0.973x | 25/91/26 | 162/313 | 4.7 MiB | 0.4 MiB | 0.2 ns | — |
-| rank 1–3 | wasm2c | cc | aot | 1.0.42 | 0.325x [0.102, 0.808] | 0.759x | 97/25/28 | 163/313 | 33.2 MiB | 0.0 MiB | 1.0 ns | 1.0 ns |
-| rank 1–3 | w2c2 | cc | aot | bc3fd9ac23 | 0.352x [0.123, 0.787] | 0.748x | 106/18/26 | 163/313 | 32.7 MiB | 0.2 MiB | 1.2 ns | 1.2 ns |
-| rank 1–3 | WAVM | llvm-jit | jit | 0.0.0-prerelease | 0.695x [0.625, 0.798] | 0.772x | 104/20/26 | 163/313 | 43.3 MiB | 17.4 MiB | 39.6 ns | 2.6 ns |
-| rank 4–6 | Wago | railshot | jit | v0.1.0-beta.17 | 0.843x [0.811, 0.907] | 0.872x | 47/71/38 | 163/313 | 8.5 MiB | 3.6 MiB | 10.5 ns | 1.7 ns |
-| rank 4–7 | JavaScriptCore | omg | jit | 328913@main | 0.901x [0.855, 0.950] | 0.901x | 45/29/37 | 162/313 | 47.0 MiB | 6.7 MiB | 26.8 ns | — |
-| rank 4–7 | V8 | turbofan | jit | 14.6.202.34-node.34 | 0.954x [0.890, 1.002] | 0.908x | 27/1/125 | 163/313 | 52.8 MiB | 5.2 MiB | 10.3 ns | 4.2 ns |
-| rank 6–12 | JavaScriptCore | default | tiered-jit | 328913@main | 0.955x [0.914, 0.993] | 0.955x | 33/28/33 | 162/313 | 46.9 MiB | 6.1 MiB | 26.7 ns | — |
-| rank 8–13 | SpiderMonkey | default | tiered-jit | 162.0 | 0.974x [0.859, 1.100] | 0.988x | 39/66/46 | 163/313 | 23.8 MiB | 2.8 MiB | 10.0 ns | 5.0 ns |
+| rank 4–15 | wasm2go | go | aot | v0.4.24 | 0.125x [0.015, 1.083] | 0.973x | 25/91/26 | 162/313 | 4.7 MiB | 0.4 MiB | 0.2 ns | — |
+| rank 1–3 | wasm2c | cc | aot | 1.0.42 | 0.325x [0.102, 0.814] | 0.759x | 97/25/28 | 163/313 | 33.2 MiB | 0.0 MiB | 1.0 ns | 1.0 ns |
+| rank 1–3 | w2c2 | cc | aot | bc3fd9ac23 | 0.352x [0.123, 0.785] | 0.748x | 106/18/26 | 163/313 | 32.7 MiB | 0.2 MiB | 1.2 ns | 1.2 ns |
+| rank 1–3 | WAVM | llvm-jit | jit | 0.0.0-prerelease | 0.695x [0.625, 0.800] | 0.772x | 104/20/26 | 163/313 | 43.3 MiB | 17.4 MiB | 39.6 ns | 2.6 ns |
+| rank 4–6 | Wago | railshot | jit | v0.1.0-beta.17 | 0.843x [0.809, 0.909] | 0.872x | 47/71/38 | 163/313 | 8.5 MiB | 3.6 MiB | 10.5 ns | 1.7 ns |
+| rank 4–7 | JavaScriptCore | omg | jit | 328913@main | 0.901x [0.855, 0.949] | 0.901x | 45/29/37 | 162/313 | 47.0 MiB | 6.7 MiB | 26.8 ns | — |
+| rank 4–7 | V8 | turbofan | jit | 14.6.202.34-node.34 | 0.954x [0.892, 1.002] | 0.908x | 27/1/125 | 163/313 | 52.8 MiB | 5.2 MiB | 10.3 ns | 4.2 ns |
+| rank 6–12 | JavaScriptCore | default | tiered-jit | 328913@main | 0.955x [0.917, 0.996] | 0.955x | 33/28/33 | 162/313 | 46.9 MiB | 6.1 MiB | 26.7 ns | — |
+| rank 8–13 | SpiderMonkey | default | tiered-jit | 162.0 | 0.974x [0.859, 1.098] | 0.988x | 39/66/46 | 163/313 | 23.8 MiB | 2.8 MiB | 10.0 ns | 5.0 ns |
 | rank 9–15 | V8 | default | tiered-jit | 14.6.202.34-node.34 | 1.000x [1.000, 1.000] | 1.000x | 0/0/113 | 163/313 | 52.0 MiB | 5.2 MiB | 12.9 ns | 4.2 ns |
-| rank 9–14 | SpiderMonkey | ion | jit | 162.0 | 1.085x [0.971, 1.187] | 0.992x | 36/67/44 | 163/313 | 23.9 MiB | 2.6 MiB | 9.9 ns | 5.0 ns |
+| rank 9–14 | SpiderMonkey | ion | jit | 162.0 | 1.085x [0.969, 1.187] | 0.992x | 36/67/44 | 163/313 | 23.9 MiB | 2.6 MiB | 9.9 ns | 5.0 ns |
 | rank 17–19 | V8 | liftoff | baseline-jit | 14.6.202.34-node.34 | 1.276x [1.119, 1.497] | 1.453x | 9/117/26 | 163/313 | 49.1 MiB | 1.2 MiB | 20.5 ns | 4.7 ns |
-| rank 7–11 | Wasmtime | cranelift | jit | 51.0.1 | 1.404x [0.819, 3.526] | 0.955x | 55/58/43 | 163/313 | 14.3 MiB | 5.3 MiB | 76.9 ns | 3.1 ns |
+| rank 7–11 | Wasmtime | cranelift | jit | 51.0.1 | 1.404x [0.816, 3.526] | 0.955x | 55/58/43 | 163/313 | 14.3 MiB | 5.3 MiB | 76.9 ns | 3.1 ns |
 | rank 6–14 | Wago | tinygo | jit | dev | 1.575x [0.646, 6.082] | 0.981x | 45/86/24 | 163/313 | 3.0 MiB | 2.1 MiB | 186.4 ns | 1.9 ns |
-| rank 16–17 | LibWasm | jit | tiered-jit | 2026.49.2 | 1.720x [1.072, 3.799] | 1.206x | 11/72/30 | 163/313 | 3.9 MiB | 1.0 MiB | 74.9 ns | 44.8 ns |
+| rank 16–17 | LibWasm | jit | tiered-jit | 2026.49.2 | 1.720x [1.069, 3.799] | 1.206x | 11/72/30 | 163/313 | 3.9 MiB | 1.0 MiB | 74.9 ns | 44.8 ns |
 | rank 20–21 | Wasmtime | winch | baseline-jit | 51.0.1 | 1.807x [1.040, 3.397] | 1.637x | 10/136/11 | 163/313 | 14.4 MiB | 5.2 MiB | 74.5 ns | 2.9 ns |
-| rank 13–15 | Wazy | compiler | jit | v0.8.2 | 1.852x [1.006, 4.046] | 1.054x | 20/87/28 | 163/313 | 14.5 MiB | 5.4 MiB | 28.6 ns | 20.8 ns |
-| rank 7–13 | Wasmer | cranelift | jit | 7.5.0 | 1.931x [0.928, 5.468] | 0.969x | 48/60/48 | 163/313 | 14.1 MiB | 4.9 MiB | 98.4 ns | 8.5 ns |
-| rank 16–19 | WAMR | interpreter | interpreter | 2.4.6 | 2.593x [1.327, 5.766] | 1.390x | 26/118/17 | 163/313 | 22.4 MiB | 0.5 MiB | 46.1 ns | 28.5 ns |
-| #22 | Wasmer | singlepass | baseline-jit | 7.5.0 | 2.906x [2.025, 5.482] | 2.148x | 7/141/5 | 163/313 | 14.3 MiB | 5.1 MiB | 97.8 ns | 8.7 ns |
+| rank 13–15 | Wazy | compiler | jit | v0.8.2 | 1.852x [1.009, 4.046] | 1.054x | 20/87/28 | 163/313 | 14.5 MiB | 5.4 MiB | 28.6 ns | 20.8 ns |
+| rank 7–13 | Wasmer | cranelift | jit | 7.5.0 | 1.931x [0.932, 5.468] | 0.969x | 48/60/48 | 163/313 | 14.1 MiB | 4.9 MiB | 98.4 ns | 8.5 ns |
+| rank 16–19 | WAMR | interpreter | interpreter | 2.4.6 | 2.593x [1.321, 5.766] | 1.390x | 26/118/17 | 163/313 | 22.4 MiB | 0.5 MiB | 46.1 ns | 28.5 ns |
+| #22 | Wasmer | singlepass | baseline-jit | 7.5.0 | 2.906x [2.027, 5.482] | 2.148x | 7/141/5 | 163/313 | 14.3 MiB | 5.1 MiB | 97.8 ns | 8.7 ns |
 | rank 17–19 | Wizard | spc | baseline-jit | 26 | 3.058x [1.320, 7.357] | 1.393x | 15/115/18 | 163/313 | 17.0 MiB | 8.0 MiB | 77.0 ns | 33.2 ns |
-| rank 20–21 | wazero | compiler | jit | v1.12.0 | 3.730x [1.590, 17.488] | 1.685x | 5/125/15 | 163/313 | 14.4 MiB | 5.2 MiB | 25.4 ns | 152.4 ns |
-| #25 | wasm3 | interpreter | interpreter | 0.9.0 | 3.967x [0.784, 16.428] | 15.299x | 1/159/0 | 163/313 | 14.2 MiB | 5.1 MiB | 8.0 ns | 6.7 ns |
-| #24 | Wasmi | interpreter | interpreter | 2.0.5 | 5.892x [3.531, 9.809] | 9.254x | 2/157/0 | 163/313 | 14.3 MiB | 5.2 MiB | 43.4 ns | 17.2 ns |
-| #23 | Zwasm | jit | jit | 2.12.2 | 7.197x [0.657, 152.948] | 3.653x | 1/157/0 | 163/313 | 14.3 MiB | 5.2 MiB | 20.9 µs | 5.4 ns |
-| #26 | LibWasm | interpreter | interpreter | 2026.49.2 | 7.695x [1.449, 29.675] | 27.152x | 3/158/1 | 163/313 | 3.5 MiB | 0.4 MiB | 57.9 ns | 41.8 ns |
-| rank 28–29 | Chasm | interpreter | interpreter | 2.5.0 | 11.440x [3.481, 39.631] | 36.320x | 0/69/0 | 163/313 | 84.8 MiB | 42.2 MiB | 626.4 ns | 14.6 ns |
-| rank 28–29 | Wizard | fast-int | interpreter | 26 | 16.730x [7.077, 36.097] | 33.565x | 3/160/0 | 163/313 | 15.0 MiB | 5.9 MiB | 78.8 ns | 46.2 ns |
-| #27 | Submilli | interpreter | interpreter | 0.2.0 | 17.274x [7.442, 31.859] | 29.909x | 3/157/0 | 163/313 | 14.3 MiB | 5.4 MiB | 72.6 ns | 72.3 ns |
-| #31 | Zwasm | interpreter | interpreter | 2.12.2 | 18.552x [2.393, 102.974] | 93.195x | 2/158/1 | 163/313 | 14.4 MiB | 5.3 MiB | 100.3 ns | 68.0 ns |
-| #30 | WasmEdge | interpreter | interpreter | 0.18.1 | 32.179x [12.038, 75.220] | 69.774x | 3/155/0 | 163/313 | 40.4 MiB | 0.8 MiB | 128.5 ns | 89.3 ns |
+| rank 20–21 | wazero | compiler | jit | v1.12.0 | 3.730x [1.601, 17.488] | 1.685x | 5/125/15 | 163/313 | 14.4 MiB | 5.2 MiB | 25.4 ns | 152.4 ns |
+| #25 | wasm3 | interpreter | interpreter | 0.9.0 | 3.967x [0.784, 16.505] | 15.299x | 1/159/0 | 163/313 | 14.2 MiB | 5.1 MiB | 8.0 ns | 6.7 ns |
+| #24 | Wasmi | interpreter | interpreter | 2.0.5 | 5.892x [3.531, 9.844] | 9.254x | 2/157/0 | 163/313 | 14.3 MiB | 5.2 MiB | 43.4 ns | 17.2 ns |
+| #23 | Zwasm | jit | jit | 2.12.2 | 7.197x [0.659, 152.948] | 3.653x | 1/157/0 | 163/313 | 14.3 MiB | 5.2 MiB | 20.9 µs | 5.4 ns |
+| #26 | LibWasm | interpreter | interpreter | 2026.49.2 | 7.695x [1.449, 29.649] | 27.152x | 3/158/1 | 163/313 | 3.5 MiB | 0.4 MiB | 57.9 ns | 41.8 ns |
+| rank 28–29 | Chasm | interpreter | interpreter | 2.5.0 | 11.440x [3.481, 39.610] | 36.320x | 0/69/0 | 163/313 | 84.8 MiB | 42.2 MiB | 626.4 ns | 14.6 ns |
+| rank 28–29 | Wizard | fast-int | interpreter | 26 | 16.730x [7.077, 36.159] | 33.565x | 3/160/0 | 163/313 | 15.0 MiB | 5.9 MiB | 78.8 ns | 46.2 ns |
+| #27 | Submilli | interpreter | interpreter | 0.2.0 | 17.274x [7.442, 31.817] | 29.909x | 3/157/0 | 163/313 | 14.3 MiB | 5.4 MiB | 72.6 ns | 72.3 ns |
+| #31 | Zwasm | interpreter | interpreter | 2.12.2 | 18.552x [2.393, 103.255] | 93.195x | 2/158/1 | 163/313 | 14.4 MiB | 5.3 MiB | 100.3 ns | 68.0 ns |
+| #30 | WasmEdge | interpreter | interpreter | 0.18.1 | 32.179x [12.038, 75.442] | 69.774x | 3/155/0 | 163/313 | 40.4 MiB | 0.8 MiB | 128.5 ns | 89.3 ns |
 
 #### Compilation, Instantiation, First-Call & End-to-End Ratios
 
@@ -375,32 +381,32 @@ Baseline: `v8-default` · Engines measured: 31 · Ratios are relative to baselin
 | rank 4–5 | LibWasm | interpreter | 0.197x [0.139, 0.286] | 30.5 | 0.344x | 2.657x | 0.180x |
 | rank 2–3 | Zwasm | interpreter | 0.212x [0.163, 0.267] | 31.7 | 2.032x | 6.371x | 0.200x |
 | rank 2–3 | Zwasm | jit | 0.216x [0.173, 0.266] | 32.1 | 5.161x | 2.677x | 0.194x |
-| #6 | WAMR | interpreter | 0.415x [0.392, 0.446] | 101.0 | 1.977x | 0.976x | 0.329x |
+| #6 | WAMR | interpreter | 0.415x [0.392, 0.447] | 101.0 | 1.977x | 0.976x | 0.329x |
 | #7 | Wizard | fast-int | 0.495x [0.411, 0.558] | 67.1 | 0.108x | 5.672x | 0.196x |
 | rank 9–10 | Wasmi | interpreter | 0.558x [0.402, 0.703] | 79.6 | 0.532x | 2.017x | 0.111x |
-| rank 10–11 | WasmEdge | interpreter | 0.560x [0.396, 0.729] | 80.6 | 0.912x | 11.164x | 0.653x |
-| #8 | Submilli | interpreter | 0.570x [0.495, 0.643] | 74.4 | 0.404x | 6.210x | 0.228x |
-| rank 9–11 | Wago | railshot | 0.895x [0.652, 1.577] | 101.4 | 0.767x | 0.275x | 0.147x |
+| rank 10–11 | WasmEdge | interpreter | 0.560x [0.396, 0.731] | 80.6 | 0.912x | 11.164x | 0.653x |
+| #8 | Submilli | interpreter | 0.570x [0.495, 0.636] | 74.4 | 0.404x | 6.210x | 0.228x |
+| rank 9–11 | Wago | railshot | 0.895x [0.653, 1.577] | 101.4 | 0.767x | 0.275x | 0.147x |
 | #12 | V8 | default | 1.000x [1.000, 1.000] | 139.7 | 1.000x | 1.000x | 1.000x |
-| #13 | Wizard | spc | 1.038x [0.674, 1.443] | 151.7 | 0.116x | 1.492x | 0.096x |
-| #14 | V8 | liftoff | 1.435x [1.360, 1.546] | 378.4 | 1.123x | 0.652x | 1.000x |
-| #19 | wazero | compiler | 2.943x [1.422, 5.414] | 526.7 | 0.760x | 1.407x | 0.231x |
-| #16 | Wasmer | singlepass | 3.328x [3.025, 3.542] | 440.8 | 0.535x | 1.177x | 0.107x |
-| rank 22–24 | Wazy | compiler | 3.469x [1.437, 7.414] | 730.6 | 0.142x | 0.755x | 0.150x |
+| #13 | Wizard | spc | 1.038x [0.674, 1.433] | 151.7 | 0.116x | 1.492x | 0.096x |
+| #14 | V8 | liftoff | 1.435x [1.360, 1.547] | 378.4 | 1.123x | 0.652x | 1.000x |
+| #19 | wazero | compiler | 2.943x [1.422, 5.389] | 526.7 | 0.760x | 1.407x | 0.231x |
+| #16 | Wasmer | singlepass | 3.328x [3.025, 3.546] | 440.8 | 0.535x | 1.177x | 0.107x |
+| rank 22–24 | Wazy | compiler | 3.469x [1.437, 7.430] | 730.6 | 0.142x | 0.755x | 0.150x |
 | #17 | JavaScriptCore | default | 3.597x [3.575, 3.630] | 424.2 | 2.158x | 3.187x | 0.642x |
-| #15 | Wago | tinygo | 3.854x [3.222, 5.210] | 470.6 | 0.398x | 0.601x | 0.147x |
-| #18 | JavaScriptCore | omg | 3.908x [3.751, 4.056] | 418.2 | 2.878x | 5.900x | 0.662x |
-| rank 20–21 | SpiderMonkey | default | 4.814x [3.577, 6.630] | 727.0 | 0.575x | 0.456x | 0.321x |
-| rank 21–22 | SpiderMonkey | ion | 4.860x [3.602, 6.660] | 731.5 | 0.573x | 0.459x | 0.323x |
-| rank 23–24 | V8 | turbofan | 6.562x [4.737, 9.825] | 1228.7 | 1.134x | 0.497x | 1.026x |
-| rank 20–23 | Wasmtime | winch | 6.758x [6.465, 7.071] | 930.9 | 0.238x | 0.711x | 0.087x |
-| rank 25–26 | Wasmtime | cranelift | 8.528x [5.904, 12.140] | 1335.1 | 0.229x | 0.596x | 0.096x |
-| rank 25–26 | Wasmer | cranelift | 8.774x [6.131, 12.187] | 1325.1 | 0.352x | 0.854x | 0.126x |
-| #27 | wasm2go | go | 46.567x [39.353, 55.999] | 6529.6 | 0.045x | 0.042x | 4.832x |
-| #28 | WAVM | llvm-jit | 100.792x [43.585, 219.088] | 22162.8 | 8.685x | 3.488x | 0.561x |
-| #30 | w2c2 | cc | 507.745x [378.174, 683.102] | 80392.9 | 0.070x | 0.224x | 3.748x |
-| #29 | wasm2c | cc | 510.927x [400.344, 654.764] | 78292.8 | 0.045x | 0.229x | 5.823x |
-| #31 | Chasm | interpreter | 2031.011x [1991.595, 2061.897] | 281200.5 | 3376.401x | 49.000x | 12.501x |
+| #15 | Wago | tinygo | 3.854x [3.223, 5.210] | 470.6 | 0.398x | 0.601x | 0.147x |
+| #18 | JavaScriptCore | omg | 3.908x [3.757, 4.068] | 418.2 | 2.878x | 5.900x | 0.662x |
+| rank 20–21 | SpiderMonkey | default | 4.814x [3.577, 6.626] | 727.0 | 0.575x | 0.456x | 0.321x |
+| rank 21–22 | SpiderMonkey | ion | 4.860x [3.602, 6.657] | 731.5 | 0.573x | 0.459x | 0.323x |
+| rank 23–24 | V8 | turbofan | 6.562x [4.737, 9.841] | 1228.7 | 1.134x | 0.497x | 1.026x |
+| rank 20–23 | Wasmtime | winch | 6.758x [6.467, 7.062] | 930.9 | 0.238x | 0.711x | 0.087x |
+| rank 25–26 | Wasmtime | cranelift | 8.528x [5.904, 12.143] | 1335.1 | 0.229x | 0.596x | 0.096x |
+| rank 25–26 | Wasmer | cranelift | 8.774x [6.131, 12.177] | 1325.1 | 0.352x | 0.854x | 0.126x |
+| #27 | wasm2go | go | 46.567x [39.353, 55.989] | 6529.6 | 0.045x | 0.042x | 4.832x |
+| #28 | WAVM | llvm-jit | 100.792x [43.585, 218.991] | 22162.8 | 8.685x | 3.488x | 0.561x |
+| #30 | w2c2 | cc | 507.745x [378.174, 684.318] | 80392.9 | 0.070x | 0.224x | 3.748x |
+| #29 | wasm2c | cc | 510.927x [400.344, 654.696] | 78292.8 | 0.045x | 0.229x | 5.823x |
+| #31 | Chasm | interpreter | 2031.011x [1991.698, 2061.897] | 281200.5 | 3376.401x | 49.000x | 12.501x |
 
 #### Per-Category Steady Execution Leaders (Top 3)
 

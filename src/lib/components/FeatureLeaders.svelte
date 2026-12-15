@@ -32,7 +32,10 @@
 				value: value(x),
 				tip: tipCard({ kicker: `${label} · ${ordinal(place)}`, title: `${x.c.rt} ${x.c.be}`, value: value(x), sub: `${x.passed} / ${x.total} corpus tests · release ${x.release || 'not collected'}` })
 			})),
-			empty: { title: 'Not collected', sub: 'No measured engine has feature corpus results on this machine.' }
+			loading: !apiView.ready,
+			empty: !apiView.ready
+				? { title: 'Loading…', sub: 'Fetching feature compatibility measurements.' }
+				: { title: 'Not collected', sub: 'No measured engine has feature corpus results on this machine.' }
 		});
 
 		// Selected contract and feature averages, displayed as absolute time.
@@ -70,7 +73,10 @@
 					value: fmt(x.v),
 					tip: tipCard({ kicker: `${label} · ${ordinal(place)}`, title: `${x.c.rt} ${x.c.be}`, value: fmt(x.v), sub: `average per-feature time · ${shared} shared features` })
 				})),
-				empty: { title: 'Not measured', sub: 'No runtimes share enough measured features to rank.' }
+				loading: !apiView.ready,
+				empty: !apiView.ready
+					? { title: 'Loading…', sub: 'Fetching feature performance measurements.' }
+					: { title: 'Not measured', sub: 'No runtimes share enough measured features to rank.' }
 			};
 		};
 

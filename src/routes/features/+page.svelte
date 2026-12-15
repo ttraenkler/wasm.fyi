@@ -251,7 +251,7 @@
 									<div class="item-line">
           {#if corpusCount(r.f.id)>1}<button class="corpus-toggle mono" aria-label={`${expandedCorpora[r.f.id]?'Hide':'Show'} corpora for ${r.f.name}`} aria-expanded={!!expandedCorpora[r.f.id]} onclick={()=>expandedCorpora[r.f.id]=!expandedCorpora[r.f.id]}>{expandedCorpora[r.f.id]?'▾':'▸'}</button>{/if}
 										{#if r.f.page}<a class="name" href={siteHref(`/${r.f.page}`)} data-tip="Open the {r.f.name} page: status, adoption and performance">{r.f.name}</a>{:else if r.f.url}<a class="name" href={r.f.url} target="_blank" rel="noopener" data-tip="Open the official {r.f.name} {r.f.url.includes('/proposals') || r.f.url.includes('github.com/WebAssembly/') ? 'proposal' : 'specification'}">{r.f.name}<span class="ext-mark" aria-label="(opens in a new tab)">↗</span></a>{:else}<span class="name">{r.f.name}</span>{/if}
-										<span class="mono micro fg3">{corpusCount(r.f.id)>1?`${corpusCount(r.f.id)} corpora · `:''}{r.count}</span>
+										<span class="mono micro fg3">{#if apiView.ready}{corpusCount(r.f.id)>1?`${corpusCount(r.f.id)} corpora · `:''}{r.count}{:else}<span class="skel" style:width="5em"></span>{/if}</span>
 									</div>
 								</td>
 								{#each r.cells as x, k (k)}

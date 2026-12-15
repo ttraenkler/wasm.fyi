@@ -25,7 +25,7 @@ To prevent corpus overfitting, benchmark gaming, or inadvertent favoritism towar
 1. **Bytecode Diversification (`ocorp`):**
    We run [**`ocorp`**](https://github.com/wasm-fyi/ocorp), a seeded, semantics-preserving, performance-neutral WebAssembly bytecode diversifier built for `wasm.fyi`. `ocorp` shuffles module layout, local indices, control-flow shapes, instruction schedules, data segments, and LEB128 encodings to defeat corpus-specific peephole or template pattern matching without degrading steady-state performance on general optimizing compilers.
 2. **Private Blind-Holdout Corpus (`scorp`):**
-   Alongside the public 163-workload suite, we validate runtimes against **`scorp`** (secret-corpus), a private blind-holdout set of unseen WebAssembly workloads. `scorp` verifies that compiler and runtime gains generalize to real, unseen programs rather than overfitting to the public corpus.
+   Alongside the public **152-workload** pure Wasm 1.0 MVP suite (**150** standalone domain projects + **2** host-call FFI benchmarks), we validate runtimes against **`scorp`** (secret-corpus), a private blind-holdout set of **150** unseen WebAssembly workloads (**300** application workloads total). `scorp` verifies that compiler and runtime gains generalize to real, unseen programs rather than overfitting to the public corpus. Raw `scorp` workloads remain private; public data publishes only aggregate latency, aggregate peak RSS, pass/fail counts, deviance, and holdout confidence scores.
 3. **Single Production-Safe Track:**
    Every runtime runs on a single production-safe track under identical rules — full WebAssembly memory sandboxing, stack overflow guards, strict IEEE-754 floating-point semantics (`-fno-fast-math -ffp-contract=off`), single-threaded compilation, and fresh process launches. Every backend/tier is explicitly labeled with its exact version and flags.
 4. **Source-Built Corpora & Bit-for-Bit Oracles:**
@@ -59,25 +59,39 @@ Every adapter MUST adhere to the following production-safe assumptions:
 
 ## Hardware Profiles
 
-Benchmark results are partitioned by physical host profile rather than collapsed into a single universal score:
+Benchmark results are partitioned by physical host profile (declared in `machines/<tier>/*.json`) rather than collapsed into a single universal score:
 
-- **`darwin-arm64`** — Apple M4 Max (macOS, ARM64)
-- **`linux-amd64`** — Bare-metal AMD Ryzen 7 7800X3D (Linux x86-64)
-- **`linux-amd64-5950x`** — Bare-metal AMD Ryzen 9 5950X (Linux x86-64)
+- **`official-ryzen-9-5950x`** (`linux-amd64-5950x`) — Bare-metal AMD Ryzen 9 5950X (Linux x86-64, default host)
+- **`official-apple-m4-max`** (`darwin-arm64`) — Apple M4 Max (macOS, ARM64)
+- **`official-ryzen-7-7800x3d`** (`linux-amd64`) — Bare-metal AMD Ryzen 7 7800X3D (Linux x86-64, retired/offline)
 
-Additional bare-metal or embedded profiles may be added as dedicated `data/results/<machine-id>/` directories.
+Additional bare-metal or embedded profiles may be added as dedicated `machines/<tier>/<id>.json` declarations and `data/results/<machine-id>/` directories.
 
 ---
 
-## Corpus Namespaces
+## Corpus Namespaces & Scopes
 
-Workloads are organized strictly by provenance and category — never by runtime name:
+Public workloads (152 total) are standalone source-built projects organized strictly by domain category — never by runtime name:
 
-- `kernels/` — Self-contained domain kernels (image, vision, audio, DB, compilers, crypto, ML, etc.)
-- `polybench/` — PolyBench/C numerical & linear-algebra kernels
-- `classic/` — Classic library & algorithm workloads (JSON, regex, FFT, compression, hashing)
-- `realworld/` — Real-world protocol, finance, DSP, optimization, web, and serialization workloads
-- `micro/` — Targeted microbenchmarks (call overhead, recursion, memory, indirect dispatch)
-- `calls/` — Host ↔ Wasm FFI boundary benchmarks
+- `audio/`, `compression/`, `crypto/`, `data/`, `graphics/`, `math/`, `physics/`, `scientific/`, `serialization/`, `text/` — **150** standalone pure Wasm 1.0 MVP projects built across Rust, C, C++, Zig, TinyGo, AssemblyScript, and MoonBit
+- `calls/` — **2** Host ↔ Wasm FFI boundary benchmarks (`calls/host-to-wasm`, `calls/wasm-to-host`, reported in `ns/op` separately from application averages)
+- `scorp/aggregate` — **150** private blind-holdout workloads aggregated into a single holdout entry (bringing **All** application workloads to **300**)
+
+**Public vs. Private Reproducibility:** All 152 public workloads are 100% independently reproducible from source (`corpora/workloads/<id>/justfile` and `wasmfyi run -c public`). Private `scorp` holdout results are reproduced by `wasm-fyi` org members with vault access and validated via public aggregate deviance & confidence metrics.
+
+---
+
+## Coverage & Limitations
+
+| Question | Coverage | Notes |
+|---|---|---|
+| Which runtime executes pure Wasm 1.0 fastest? | **Measured** | 150 public + 150 private holdout workloads, fresh process launches, exact oracle verification |
+| Which runtime compiles / instantiates fastest? | **Measured** | Single-threaded fresh compilation from raw `.wasm` bytes (no persistent code cache) |
+| Which runtime consumes the least process memory? | **Measured** | Kernel-reported process-lifetime peak RSS per phase (compile, instantiate, first call, steady) |
+| Which runtime has fastest host ↔ Wasm call latency? | **Measured** | Dedicated `calls/host-to-wasm` and `calls/wasm-to-host` benchmarks (`ns/op`) |
+| Which runtime has full WebAssembly spec conformance? | **Not established** | `/features` tracks adapter self-declarations + representative probes, not the full official spec test suite |
+| Which runtime performs best on real WASI / I/O apps? | **Separate evidence needed** | Compute corpora are pure Wasm 1.0 MVP with zero host I/O |
+| Which runtime scales best across concurrent instances? | **Separate evidence needed** | Benchmarks run single-threaded, single-instance per launch |
+| Which browser has the fastest Wasm implementation? | **Not measured** | V8, SpiderMonkey, and JSC are measured via standalone shells (`node`, `js`, `jsc`), not full browser builds |
 
 To propose a new workload, open a [Corpus RFC](.github/ISSUE_TEMPLATE/corpus-rfc.md).

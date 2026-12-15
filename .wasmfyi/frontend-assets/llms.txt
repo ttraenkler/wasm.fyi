@@ -64,12 +64,16 @@ View the full machine catalog [via the API](https://wasm.fyi/api/v1/machines.jso
 
 ## Machine-Readable API (CORS enabled)
 
+- OpenAPI 3.1 Specification: /openapi.json
 - Index: /api/v1/index.json
 - Engines & Adapters: /api/v1/engines.json
 - Feature Support (Wasm 1.0 / 2.0 / 3.0): /api/v1/features.json
 - Public Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)
 - Machine Declarations: /api/v1/machines.json
-- Machine Summaries (geomean ratios, 95% CIs, rank intervals, W/L/T): /api/v1/summary/{machine}.json
+- Query-Oriented Comparison (filter by engines, machine slug/ID, metric, corpora=public|private|all, aggregation, coverage, lang, exec, category): /api/v1/compare
+- Machine Summaries (accepts slug e.g. `official-apple-m4-max` or ID `darwin-arm64`): /api/v1/summary/{machine}.json
+- Citable Result Provenance Record: /api/v1/results/{revision}/{machine}/{engine}.json
 - Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json
-- Expanded Reference (full methodology, hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt
+- Modular LLM Docs: /llms/methodology.txt · /llms/features.txt · /llms/machines/{machine_slug}.txt
+- Expanded Reference (full hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt
 

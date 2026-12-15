@@ -1,0 +1,889 @@
+package server
+
+import (
+	"fmt"
+	"math"
+	"net/http"
+	"sort"
+	"strings"
+
+	"github.com/wasm-fyi/wasm.fyi/cli/internal/adapter"
+	"github.com/wasm-fyi/wasm.fyi/cli/internal/data"
+	"github.com/wasm-fyi/wasm.fyi/cli/internal/runner"
+)
+
+// resolveV1Machine resolves a machine identifier or canonical slug (e.g.
+// "official-apple-m4-max" or "darwin-arm64") into its internal machine ID.
+func resolveV1Machine(ds *data.Dataset, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ds.DefaultMachineID()
+	}
+	if _, ok := ds.Latest[raw]; ok {
+		return raw
+	}
+	low := strings.ToLower(raw)
+	for mid, spec := range ds.MachineSpecs {
+		if strings.ToLower(spec.Slug) == low || strings.ToLower(spec.ID) == low {
+			return mid
+		}
+	}
+	// Accept short slug without tier prefix (e.g. "apple-m4-max" -> "official-apple-m4-max").
+	for mid, spec := range ds.MachineSpecs {
+		if strings.HasSuffix(strings.ToLower(spec.Slug), "-"+low) {
+			return mid
+		}
+	}
+	return ""
+}
+
+func machineSlugFor(ds *data.Dataset, mid string) string {
+	if spec, ok := ds.MachineSpecs[mid]; ok && spec.Slug != "" {
+		return spec.Slug
+	}
+	return mid
+}
+
+func adapterIndex(ds *data.Dataset) map[string]adapter.Manifest {
+	out := make(map[string]adapter.Manifest, len(ds.Adapters))
+	for _, a := range ds.Adapters {
+		if a != nil {
+			out[a.ID] = *a
+		}
+	}
+	return out
+}
+
+func engineMatchesLang(langFilter, adapterLang string) bool {
+	if langFilter == "" || strings.EqualFold(langFilter, "all") {
+		return true
+	}
+	lf := strings.ToLower(strings.TrimSpace(langFilter))
+	al := strings.ToLower(strings.TrimSpace(adapterLang))
+	if lf == "c/c++" || lf == "c" || lf == "c++" {
+		return al == "c" || al == "c++" || al == "c/c++" || al == "c++ / c" || strings.Contains(al, "c++")
+	}
+	return al == lf || strings.Contains(al, lf)
+}
+
+func engineIsInterpreter(rep *runner.EngineReport) bool {
+	k := strings.ToLower(rep.Engine.Kind)
+	be := strings.ToLower(rep.Engine.Backend)
+	return k == "interpreter" || strings.Contains(be, "interp") || strings.Contains(be, "int")
+}
+
+func extractV1ComparePublic(wr runner.WorkloadResult, metric string) float64 {
+	if wr.Status != "ok" || !wr.ChecksumOK {
+		return 0
+	}
+	switch metric {
+	case "rss_compile", "rssCompile":
+		if v := wr.BaselineRSS + wr.CompileRSSDelta; v > 0 {
+			return float64(v)
+		}
+		return 0
+	case "rss_inst", "rssInst":
+		if v := wr.BaselineRSS + wr.InstRSSDelta; v > 0 {
+			return float64(v)
+		}
+		return 0
+	case "rss_average", "rssAverage":
+		sum, n := 0.0, 0
+		for _, v := range []int64{wr.BaselineRSS + wr.CompileRSSDelta, wr.BaselineRSS + wr.InstRSSDelta, wr.PeakRSS, wr.PeakRSS} {
+			if v > 0 {
+				sum += float64(v)
+				n++
+			}
+		}
+		if n > 0 {
+			return sum / float64(n)
+		}
+		return 0
+	default:
+		v, _ := data.ExtractMetric(wr, metric)
+		return v
+	}
+}
+
+func extractV1CompareScorp(sc *runner.ScorpSummary, metric, agg string) float64 {
+	if sc == nil || sc.Passed <= 0 {
+		return 0
+	}
+	switch metric {
+	case "rss_compile", "rssCompile":
+		if sc.RSSCompileBytes > 0 {
+			return float64(sc.RSSCompileBytes)
+		}
+		return float64(sc.PeakRSSBytes)
+	case "rss_inst", "rssInst":
+		if sc.RSSInstBytes > 0 {
+			return float64(sc.RSSInstBytes)
+		}
+		return float64(sc.PeakRSSBytes)
+	case "rss":
+		if sc.RSSSteadyBytes > 0 {
+			return float64(sc.RSSSteadyBytes)
+		}
+		return float64(sc.PeakRSSBytes)
+	case "rss_average", "rssAverage":
+		sum, n := 0.0, 0
+		for _, v := range []int64{sc.RSSCompileBytes, sc.RSSInstBytes, sc.RSSFirstBytes, sc.RSSSteadyBytes} {
+			if v > 0 {
+				sum += float64(v)
+				n++
+			}
+		}
+		if n > 0 {
+			return sum / float64(n)
+		}
+		return float64(sc.PeakRSSBytes)
+	case "compile":
+		ms := sc.CompileGeomeanMs
+		if agg == "mean" && sc.CompileMeanMs > 0 {
+			ms = sc.CompileMeanMs
+		}
+		return ms * 1e6
+	case "inst":
+		ms := sc.InstGeomeanMs
+		if agg == "mean" && sc.InstMeanMs > 0 {
+			ms = sc.InstMeanMs
+		}
+		return ms * 1e6
+	case "first":
+		ms := sc.FirstGeomeanMs
+		if agg == "mean" && sc.FirstMeanMs > 0 {
+			ms = sc.FirstMeanMs
+		}
+		if ms <= 0 {
+			ms = sc.SteadyGeomeanMs
+			if agg == "mean" && sc.SteadyMeanMs > 0 {
+				ms = sc.SteadyMeanMs
+			}
+		}
+		return ms * 1e6
+	case "e2e":
+		return sc.E2EGeomeanMs * 1e6
+	default:
+		ms := sc.SteadyGeomeanMs
+		if agg == "mean" && sc.SteadyMeanMs > 0 {
+			ms = sc.SteadyMeanMs
+		}
+		return ms * 1e6
+	}
+}
+
+func metricUnit(metric string) string {
+	switch metric {
+	case "rss", "rss_delta", "rss_compile", "rssCompile", "rss_inst", "rssInst", "rss_average", "rssAverage":
+		return "bytes"
+	case "compile_us_per_kb":
+		return "us/KiB"
+	default:
+		return "ns"
+	}
+}
+
+// handleV1Compare serves GET /api/v1/compare — a query-oriented comparison endpoint for agents.
+func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *bakedSnapshot) {
+	ds := snap.dataset
+	q := r.URL.Query()
+	mid := resolveV1Machine(ds, q.Get("machine"))
+	if mid == "" || len(ds.Latest[mid]) == 0 {
+		http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
+		return
+	}
+	metric := q.Get("metric")
+	if metric == "" {
+		metric = "steady"
+	}
+	corpora := strings.ToLower(strings.TrimSpace(q.Get("corpora")))
+	if corpora == "" {
+		corpora = strings.ToLower(strings.TrimSpace(q.Get("cohort")))
+	}
+	if corpora != "public" && corpora != "private" && corpora != "all" {
+		corpora = "public"
+	}
+	agg := strings.ToLower(strings.TrimSpace(q.Get("aggregation")))
+	if agg != "mean" {
+		agg = "geomean"
+	}
+	coverage := strings.ToLower(strings.TrimSpace(q.Get("coverage")))
+	if coverage != "per-engine" {
+		coverage = "intersection"
+	}
+	execFilter := strings.ToLower(strings.TrimSpace(q.Get("exec")))
+	langFilter := strings.TrimSpace(q.Get("lang"))
+	catFilter := strings.ToLower(strings.TrimSpace(q.Get("category")))
+	baselineParam := strings.TrimSpace(q.Get("baseline"))
+
+	var wantedEngines map[string]bool
+	if ep := strings.TrimSpace(q.Get("engines")); ep != "" {
+		wantedEngines = map[string]bool{}
+		for _, tok := range strings.Split(ep, ",") {
+			tok = strings.TrimSpace(tok)
+			if tok != "" {
+				wantedEngines[strings.ToLower(tok)] = true
+			}
+		}
+	}
+
+	adaptersByID := adapterIndex(ds)
+	wlCats := map[string]string{}
+	if ds.Corpus != nil {
+		for _, cw := range ds.Corpus.Workloads {
+			wlCats[cw.ID] = strings.ToLower(cw.Category)
+		}
+	}
+
+	reports := ds.Latest[mid]
+	selectedIDs := make([]string, 0, len(reports))
+	for eid, rep := range reports {
+		if len(wantedEngines) > 0 {
+			uiID := strings.ToLower(mapEngineToUI(eid))
+			if !wantedEngines[strings.ToLower(eid)] && !wantedEngines[uiID] && !wantedEngines[strings.ToLower(rep.Engine.Adapter)] {
+				continue
+			}
+		}
+		if execFilter == "compiler" && engineIsInterpreter(rep) {
+			continue
+		}
+		if execFilter == "interpreter" && !engineIsInterpreter(rep) {
+			continue
+		}
+		if langFilter != "" {
+			ad := adaptersByID[rep.Engine.Adapter]
+			if !engineMatchesLang(langFilter, ad.Language) {
+				continue
+			}
+		}
+		selectedIDs = append(selectedIDs, eid)
+	}
+	sort.Strings(selectedIDs)
+
+	perEngVals := make(map[string]map[string]float64, len(selectedIDs))
+	scorpWeight := make(map[string]int, len(selectedIDs))
+	for _, eid := range selectedIDs {
+		rep := reports[eid]
+		m := map[string]float64{}
+		if corpora != "private" {
+			for wid, wr := range rep.Results {
+				if strings.HasPrefix(wid, "calls/") {
+					continue
+				}
+				if catFilter != "" && wlCats[wid] != catFilter {
+					continue
+				}
+				if v := extractV1ComparePublic(wr, metric); v > 0 {
+					m[wid] = v
+				}
+			}
+		}
+		if corpora != "public" && catFilter == "" && scorpEnabled() && rep.Scorp != nil && rep.Scorp.Passed > 0 {
+			if v := extractV1CompareScorp(rep.Scorp, metric, agg); v > 0 {
+				m["scorp/aggregate"] = v
+				scorpWeight[eid] = rep.Scorp.Passed
+			}
+		}
+		perEngVals[eid] = m
+	}
+
+	var sharedWids []string
+	if coverage == "intersection" && len(selectedIDs) > 0 {
+		var nonEmpty []string
+		for _, eid := range selectedIDs {
+			if len(perEngVals[eid]) > 0 {
+				nonEmpty = append(nonEmpty, eid)
+			}
+		}
+		if len(nonEmpty) > 0 {
+			for wid := range perEngVals[nonEmpty[0]] {
+				okAll := true
+				for _, other := range nonEmpty[1:] {
+					if _, ok := perEngVals[other][wid]; !ok {
+						okAll = false
+						break
+					}
+				}
+				if okAll {
+					sharedWids = append(sharedWids, wid)
+				}
+			}
+			sort.Strings(sharedWids)
+		}
+	}
+
+	type compareRow struct {
+		Rank         int                   `json:"rank"`
+		EngineID     string                `json:"engine_id"`
+		UIEngineID   string                `json:"ui_engine_id"`
+		Engine       runner.EngineMetadata `json:"engine"`
+		Language     string                `json:"language,omitempty"`
+		Value        float64               `json:"value"`
+		RatioVsBest  float64               `json:"ratio_vs_best"`
+		RatioVsBase  *float64              `json:"ratio_vs_baseline,omitempty"`
+		Workloads    int                   `json:"workloads"`
+		PublicPassed int                   `json:"public_passed"`
+		PublicFailed int                   `json:"public_failed"`
+		ScorpPassed  int                   `json:"scorp_passed,omitempty"`
+		ScorpFailed  int                   `json:"scorp_failed,omitempty"`
+		ScorpTotal   int                   `json:"scorp_total,omitempty"`
+		CapturedAt   string                `json:"captured_at"`
+		CitationURL  string                `json:"citation_url"`
+		RawURL       string                `json:"raw_samples_url"`
+	}
+
+	slug := machineSlugFor(ds, mid)
+	effAgg := agg
+	if metric == "rss_average" || metric == "rssAverage" {
+		effAgg = "mean"
+	}
+
+	rows := make([]compareRow, 0, len(selectedIDs))
+	valByEng := map[string]float64{}
+	for _, eid := range selectedIDs {
+		rep := reports[eid]
+		m := perEngVals[eid]
+		var wids []string
+		if coverage == "intersection" {
+			wids = sharedWids
+		} else {
+			for wid := range m {
+				wids = append(wids, wid)
+			}
+		}
+		wSum, logSum, linSum := 0.0, 0.0, 0.0
+		cnt := 0
+		for _, wid := range wids {
+			v, ok := m[wid]
+			if !ok || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+				continue
+			}
+			wt := 1
+			if wid == "scorp/aggregate" && scorpWeight[eid] > 0 {
+				wt = scorpWeight[eid]
+			}
+			fw := float64(wt)
+			wSum += fw
+			logSum += fw * math.Log(v)
+			linSum += fw * v
+			cnt += wt
+		}
+		if wSum <= 0 {
+			continue
+		}
+		val := linSum / wSum
+		if effAgg != "mean" {
+			val = math.Exp(logSum / wSum)
+		}
+		if val <= 0 || math.IsNaN(val) || math.IsInf(val, 0) {
+			continue
+		}
+		pubPass, pubFail := 0, 0
+		for wid, wr := range rep.Results {
+			if strings.HasPrefix(wid, "calls/") {
+				continue
+			}
+			if wr.Status == "ok" && wr.ChecksumOK {
+				pubPass++
+			} else {
+				pubFail++
+			}
+		}
+		ad := adaptersByID[rep.Engine.Adapter]
+		row := compareRow{
+			EngineID:     eid,
+			UIEngineID:   mapEngineToUI(eid),
+			Engine:       rep.Engine,
+			Language:     ad.Language,
+			Value:        math.Round(val*1000) / 1000,
+			Workloads:    cnt,
+			PublicPassed: pubPass,
+			PublicFailed: pubFail,
+			CapturedAt:   rep.GeneratedAt,
+			CitationURL:  fmt.Sprintf("/api/v1/results/%s/%s/%s.json", ds.Revision, slug, eid),
+			RawURL:       fmt.Sprintf("/api/v1/raw/%s/%s.json", mid, eid),
+		}
+		if scorpEnabled() && rep.Scorp != nil {
+			row.ScorpPassed = rep.Scorp.Passed
+			row.ScorpFailed = rep.Scorp.Failed + rep.Scorp.Timeout + rep.Scorp.Unsupported
+			row.ScorpTotal = rep.Scorp.CorpusCount
+		}
+		rows = append(rows, row)
+		valByEng[eid] = val
+		valByEng[mapEngineToUI(eid)] = val
+	}
+
+	sort.Slice(rows, func(i, j int) bool { return rows[i].Value < rows[j].Value })
+	bestVal := 0.0
+	if len(rows) > 0 {
+		bestVal = rows[0].Value
+	}
+	baseVal := valByEng[baselineParam]
+	for i := range rows {
+		rows[i].Rank = i + 1
+		if bestVal > 0 {
+			rows[i].RatioVsBest = math.Round((rows[i].Value/bestVal)*10000) / 10000
+		}
+		if baseVal > 0 {
+			r := math.Round((rows[i].Value/baseVal)*10000) / 10000
+			rows[i].RatioVsBase = &r
+		}
+	}
+
+	w.Header().Set("X-Wasmfyi-Cache", "live")
+	_, _ = w.Write(mustJSON(map[string]any{
+		"schema":       1,
+		"revision":     ds.Revision,
+		"machine_id":   mid,
+		"machine_slug": slug,
+		"machine":      ds.Machines[mid],
+		"query": map[string]any{
+			"metric":      metric,
+			"units":       metricUnit(metric),
+			"corpora":     corpora,
+			"aggregation": effAgg,
+			"coverage":    coverage,
+			"exec":        execFilter,
+			"lang":        langFilter,
+			"category":    catFilter,
+			"baseline":    baselineParam,
+		},
+		"matched_engines": len(rows),
+		"rankings":        rows,
+	}))
+}
+
+// handleV1Provenance serves GET /api/v1/results/{revision}/{machine}/{engine}.json
+// returning a self-contained, citable provenance record for a single runtime measurement.
+func (s *Server) handleV1Provenance(w http.ResponseWriter, snap *bakedSnapshot, rev, rawMachine, eng string) {
+	ds := snap.dataset
+	mid := resolveV1Machine(ds, rawMachine)
+	if mid == "" {
+		http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
+		return
+	}
+	rep := ds.Latest[mid][eng]
+	if rep == nil {
+		// Also accept UI engine ID aliases (e.g. "wasmtime" -> "wasmtime-cranelift").
+		for eid, cand := range ds.Latest[mid] {
+			if mapEngineToUI(eid) == eng {
+				rep = cand
+				eng = eid
+				break
+			}
+		}
+	}
+	if rep == nil {
+		http.Error(w, `{"error":"engine result not found"}`, http.StatusNotFound)
+		return
+	}
+	slug := machineSlugFor(ds, mid)
+	adaptersByID := adapterIndex(ds)
+	ad := adaptersByID[rep.Engine.Adapter]
+
+	pubPass, pubFail, pubUnsupported, callPass := 0, 0, 0, 0
+	var compileVals, instVals, firstVals, steadyVals, e2eVals, rssVals []float64
+	var hostToWasmNs, wasmToHostNs float64
+	for wid, wr := range rep.Results {
+		if strings.HasPrefix(wid, "calls/") {
+			if wr.Status == "ok" && wr.ChecksumOK {
+				callPass++
+				v := wr.CallPerOpNs
+				if v <= 0 && wr.Steady != nil {
+					v = wr.Steady.Median
+				}
+				if wid == "calls/host-to-wasm" {
+					hostToWasmNs = v
+				} else if wid == "calls/wasm-to-host" {
+					wasmToHostNs = v
+				}
+			}
+			continue
+		}
+		if wr.Status == "ok" && wr.ChecksumOK {
+			pubPass++
+			if wr.Compile != nil && wr.Compile.Median > 0 {
+				compileVals = append(compileVals, wr.Compile.Median)
+			}
+			if wr.Instantiate != nil && wr.Instantiate.Median > 0 {
+				instVals = append(instVals, wr.Instantiate.Median)
+			}
+			if wr.FirstCall != nil && wr.FirstCall.Median > 0 {
+				firstVals = append(firstVals, wr.FirstCall.Median)
+			}
+			if wr.Steady != nil && wr.Steady.Median > 0 {
+				steadyVals = append(steadyVals, wr.Steady.Median)
+			}
+			if wr.EndToEnd != nil && wr.EndToEnd.Median > 0 {
+				e2eVals = append(e2eVals, wr.EndToEnd.Median)
+			}
+			if wr.PeakRSS > 0 {
+				rssVals = append(rssVals, float64(wr.PeakRSS))
+			}
+		} else if wr.Status == "unsupported" {
+			pubUnsupported++
+		} else {
+			pubFail++
+		}
+	}
+	gm := func(xs []float64) float64 {
+		if len(xs) == 0 {
+			return 0
+		}
+		s := 0.0
+		for _, v := range xs {
+			s += math.Log(v)
+		}
+		return math.Round(math.Exp(s/float64(len(xs)))*100) / 100
+	}
+	mean := func(xs []float64) float64 {
+		if len(xs) == 0 {
+			return 0
+		}
+		s := 0.0
+		for _, v := range xs {
+			s += v
+		}
+		return math.Round((s/float64(len(xs)))*100) / 100
+	}
+
+	var specAny any = ds.Machines[mid]
+	if spec, ok := ds.MachineSpecs[mid]; ok {
+		specAny = spec
+	}
+	var scorpAny any
+	if scorpEnabled() && rep.Scorp != nil {
+		scorpAny = rep.Scorp
+	}
+
+	w.Header().Set("X-Wasmfyi-Cache", "live")
+	_, _ = w.Write(mustJSON(map[string]any{
+		"schema":             1,
+		"citation_url":       fmt.Sprintf("https://wasm.fyi/api/v1/results/%s/%s/%s.json", ds.Revision, slug, eng),
+		"dataset_revision":   ds.Revision,
+		"requested_revision": rev,
+		"revision_matched":   rev == ds.Revision || rev == "latest",
+		"captured_at":        rep.GeneratedAt,
+		"corpus_sha256":      rep.CorpusSHA256,
+		"machine_id":         mid,
+		"machine_slug":       slug,
+		"machine":            specAny,
+		"engine":             rep.Engine,
+		"adapter": map[string]any{
+			"id":         ad.ID,
+			"name":       ad.Name,
+			"language":   ad.Language,
+			"license":    ad.License,
+			"repository": ad.Repository,
+			"website":    ad.Website,
+			"notes":      ad.Notes,
+		},
+		"policy": rep.Policy,
+		"cohort": map[string]any{
+			"public_passed":      pubPass,
+			"public_failed":      pubFail,
+			"public_unsupported": pubUnsupported,
+			"public_total":       pubPass + pubFail + pubUnsupported,
+			"call_workloads":     callPass,
+		},
+		"public_aggregates": map[string]any{
+			"units_latency":     "ns",
+			"units_memory":      "bytes",
+			"compile_geomean":   gm(compileVals),
+			"inst_geomean":      gm(instVals),
+			"first_geomean":     gm(firstVals),
+			"steady_geomean":    gm(steadyVals),
+			"e2e_geomean":       gm(e2eVals),
+			"peak_rss_mean":     mean(rssVals),
+			"host_to_wasm_ns":   hostToWasmNs,
+			"wasm_to_host_ns":   wasmToHostNs,
+		},
+		"scorp_holdout": scorpAny,
+		"evidence": map[string]any{
+			"compact_report": fmt.Sprintf("/api/v1/results/%s/%s.json", mid, eng),
+			"raw_samples":    fmt.Sprintf("/api/v1/raw/%s/%s.json", mid, eng),
+			"methodology":    "/llms/methodology.txt",
+			"governance":     "https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md",
+		},
+	}))
+}
+
+// buildSitemapXML builds a complete XML sitemap including all main routes and every public workload page.
+func buildSitemapXML(ds *data.Dataset) []byte {
+	lastmod := ds.LoadedAt
+	if len(lastmod) >= 10 {
+		lastmod = lastmod[:10]
+	}
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+	writeURL := func(path, prio string) {
+		fmt.Fprintf(&b, "  <url><loc>https://wasm.fyi%s</loc>", path)
+		if lastmod != "" {
+			fmt.Fprintf(&b, "<lastmod>%s</lastmod>", lastmod)
+		}
+		if prio != "" {
+			fmt.Fprintf(&b, "<priority>%s</priority>", prio)
+		}
+		b.WriteString("</url>\n")
+	}
+
+	for _, p := range []struct{ path, prio string }{
+		{"/", "1.0"},
+		{"/benchmarks/", "0.9"},
+		{"/features/", "0.9"},
+		{"/compare/", "0.7"},
+		{"/health/", "0.5"},
+		{"/simd/", "0.8"},
+		{"/gc/", "0.8"},
+		{"/memory64/", "0.8"},
+		{"/threads/", "0.8"},
+	} {
+		writeURL(p.path, p.prio)
+	}
+
+	if ds.Corpus != nil {
+		wls := make([]string, 0, len(ds.Corpus.Workloads))
+		for _, w := range ds.Corpus.Workloads {
+			if strings.HasPrefix(w.ID, "calls/") {
+				continue
+			}
+			wls = append(wls, w.ID)
+		}
+		sort.Strings(wls)
+		for _, wid := range wls {
+			writeURL("/bench/"+wid+"/", "0.6")
+		}
+	}
+
+	b.WriteString("</urlset>\n")
+	return []byte(b.String())
+}
+
+// buildOpenAPISpec builds a live OpenAPI 3.1.0 JSON spec documenting all machine-readable endpoints.
+func buildOpenAPISpec(ds *data.Dataset) []byte {
+	machineEnums := make([]string, 0, len(ds.MachineOrder)*2)
+	for _, mid := range ds.OrderedMachines() {
+		if slug := machineSlugFor(ds, mid); slug != "" && slug != mid {
+			machineEnums = append(machineEnums, slug)
+		}
+		machineEnums = append(machineEnums, mid)
+	}
+	spec := map[string]any{
+		"openapi": "3.1.0",
+		"info": map[string]any{
+			"title":       "wasm.fyi Benchmark & Feature Support API",
+			"version":     "1.0.0",
+			"description": "Open, source-built, reproducible WebAssembly runtime benchmark database (150 public pure Wasm 1.0 MVP projects + 2 host-call microbenchmarks + 150 private blind-holdout scorp aggregates) and Wasm 1.0/2.0/3.0 feature support matrix. All endpoints are read-only, CORS-enabled, and accept both canonical machine slugs (e.g. official-apple-m4-max) and internal machine IDs (e.g. darwin-arm64).",
+			"license":     map[string]any{"name": "Apache-2.0", "url": "https://github.com/wasm-fyi/wasm.fyi/blob/main/LICENSE"},
+		},
+		"servers": []map[string]any{
+			{"url": "https://wasm.fyi", "description": "Production"},
+			{"url": "https://stage.wasm.fyi", "description": "Staging"},
+		},
+		"paths": map[string]any{
+			"/api/v1/index.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Dataset index (machines, adapters, corpus stats, revision)",
+					"operationId": "getIndex",
+					"responses":   map[string]any{"200": map[string]any{"description": "Index JSON"}},
+				},
+			},
+			"/api/v1/machines.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Hardware profiles and benchmark policies (machines/<tier>/*.json)",
+					"operationId": "listMachines",
+					"responses":   map[string]any{"200": map[string]any{"description": "Machine declarations"}},
+				},
+			},
+			"/api/v1/engines.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Active runtime adapters, backends, languages, licenses, and notes",
+					"operationId": "listEngines",
+					"responses":   map[string]any{"200": map[string]any{"description": "Adapter manifests"}},
+				},
+			},
+			"/api/v1/features.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Wasm 1.0 / 2.0 / 3.0 feature support matrix and required flags",
+					"operationId": "getFeatures",
+					"responses":   map[string]any{"200": map[string]any{"description": "Feature support matrix"}},
+				},
+			},
+			"/api/v1/corpora.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Public pure Wasm 1.0 MVP workload manifest (SHA-256, bytes, categories, oracles)",
+					"operationId": "getCorpora",
+					"responses":   map[string]any{"200": map[string]any{"description": "Public corpora manifest"}},
+				},
+			},
+			"/api/v1/summary/{machine}.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Public corpus summary with category-weighted geomean ratios, 95% CIs, rank intervals, and W/L/T",
+					"operationId": "getMachineSummary",
+					"parameters": []map[string]any{
+						{"name": "machine", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": machineEnums}},
+						{"name": "metric", "in": "query", "schema": map[string]any{"type": "string", "default": "steady", "enum": []string{"steady", "compile", "compile_us_per_kb", "inst", "first", "e2e", "rss", "rss_delta"}}},
+						{"name": "baseline", "in": "query", "schema": map[string]any{"type": "string"}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Machine summary with explicit scope metadata"}},
+				},
+			},
+			"/api/v1/compare": map[string]any{
+				"get": map[string]any{
+					"summary":     "Query-oriented filtered runtime comparison with explicit cohort, aggregation, and citation URLs",
+					"operationId": "compareRuntimes",
+					"parameters": []map[string]any{
+						{"name": "machine", "in": "query", "schema": map[string]any{"type": "string", "enum": machineEnums}},
+						{"name": "engines", "in": "query", "description": "Comma-separated canonical, UI, or adapter IDs", "schema": map[string]any{"type": "string"}},
+						{"name": "metric", "in": "query", "schema": map[string]any{"type": "string", "default": "steady", "enum": []string{"steady", "compile", "inst", "first", "e2e", "rss", "rss_compile", "rss_inst", "rss_average"}}},
+						{"name": "corpora", "in": "query", "schema": map[string]any{"type": "string", "default": "public", "enum": []string{"public", "private", "all"}}},
+						{"name": "aggregation", "in": "query", "schema": map[string]any{"type": "string", "default": "geomean", "enum": []string{"geomean", "mean"}}},
+						{"name": "coverage", "in": "query", "schema": map[string]any{"type": "string", "default": "intersection", "enum": []string{"intersection", "per-engine"}}},
+						{"name": "exec", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"all", "compiler", "interpreter"}}},
+						{"name": "lang", "in": "query", "description": "Implementation language filter (e.g. Rust, Go, C/C++, Zig, CleverLang)", "schema": map[string]any{"type": "string"}},
+						{"name": "category", "in": "query", "description": "Public workload category filter (e.g. compression, crypto, serialization, text)", "schema": map[string]any{"type": "string"}},
+						{"name": "baseline", "in": "query", "schema": map[string]any{"type": "string"}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Filtered comparison rankings with provenance URLs"}},
+				},
+			},
+			"/api/v1/results/{revision}/{machine}/{engine}.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Self-contained citable provenance record for a single engine result at a dataset revision",
+					"operationId": "getResultProvenance",
+					"parameters": []map[string]any{
+						{"name": "revision", "in": "path", "required": true, "schema": map[string]any{"type": "string"}, "description": "Dataset revision hash (or 'latest')"},
+						{"name": "machine", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": machineEnums}},
+						{"name": "engine", "in": "path", "required": true, "schema": map[string]any{"type": "string"}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Self-contained provenance record"}},
+				},
+			},
+			"/api/v1/results/{machine}/{engine}.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Full compact per-workload report for one engine on one machine",
+					"operationId": "getEngineReport",
+					"parameters": []map[string]any{
+						{"name": "machine", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": machineEnums}},
+						{"name": "engine", "in": "path", "required": true, "schema": map[string]any{"type": "string"}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Compact engine report"}},
+				},
+			},
+			"/api/v1/raw/{machine}/{engine}.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Downloadable raw per-launch/per-iteration timing arrays (unfiltered)",
+					"operationId": "getRawSamples",
+					"parameters": []map[string]any{
+						{"name": "machine", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": machineEnums}},
+						{"name": "engine", "in": "path", "required": true, "schema": map[string]any{"type": "string"}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Raw timing sample arrays"}},
+				},
+			},
+			"/api/v1/history/{machine}.json": map[string]any{
+				"get": map[string]any{
+					"summary":     "Weekly historical progression snapshots for one machine",
+					"operationId": "getMachineHistory",
+					"parameters": []map[string]any{
+						{"name": "machine", "in": "path", "required": true, "schema": map[string]any{"type": "string", "enum": machineEnums}},
+					},
+					"responses": map[string]any{"200": map[string]any{"description": "Historical snapshots"}},
+				},
+			},
+		},
+	}
+	return mustJSON(spec)
+}
+
+// buildModularLLMs generates focused per-topic / per-machine plain-text Markdown files under /llms/*.
+func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.MachineSummary) map[string][]byte {
+	out := map[string][]byte{}
+
+	// 1. /llms/methodology.txt
+	var meth strings.Builder
+	meth.WriteString("# wasm.fyi — Methodology, Scope Reconciliation & Limitations\n\n")
+	fmt.Fprintf(&meth, "- **Dataset Revision**: `%s` · **Loaded At**: `%s`\n", ds.Revision, ds.LoadedAt)
+	meth.WriteString("- **OpenAPI Spec**: https://wasm.fyi/openapi.json\n")
+	meth.WriteString("- **Governance**: https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md\n\n")
+	meth.WriteString("## Corpus Scope Reconciliation\n\n")
+	meth.WriteString("Different views intentionally default to different cohorts. Always verify the cohort before comparing rankings across endpoints:\n\n")
+	meth.WriteString("| Surface | Default Cohort | Pass Filter | Aggregation |\n")
+	meth.WriteString("| --- | --- | --- | --- |\n")
+	meth.WriteString("| Homepage (`/`) & `/benchmarks` | 300 application workloads (150 public + 150 private `scorp` aggregate) | 100% passing compilers, shared intersection | Unweighted geometric mean |\n")
+	meth.WriteString("| `/benchmarks?corpora=public` | 150 public application workloads | Configurable (default 100% passing compilers) | Geometric or arithmetic mean |\n")
+	meth.WriteString("| `/benchmarks?corpora=private` | 150 private `scorp` holdout workloads (`scorp/aggregate`) | Configurable | Scorp aggregate geomean & RSS |\n")
+	meth.WriteString("| `/api/v1/summary/{machine}.json` | 152 public workloads (150 app + 2 FFI calls tracked separately) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n")
+	meth.WriteString("| `/api/v1/compare?...` | Caller-selected (`corpora=public|private|all`, `exec`, `lang`, `category`) | Caller-selected (`coverage=intersection|per-engine`) | `geomean` or `mean` |\n\n")
+	meth.WriteString("## Coverage & Limitations\n\n")
+	meth.WriteString("- **Measured**: Pure Wasm 1.0 MVP execution, single-threaded fresh compilation, instantiation, end-to-end latency, kernel peak RSS per phase, and host ↔ Wasm call latency (`ns/op`).\n")
+	meth.WriteString("- **Not established / separate evidence needed**: Full WebAssembly spec conformance (use official spec testsuite), real WASI/I/O workloads, multi-instance concurrency scaling, and full browser builds (V8/SpiderMonkey/JSC run in standalone shells).\n")
+	out["/llms/methodology.txt"] = []byte(meth.String())
+
+	// 2. /llms/features.txt
+	var feat strings.Builder
+	feat.WriteString("# wasm.fyi — WebAssembly Feature Support Matrix\n\n")
+	fmt.Fprintf(&feat, "- **Dataset Revision**: `%s` · **JSON API**: https://wasm.fyi/api/v1/features.json\n\n", ds.Revision)
+	feat.WriteString("| Adapter | Runtime | Language | Default | Flag | Partial | Unsupported | Repository |\n")
+	feat.WriteString("| --- | --- | --- | ---: | ---: | ---: | ---: | --- |\n")
+	for _, a := range ds.Adapters {
+		nDef, nFlag, nPart, nUns := 0, 0, 0, 0
+		for _, fs := range a.Features {
+			switch fs.Status {
+			case "default":
+				nDef++
+			case "flag":
+				nFlag++
+			case "partial":
+				nPart++
+			case "unsupported":
+				nUns++
+			}
+		}
+		fmt.Fprintf(&feat, "| `%s` | %s | %s | %d | %d | %d | %d | %s |\n",
+			a.ID, a.Name, a.Language, nDef, nFlag, nPart, nUns, a.Repository)
+	}
+	out["/llms/features.txt"] = []byte(feat.String())
+
+	// 3. /llms/machines/{slug}.txt (and {id}.txt alias)
+	for _, mid := range ds.OrderedMachines() {
+		slug := machineSlugFor(ds, mid)
+		var mb strings.Builder
+		name := mid
+		if spec, ok := ds.MachineSpecs[mid]; ok && spec.Name != "" {
+			name = spec.Name
+		} else if mi, ok := ds.Machines[mid]; ok && mi.Label != "" {
+			name = mi.Label
+		}
+		fmt.Fprintf(&mb, "# wasm.fyi — %s (`%s` / `%s`)\n\n", name, slug, mid)
+		fmt.Fprintf(&mb, "- **Dataset Revision**: `%s` · **UI**: https://wasm.fyi/benchmarks?m=%s\n", ds.Revision, slug)
+		fmt.Fprintf(&mb, "- **Summary JSON**: https://wasm.fyi/api/v1/summary/%s.json?metric=steady\n", slug)
+		fmt.Fprintf(&mb, "- **Filtered Compare API**: https://wasm.fyi/api/v1/compare?machine=%s&metric=steady&corpora=public\n\n", slug)
+		if spec, ok := ds.MachineSpecs[mid]; ok {
+			fmt.Fprintf(&mb, "## Hardware\n\n- **CPU**: %s (%d cores)\n- **Platform**: `%s/%s` · Kernel `%s`\n- **Policy**: pin=`%s`, governor=`%s`, turbo=`%s`\n\n",
+				spec.Hardware.CPU, spec.Hardware.CoresTotal, spec.OS, spec.Arch, spec.Kernel,
+				spec.BenchmarkPolicy.PinnedCPU, spec.BenchmarkPolicy.Governor, spec.BenchmarkPolicy.Turbo)
+		}
+		if sum := precomputed[mid]["steady"]; sum != nil && len(sum.Rankings) > 0 {
+			fmt.Fprintf(&mb, "## Steady Execution Leaderboard (Public Corpus · Baseline `%s`)\n\n", sum.Baseline)
+			mb.WriteString("| Rank | Engine | Backend | Version | Cat-Weighted Ratio (95% CI) | Passed | Peak RSS | Provenance |\n")
+			mb.WriteString("| --- | --- | --- | --- | --- | --- | --- | --- |\n")
+			for _, r := range sum.Rankings {
+				fmt.Fprintf(&mb, "| #%d | %s | `%s` | `%s` | %.3fx [%.3f, %.3f] | %d/%d | %.1f MiB | `/api/v1/results/%s/%s/%s.json` |\n",
+					r.Rank, r.Engine.Name, r.Engine.Backend, r.Engine.Version,
+					r.CatWeightedRatio, r.CatWeightedCI95[0], r.CatWeightedCI95[1],
+					r.Measured, r.Total, float64(r.AvgPeakRSSBytes)/(1024*1024),
+					ds.Revision, slug, r.Engine.ID)
+			}
+			mb.WriteString("\n")
+		}
+		payload := []byte(mb.String())
+		out["/llms/machines/"+slug+".txt"] = payload
+		if mid != slug {
+			out["/llms/machines/"+mid+".txt"] = payload
+		}
+	}
+
+	return out
+}

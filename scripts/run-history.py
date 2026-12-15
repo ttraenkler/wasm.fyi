@@ -959,14 +959,14 @@ def main():
         os.makedirs(args.scorp_data, exist_ok=True)
 
     if args.engines.strip().lower() == "all":
-        # Fast compilers first (combined multi-backend builds so each tag builds once),
-        # then interpreters, then heavy AOT transpilers.
+        # Most popular / flagship runtimes first, then well-known AOT/browser engines,
+        # and least popular / niche runtimes at the end.
         preferred_order = [
-            "wago", "wazero", "wazy", "wasmtime",
-            "wasmer", "wizard", "spidermonkey",
-            "jsc", "v8", "wasmedge", "wavm",
-            "wasmi", "wasm3", "wamr", "submilli", "libwasm", "zwasm", "chasm",
-            "wago-tinygo", "wasm2c", "w2c2", "wasm2go",
+            "wago", "wasmtime", "wasmer", "wazero",
+            "v8", "spidermonkey", "jsc",
+            "wasmedge", "wamr", "wasmi", "wasm3",
+            "wago-tinygo", "wasm2c", "w2c2", "wasm2go", "wavm", "libwasm",
+            "wizard", "wazy", "zwasm", "chasm", "submilli",
         ]
         eng_list = [e for e in preferred_order if e in HISTORY_PLAN and adapter_enabled(args.adapters, e)]
     else:

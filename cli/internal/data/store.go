@@ -594,13 +594,29 @@ type EngineRanking struct {
 	WasmToHostNs        float64               `json:"wasm_to_host_ns,omitempty"`
 }
 
+// SummaryScope documents the exact benchmark scope, cohort rules, and units of a summary response.
+type SummaryScope struct {
+	Corpora                 string `json:"corpora"`
+	PublicAppWorkloads      int    `json:"public_app_workloads"`
+	CallWorkloads           int    `json:"call_workloads"`
+	PrivateHoldoutWorkloads int    `json:"private_holdout_workloads,omitempty"`
+	Aggregation             string `json:"aggregation"`
+	PassFilter              string `json:"pass_filter"`
+	Units                   string `json:"units"`
+	Notes                   string `json:"notes"`
+}
+
 // MachineSummary is the complete statistically computed leaderboard + matrix summary for one machine.
 type MachineSummary struct {
-	Machine   machine.Info                      `json:"machine"`
-	Metric    string                            `json:"metric"`
-	Baseline  string                            `json:"baseline"`
-	Rankings  []EngineRanking                   `json:"rankings"`
-	Workloads map[string]map[string]WorkloadCell `json:"workloads"` // workloadID -> engineID -> cell
+	Revision    string                            `json:"revision,omitempty"`
+	MachineID   string                            `json:"machine_id,omitempty"`
+	MachineSlug string                            `json:"machine_slug,omitempty"`
+	Machine     machine.Info                      `json:"machine"`
+	Metric      string                            `json:"metric"`
+	Baseline    string                            `json:"baseline"`
+	Scope       SummaryScope                      `json:"scope"`
+	Rankings    []EngineRanking                   `json:"rankings"`
+	Workloads   map[string]map[string]WorkloadCell `json:"workloads"` // workloadID -> engineID -> cell
 }
 
 // WorkloadCell is a compact matrix cell for frontend rendering & API consumers.
@@ -917,10 +933,48 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 		return a.CatWeightedRatio < b.CatWeightedRatio
 	})
 
+	slug := machineID
+	if spec, ok := ds.MachineSpecs[machineID]; ok && spec.Slug != "" {
+		slug = spec.Slug
+	}
+	pubApp, callCnt, privCnt := 0, 0, 0
+	for _, wid := range wlOrder {
+		if strings.HasPrefix(wid, "calls/") {
+			callCnt++
+		} else {
+			pubApp++
+		}
+	}
+	for _, rep := range reports {
+		if rep.Scorp != nil && rep.Scorp.CorpusCount > privCnt {
+			privCnt = rep.Scorp.CorpusCount
+		}
+	}
+	unit := "ns"
+	switch metric {
+	case "rss", "rss_delta":
+		unit = "bytes"
+	case "compile_us_per_kb":
+		unit = "us/KiB"
+	}
+
 	return &MachineSummary{
-		Machine:   ds.Machines[machineID],
-		Metric:    metric,
-		Baseline:  baselineID,
+		Revision:    ds.Revision,
+		MachineID:   machineID,
+		MachineSlug: slug,
+		Machine:     ds.Machines[machineID],
+		Metric:      metric,
+		Baseline:    baselineID,
+		Scope: SummaryScope{
+			Corpora:                 "public",
+			PublicAppWorkloads:      pubApp,
+			CallWorkloads:           callCnt,
+			PrivateHoldoutWorkloads: privCnt,
+			Aggregation:             "category_weighted_geomean_vs_baseline",
+			PassFilter:              "per_engine_all_passing",
+			Units:                   unit,
+			Notes:                   "Public corpus summary across all enabled engines (compilers, AOT transpilers, and interpreters) using category-weighted geometric mean ratios relative to baseline. The web homepage and /benchmarks default to 100%-passing compilers over a shared intersection cohort (including private scorp when selected); use /api/v1/compare to query any exact cohort, filter, or aggregation.",
+		},
 		Rankings:  rankings,
 		Workloads: matrix,
 	}

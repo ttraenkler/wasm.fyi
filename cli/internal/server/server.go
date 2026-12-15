@@ -40,14 +40,17 @@ type Config struct {
 
 // bakedSnapshot is an immutable precomputed cache for one data revision.
 type bakedSnapshot struct {
-	revision  string
-	dataset   *data.Dataset
-	jsonCache map[string][]byte // route path -> pre-encoded JSON bytes
-	llmsTxt   []byte
-	llmsFull  []byte
-	obsByID   map[int]obsRef
-	obsIDFor  map[obsKey]int
-	bakedAt   time.Time
+	revision   string
+	dataset    *data.Dataset
+	jsonCache  map[string][]byte // route path -> pre-encoded JSON bytes
+	llmsTxt    []byte
+	llmsFull   []byte
+	llmsPages  map[string][]byte
+	openAPI    []byte
+	sitemapXML []byte
+	obsByID    map[int]obsRef
+	obsIDFor   map[obsKey]int
+	bakedAt    time.Time
 }
 
 // Server serves live API calculations immediately while baking and caching static
@@ -164,8 +167,11 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 		snap.jsonCache[fmt.Sprintf("/api/v1/history/%s.json", mid)] = mustJSON(buildHistory(ds, mid))
 	}
 
-	// 7. Pre-bake /llms.txt and /llms-full.txt (reusing precomputed summaries)
+	// 7. Pre-bake /llms.txt, /llms-full.txt, modular /llms/* docs, /openapi.json, and /sitemap.xml
 	snap.llmsTxt, snap.llmsFull = buildLLMsTxt(ds, precomputed)
+	snap.llmsPages = buildModularLLMs(ds, precomputed)
+	snap.openAPI = buildOpenAPISpec(ds)
+	snap.sitemapXML = buildSitemapXML(ds)
 
 	// 8. Build deterministic observation ID index for /api/table <-> /api/observation?id=...
 	s.buildObsIndex(snap)
@@ -219,7 +225,22 @@ func (s *Server) Handler() http.Handler {
 	// Live + baked v1 JSON API endpoints for LLMs, bots, CLI, and 3rd parties
 	mux.HandleFunc("/api/v1/", s.handleAPI)
 
-	// Machine-readable LLM summaries
+	// Machine-readable LLM summaries, OpenAPI spec, and dynamic sitemap
+	mux.HandleFunc("/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+		snap := s.snap.Load()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("ETag", `"`+snap.revision+`"`)
+		w.Header().Set("X-Wasmfyi-Cache", "baked")
+		_, _ = w.Write(snap.openAPI)
+	})
+	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
+		snap := s.snap.Load()
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.Header().Set("ETag", `"`+snap.revision+`"`)
+		w.Header().Set("X-Wasmfyi-Cache", "baked")
+		_, _ = w.Write(snap.sitemapXML)
+	})
 	mux.HandleFunc("/llms.txt", func(w http.ResponseWriter, r *http.Request) {
 		snap := s.snap.Load()
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -231,6 +252,16 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("X-Wasmfyi-Cache", "baked")
 		_, _ = w.Write(snap.llmsFull)
+	})
+	mux.HandleFunc("/llms/", func(w http.ResponseWriter, r *http.Request) {
+		snap := s.snap.Load()
+		if b, ok := snap.llmsPages[r.URL.Path]; ok {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("X-Wasmfyi-Cache", "baked")
+			_, _ = w.Write(b)
+			return
+		}
+		http.NotFound(w, r)
 	})
 
 	// On-site pure Wasm 1.0 corpora (.wasm binaries, manifest, & sources)
@@ -304,9 +335,39 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// /api/v1/summary/{machine}.json?metric=...&baseline=...
+	// GET /api/v1/compare?machine=...&engines=...&metric=...&corpora=...&aggregation=...&coverage=...
+	if p == "/api/v1/compare" || p == "/api/v1/compare.json" {
+		s.handleV1Compare(w, r, snap)
+		return
+	}
+
+	// /api/v1/history/{machine}.json (accepts canonical slug or internal machine ID)
+	if strings.HasPrefix(p, "/api/v1/history/") && strings.HasSuffix(p, ".json") {
+		rawMid := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/history/"), ".json")
+		mid := resolveV1Machine(snap.dataset, rawMid)
+		if mid == "" {
+			http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
+			return
+		}
+		cacheKey := fmt.Sprintf("/api/v1/history/%s.json", mid)
+		if b, ok := snap.jsonCache[cacheKey]; ok {
+			w.Header().Set("X-Wasmfyi-Cache", "baked")
+			_, _ = w.Write(b)
+			return
+		}
+		w.Header().Set("X-Wasmfyi-Cache", "live")
+		_, _ = w.Write(mustJSON(buildHistory(snap.dataset, mid)))
+		return
+	}
+
+	// /api/v1/summary/{machine}.json?metric=...&baseline=... (accepts slug or machine ID)
 	if strings.HasPrefix(p, "/api/v1/summary/") && strings.HasSuffix(p, ".json") {
-		mid := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/summary/"), ".json")
+		rawMid := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/summary/"), ".json")
+		mid := resolveV1Machine(snap.dataset, rawMid)
+		if mid == "" {
+			http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
+			return
+		}
 		metric := r.URL.Query().Get("metric")
 		if metric == "" {
 			metric = "steady"
@@ -325,27 +386,39 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// /api/v1/results/{machine}/{engine}.json
+	// /api/v1/results/{revision}/{machine}/{engine}.json (citable provenance)
+	// /api/v1/results/{machine}/{engine}.json (compact report; accepts slug or machine ID)
 	if strings.HasPrefix(p, "/api/v1/results/") && strings.HasSuffix(p, ".json") {
 		rest := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/results/"), ".json")
-		parts := strings.SplitN(rest, "/", 2)
+		parts := strings.Split(rest, "/")
+		if len(parts) == 3 {
+			s.handleV1Provenance(w, snap, parts[0], parts[1], parts[2])
+			return
+		}
 		if len(parts) == 2 {
-			if rep := snap.dataset.Latest[parts[0]][parts[1]]; rep != nil {
-				w.Header().Set("X-Wasmfyi-Cache", "baked")
-				_, _ = w.Write(mustJSON(rep))
-				return
+			mid := resolveV1Machine(snap.dataset, parts[0])
+			if mid != "" {
+				if rep := snap.dataset.Latest[mid][parts[1]]; rep != nil {
+					w.Header().Set("X-Wasmfyi-Cache", "baked")
+					_, _ = w.Write(mustJSON(rep))
+					return
+				}
 			}
 		}
 		http.Error(w, `{"error":"result not found"}`, http.StatusNotFound)
 		return
 	}
 
-	// /api/v1/raw/{machine}/{engine}.json (downloadable raw per-launch samples!)
+	// /api/v1/raw/{machine}/{engine}.json (downloadable raw per-launch samples; accepts slug or ID)
 	if strings.HasPrefix(p, "/api/v1/raw/") && strings.HasSuffix(p, ".json") {
 		rest := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/raw/"), ".json")
 		parts := strings.SplitN(rest, "/", 2)
 		if len(parts) == 2 {
-			gzPath := filepath.Join(s.cfg.DataDir, "raw", filepath.Base(parts[0]), filepath.Base(parts[1])+".json.gz")
+			mid := resolveV1Machine(snap.dataset, parts[0])
+			if mid == "" {
+				mid = parts[0]
+			}
+			gzPath := filepath.Join(s.cfg.DataDir, "raw", filepath.Base(mid), filepath.Base(parts[1])+".json.gz")
 			if f, err := os.Open(gzPath); err == nil {
 				defer f.Close()
 				gz, err := gzip.NewReader(f)
@@ -361,9 +434,14 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// /api/v1/compare/{machine}.json?a=...&b=...&metric=...
+	// /api/v1/compare/{machine}.json?a=...&b=...&metric=... (accepts slug or machine ID)
 	if strings.HasPrefix(p, "/api/v1/compare/") && strings.HasSuffix(p, ".json") {
-		mid := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/compare/"), ".json")
+		rawMid := strings.TrimSuffix(strings.TrimPrefix(p, "/api/v1/compare/"), ".json")
+		mid := resolveV1Machine(snap.dataset, rawMid)
+		if mid == "" {
+			http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
+			return
+		}
 		engA := r.URL.Query().Get("a")
 		engB := r.URL.Query().Get("b")
 		metric := r.URL.Query().Get("metric")
@@ -373,12 +451,15 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 		sum := snap.dataset.ComputeSummary(mid, metric, engB)
 		w.Header().Set("X-Wasmfyi-Cache", "live")
 		_, _ = w.Write(mustJSON(map[string]any{
-			"machine":  sum.Machine,
-			"metric":   metric,
-			"a":        engA,
-			"b":        engB,
-			"rankings": sum.Rankings,
-			"cells":    sum.Workloads,
+			"revision":     snap.dataset.Revision,
+			"machine_id":   mid,
+			"machine_slug": machineSlugFor(snap.dataset, mid),
+			"machine":      sum.Machine,
+			"metric":       metric,
+			"a":            engA,
+			"b":            engB,
+			"rankings":     sum.Rankings,
+			"cells":        sum.Workloads,
 		}))
 		return
 	}
@@ -404,6 +485,15 @@ func (s *Server) handleFrontend(w http.ResponseWriter, r *http.Request) {
 			http.ServeFile(w, r, c)
 			return
 		}
+	}
+	// SvelteKit dynamic routes (e.g. /bench/<id>, /runs/<id>) fetch /<route>/__data.json
+	// because +layout.server.ts exists. Serve a valid empty SvelteKit data envelope instead
+	// of falling back to HTML (which would cause JSON.parse -> Error 500 on client hydration).
+	if strings.HasSuffix(clean, "/__data.json") {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write([]byte(`{"type":"data","nodes":[{"type":"data","data":[{"pageSeed":1},null],"uses":{"route":1}},null]}`))
+		return
 	}
 	// SPA fallback for dynamic routes (/bench/..., /compare, etc.)
 	for _, fb := range []string{"200.html", "404.html", "index.html"} {
@@ -691,14 +781,18 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	b.WriteString("\nView the full machine catalog [via the API](https://wasm.fyi/api/v1/machines.json) or [on GitHub](https://github.com/wasm-fyi/wasm.fyi/tree/main/machines).\n\n")
 
 	b.WriteString("## Machine-Readable API (CORS enabled)\n\n")
+	b.WriteString("- OpenAPI 3.1 Specification: /openapi.json\n")
 	b.WriteString("- Index: /api/v1/index.json\n")
 	b.WriteString("- Engines & Adapters: /api/v1/engines.json\n")
 	b.WriteString("- Feature Support (Wasm 1.0 / 2.0 / 3.0): /api/v1/features.json\n")
 	b.WriteString("- Public Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)\n")
 	b.WriteString("- Machine Declarations: /api/v1/machines.json\n")
-	b.WriteString("- Machine Summaries (geomean ratios, 95% CIs, rank intervals, W/L/T): /api/v1/summary/{machine}.json\n")
+	b.WriteString("- Query-Oriented Comparison (filter by engines, machine slug/ID, metric, corpora=public|private|all, aggregation, coverage, lang, exec, category): /api/v1/compare\n")
+	b.WriteString("- Machine Summaries (accepts slug e.g. `official-apple-m4-max` or ID `darwin-arm64`): /api/v1/summary/{machine}.json\n")
+	b.WriteString("- Citable Result Provenance Record: /api/v1/results/{revision}/{machine}/{engine}.json\n")
 	b.WriteString("- Raw Per-Launch Samples: /api/v1/raw/{machine}/{engine}.json\n")
-	b.WriteString("- Expanded Reference (full methodology, hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt\n\n")
+	b.WriteString("- Modular LLM Docs: /llms/methodology.txt · /llms/features.txt · /llms/machines/{machine_slug}.txt\n")
+	b.WriteString("- Expanded Reference (full hardware specs, adapters, corpora, and live leaderboards): /llms-full.txt\n\n")
 
 	// ── /llms-full.txt: non-redundant, autogenerated live data & technical dump ──
 	var fullBuf strings.Builder
@@ -720,11 +814,21 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	}
 	fullBuf.WriteString("\n")
 
-	if len(ds.MachineOrder) > 0 {
+	fullBuf.WriteString("## Scope Reconciliation & Modular Docs\n\n")
+	fullBuf.WriteString("- **Corpus Counts**: 152 public pure Wasm 1.0 MVP workloads (**150** standalone domain projects + **2** FFI call benchmarks `calls/host-to-wasm` & `calls/wasm-to-host`) + **150** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **300** application workloads total.\n")
+	fullBuf.WriteString("- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%-passing compilers** over a **shared intersection cohort** across all 300 application workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the 152 public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.\n")
+	fullBuf.WriteString("- **Focused Agent Docs**: `/llms/methodology.txt`, `/llms/features.txt`, and `/llms/machines/<slug>.txt`.\n\n")
+
+	orderedMids := ds.OrderedMachines()
+	if len(orderedMids) > 0 {
 		fullBuf.WriteString("## Detailed Machine Specifications (`machines/<tier>/*.json`)\n\n")
-		for _, mid := range ds.MachineOrder {
+		for _, mid := range orderedMids {
 			spec, ok := ds.MachineSpecs[mid]
 			if !ok {
+				if mi, hasMI := ds.Machines[mid]; hasMI {
+					fmt.Fprintf(&fullBuf, "### %s (`%s`)\n\n- **Platform**: `%s/%s` · Kernel `%s` · **CPU**: %s (%d cores)\n\n",
+						mi.Label, mid, mi.OS, mi.Arch, mi.Kernel, mi.CPU, mi.Cores)
+				}
 				continue
 			}
 			fmt.Fprintf(&fullBuf, "### %s (`%s` · `?m=%s`)\n\n", spec.Name, spec.ID, spec.Slug)

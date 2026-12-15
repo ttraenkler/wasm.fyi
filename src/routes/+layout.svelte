@@ -39,6 +39,24 @@
 	const og = $derived(ogFor(page.route.id, page.params));
 	// `base` is relative during SSR; resolve it against the page URL for an absolute path.
 	const ogImage = $derived(SITE_ORIGIN + new URL(base + '/og/' + og.slug + '.png', page.url).pathname);
+	const datasetLdJson = JSON.stringify({
+		'@context': 'https://schema.org',
+		'@type': 'Dataset',
+		name: 'wasm.fyi — WebAssembly Runtime Benchmark & Feature Support Dataset',
+		description:
+			'Open, source-built, reproducible WebAssembly runtime benchmarks (150 public pure Wasm 1.0 MVP workloads + 2 FFI call benchmarks + 150 private blind-holdout scorp aggregates) and Wasm 1.0/2.0/3.0 feature support across bare-metal ARM64 and x86-64 hosts.',
+		url: SITE_ORIGIN + '/',
+		license: 'https://www.apache.org/licenses/LICENSE-2.0',
+		isAccessibleForFree: true,
+		creator: { '@type': 'Organization', name: 'wasm-fyi', url: 'https://github.com/wasm-fyi' },
+		keywords: ['WebAssembly', 'Wasm', 'benchmarks', 'runtime', 'JIT', 'AOT', 'interpreter', 'Wasmtime', 'V8', 'Wago', 'Wazero'],
+		distribution: [
+			{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: SITE_ORIGIN + '/api/v1/index.json' },
+			{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: SITE_ORIGIN + '/api/v1/corpora.json' },
+			{ '@type': 'DataDownload', encodingFormat: 'application/openapi+json', contentUrl: SITE_ORIGIN + '/openapi.json' },
+			{ '@type': 'DataDownload', encodingFormat: 'text/plain', contentUrl: SITE_ORIGIN + '/llms.txt' }
+		]
+	});
 
 	const SCOPED = ['/benchmarks', '/bench/[...id]', '/features', '/[proposal=proposal]'];
 	const showScope = $derived(SCOPED.includes(page.route.id ?? ''));
@@ -190,8 +208,10 @@
 	<meta name="twitter:image:alt" content={og.title} />
 	<link rel="alternate" type="text/plain" title="LLM reference" href={base + '/llms.txt'} />
 	<link rel="alternate" type="text/plain" title="Expanded LLM reference" href={base + '/llms-full.txt'} />
-	<link rel="alternate" type="application/json" title="Machine-readable data" href={base + '/data/llm/index.json'} />
+	<link rel="alternate" type="application/json" title="Machine-readable API index" href={base + '/api/v1/index.json'} />
+	<link rel="alternate" type="application/openapi+json" title="OpenAPI 3.1 specification" href={base + '/openapi.json'} />
 	<link rel="sitemap" type="application/xml" href={base + '/sitemap.xml'} />
+	{@html '<script type="application/ld+json">' + datasetLdJson.replace(/</g, '\\u003c') + '<' + '/script>'}
 </svelte:head>
 
 <svelte:window {onkeydown} />
