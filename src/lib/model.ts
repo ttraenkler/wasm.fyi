@@ -1,5 +1,6 @@
 import {leastCoveredReference} from './comparison-policy';
-import {apiView} from './api/controller.svelte';
+import {aggregateKey,apiView} from './api/controller.svelte';
+import type {CompactAggregateExclusions} from './api/compact-matrix';
 import {datasetView} from './api/view.svelte';
 import { historySeries } from './history-values';
 import { aggregate } from './aggregates';
@@ -158,6 +159,30 @@ export function sharedCount(s:Scope,group:PerfGroup='lat',col=3) {
     return hasScorp?wls.length-1+(scorpCorpusTotal(s.machine)||1):wls.length;
   }
   return 0;
+}
+
+const EXCLUSION_LABELS: Record<string, string> = {
+	wasm_sha256_mismatch: 'wasm hash mismatch',
+	missing_wasm_sha256: 'missing wasm hash',
+	missing_or_failed: 'missing/failed',
+	scorp_vault_mismatch: 'holdout vault mismatch',
+	scorp_incomplete_cohort: 'incomplete holdout pass',
+	scorp_missing: 'missing holdout'
+};
+
+export function cohortExclusions(s: Scope, group: PerfGroup = 'lat', col = 3): CompactAggregateExclusions | null {
+	if (s.cohortMode !== 'shared') return null;
+	const metric = group === 'mem' ? (['rssCompile', 'rssInst', 'rss', 'rssAverage'][col] ?? 'rss') : (['compile', 'inst', 'first', 'steady'][col] ?? 'steady');
+	return apiView.precomputed[aggregateKey(s, metric)]?.exclusions ?? null;
+}
+
+export function formatExclusionSummary(ex: CompactAggregateExclusions | null): string {
+	if (!ex || ex.totalExcluded <= 0) return '';
+	const parts = Object.entries(ex.byReason ?? {})
+		.filter(([, n]) => n > 0)
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.map(([k, n]) => `${n} ${EXCLUSION_LABELS[k] ?? k.replaceAll('_', ' ')}`);
+	return parts.length ? `${ex.totalExcluded} excluded (${parts.join(', ')})` : `${ex.totalExcluded} excluded`;
 }
 export function disp(s:Scope,group:PerfGroup,cid:CfgId,col:number) {
   const a=absOf(s,group,cid,col);

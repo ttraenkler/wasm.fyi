@@ -582,11 +582,14 @@ type EngineRanking struct {
 	Losses              int                   `json:"losses"`
 	Ties                int                   `json:"ties"`
 	MedianValue         float64               `json:"median_value"`
-	Measured            int                   `json:"measured"`
-	Failed              int                   `json:"failed"`
-	Unstable            int                   `json:"unstable"`
-	Total               int                   `json:"total"`
-	WarmupCounts        map[string]int        `json:"warmup_counts,omitempty"`
+	Measured             int                   `json:"measured"`
+	Failed               int                   `json:"failed"`
+	Unstable             int                   `json:"unstable"`
+	Total                int                   `json:"total"`
+	PairedBaselineCount  int                   `json:"paired_baseline_count"`
+	ExcludedHashMismatch int                   `json:"excluded_hash_mismatch,omitempty"`
+	InvocationMismatch   bool                  `json:"invocation_mismatch,omitempty"`
+	WarmupCounts         map[string]int        `json:"warmup_counts,omitempty"`
 	AvgCompileUsPerKB   float64               `json:"avg_compile_us_per_kb,omitempty"`
 	AvgPeakRSSBytes     int64                 `json:"avg_peak_rss_bytes,omitempty"`
 	AvgExecRSSDelta     int64                 `json:"avg_exec_rss_delta,omitempty"`
@@ -600,6 +603,8 @@ type SummaryScope struct {
 	PublicAppWorkloads      int    `json:"public_app_workloads"`
 	CallWorkloads           int    `json:"call_workloads"`
 	PrivateHoldoutWorkloads int    `json:"private_holdout_workloads,omitempty"`
+	HashMatched             bool   `json:"hash_matched"`
+	BaselineInvocation      string `json:"baseline_invocation,omitempty"`
 	Aggregation             string `json:"aggregation"`
 	PassFilter              string `json:"pass_filter"`
 	Units                   string `json:"units"`
@@ -748,6 +753,14 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 		}
 	}
 	baseRep := reports[baselineID]
+	normInv := func(inv string) string {
+		inv = strings.ToLower(strings.TrimSpace(inv))
+		if inv == "" {
+			return "embedded"
+		}
+		return inv
+	}
+	baseInv := normInv(baseRep.Engine.Invocation)
 
 	matrix := make(map[string]map[string]WorkloadCell, len(wlOrder))
 	engineWorkloadRatios := make(map[string]map[string]float64, len(engineIDs))
@@ -760,6 +773,8 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 		var rawVals []float64
 		byCat := map[string][]float64{}
 		wins, losses, ties, measured, failed, unstable := 0, 0, 0, 0, 0, 0
+		pairedBase, hashMismatch := 0, 0
+		invMismatch := normInv(rep.Engine.Invocation) != baseInv
 		warmupCounts := map[string]int{}
 		var sumCompKB float64
 		var cntCompKB int
@@ -833,45 +848,50 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 			measured++
 			rawVals = append(rawVals, val)
 
-			// Ratio vs baseline (skip unstable cells from headline ratios/rankings).
+			// Ratio vs baseline (require identical non-empty Wasm SHA-256 hashes; skip unstable cells from headline ratios/rankings).
 			if baseR, hasBase := baseRep.Results[wid]; hasBase {
 				baseVal, baseCS := ExtractMetric(baseR, metric)
 				if baseVal > 0 {
-					var cmp stats.RatioComparison
-					if cs != nil && baseCS != nil {
-						cmp = stats.CompareSummaryRatio(*cs, *baseCS)
+					if r.WasmSHA256 == "" || baseR.WasmSHA256 == "" || r.WasmSHA256 != baseR.WasmSHA256 {
+						hashMismatch++
 					} else {
-						ratio := val / baseVal
-						verdict := "tie"
-						if ratio < 1.0-stats.TieBand {
-							verdict = "win"
-						} else if ratio > 1.0+stats.TieBand {
-							verdict = "loss"
+						pairedBase++
+						var cmp stats.RatioComparison
+						if cs != nil && baseCS != nil {
+							cmp = stats.CompareSummaryRatio(*cs, *baseCS)
+						} else {
+							ratio := val / baseVal
+							verdict := "tie"
+							if ratio < 1.0-stats.TieBand {
+								verdict = "win"
+							} else if ratio > 1.0+stats.TieBand {
+								verdict = "loss"
+							}
+							cmp = stats.RatioComparison{
+								Ratio:   math.Round(ratio*10000) / 10000,
+								CI95:    [2]float64{math.Round(ratio*10000) / 10000, math.Round(ratio*10000) / 10000},
+								Verdict: verdict,
+							}
 						}
-						cmp = stats.RatioComparison{
-							Ratio:   math.Round(ratio*10000) / 10000,
-							CI95:    [2]float64{math.Round(ratio*10000) / 10000, math.Round(ratio*10000) / 10000},
-							Verdict: verdict,
-						}
-					}
-					cell.Ratio = cmp.Ratio
-					cell.RatioCI95 = cmp.CI95
-					cell.Verdict = cmp.Verdict
-					if !cell.Unstable {
-						ratios = append(ratios, cmp.Ratio)
-						cat := wlCats[wid]
-						if cat == "" {
-							cat = "Other"
-						}
-						byCat[cat] = append(byCat[cat], cmp.Ratio)
-						engineWorkloadRatios[eid][wid] = cmp.Ratio
-						switch cmp.Verdict {
-						case "win":
-							wins++
-						case "loss":
-							losses++
-						default:
-							ties++
+						cell.Ratio = cmp.Ratio
+						cell.RatioCI95 = cmp.CI95
+						cell.Verdict = cmp.Verdict
+						if !cell.Unstable {
+							ratios = append(ratios, cmp.Ratio)
+							cat := wlCats[wid]
+							if cat == "" {
+								cat = "Other"
+							}
+							byCat[cat] = append(byCat[cat], cmp.Ratio)
+							engineWorkloadRatios[eid][wid] = cmp.Ratio
+							switch cmp.Verdict {
+							case "win":
+								wins++
+							case "loss":
+								losses++
+							default:
+								ties++
+							}
 						}
 					}
 				}
@@ -896,11 +916,14 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 			Losses:            losses,
 			Ties:              ties,
 			MedianValue:       math.Round(stats.Median(rawVals)*100) / 100,
-			Measured:          measured,
-			Failed:            failed,
-			Unstable:          unstable,
-			Total:             len(wlOrder),
-			WarmupCounts:      warmupCounts,
+			Measured:             measured,
+			Failed:               failed,
+			Unstable:             unstable,
+			Total:                len(wlOrder),
+			PairedBaselineCount:  pairedBase,
+			ExcludedHashMismatch: hashMismatch,
+			InvocationMismatch:   invMismatch,
+			WarmupCounts:         warmupCounts,
 			HostToWasmNs:      hostToWasm,
 			WasmToHostNs:      wasmToHost,
 		}
@@ -968,10 +991,12 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 			Corpora:                 "public",
 			PublicAppWorkloads:      pubApp,
 			PrivateHoldoutWorkloads: privCnt,
+			HashMatched:             true,
+			BaselineInvocation:      baseInv,
 			Aggregation:             "category_weighted_geomean_vs_baseline",
 			PassFilter:              "per_engine_all_passing",
 			Units:                   unit,
-			Notes:                   "Public application workload summary (150 standalone pure Wasm 1.0 MVP workloads; host-call FFI tests are excluded from corpus counts and geomeans and reported separately in host_to_wasm_ns/wasm_to_host_ns). The web homepage and /benchmarks default to 100%-passing compilers over a shared intersection cohort across 300 workloads (150 public + 150 private scorp); use /api/v1/compare to query any exact cohort, filter, or aggregation.",
+			Notes:                   "Public application workload summary (150 standalone pure Wasm 1.0 MVP workloads; host-call FFI tests are excluded from corpus counts and geomeans and reported separately in host_to_wasm_ns/wasm_to_host_ns). Paired baseline ratios require identical non-empty Wasm SHA-256 hashes (mismatches are excluded and reported in excluded_hash_mismatch); engines with a different invocation contract from the baseline are flagged with invocation_mismatch. Use /api/v1/compare for strict paired intersection rankings enforcing both Wasm SHA-256 and invocation contract matching.",
 		},
 		Rankings:  rankings,
 		Workloads: matrix,

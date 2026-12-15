@@ -211,6 +211,19 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 	if coverage != "per-engine" {
 		coverage = "intersection"
 	}
+	invParam := strings.ToLower(strings.TrimSpace(q.Get("invocation")))
+	if invParam == "" {
+		if coverage == "intersection" {
+			invParam = "match"
+		} else {
+			invParam = "any"
+		}
+	}
+	switch invParam {
+	case "match", "embedded", "aot", "cli", "any":
+	default:
+		invParam = "match"
+	}
 	execFilter := strings.ToLower(strings.TrimSpace(q.Get("exec")))
 	langFilter := strings.TrimSpace(q.Get("lang"))
 	catFilter := strings.ToLower(strings.TrimSpace(q.Get("category")))
@@ -229,10 +242,23 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 
 	adaptersByID := adapterIndex(ds)
 	wlCats := map[string]string{}
+	manifestSHA := map[string]string{}
 	if ds.Corpus != nil {
 		for _, cw := range ds.Corpus.Workloads {
+			if strings.HasPrefix(cw.ID, "calls/") {
+				continue
+			}
 			wlCats[cw.ID] = strings.ToLower(cw.Category)
+			manifestSHA[cw.ID] = strings.ToLower(strings.TrimSpace(cw.SHA256))
 		}
+	}
+
+	normInv := func(inv string) string {
+		inv = strings.ToLower(strings.TrimSpace(inv))
+		if inv == "" {
+			return "embedded"
+		}
+		return inv
 	}
 
 	reports := ds.Latest[mid]
@@ -260,11 +286,141 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 	}
 	sort.Strings(selectedIDs)
 
+	type excludedEngine struct {
+		EngineID           string `json:"engine_id"`
+		Reason             string `json:"reason"`
+		Invocation         string `json:"invocation"`
+		RequiredInvocation string `json:"required_invocation,omitempty"`
+	}
+	excludedEngines := []excludedEngine{}
+	warnings := []string{}
+	requiredInvocation := ""
+	invocationConflict := false
+	invocationMatched := true
+
+	if len(selectedIDs) > 0 && invParam != "any" {
+		if invParam == "embedded" || invParam == "aot" || invParam == "cli" {
+			requiredInvocation = invParam
+		} else {
+			// invParam == "match": require all compared engines to share the same invocation contract.
+			invCounts := map[string]int{}
+			for _, eid := range selectedIDs {
+				invCounts[normInv(reports[eid].Engine.Invocation)]++
+			}
+			if len(invCounts) == 1 {
+				for inv := range invCounts {
+					requiredInvocation = inv
+				}
+			} else if len(invCounts) > 1 {
+				// If a baseline engine is in the selected set, lock to its invocation contract.
+				baseInv := ""
+				if baselineParam != "" {
+					for _, eid := range selectedIDs {
+						if strings.EqualFold(eid, baselineParam) || strings.EqualFold(mapEngineToUI(eid), baselineParam) {
+							baseInv = normInv(reports[eid].Engine.Invocation)
+							break
+						}
+					}
+				}
+				if baseInv != "" {
+					requiredInvocation = baseInv
+				} else if len(wantedEngines) == 0 {
+					// Broad query without explicit engines=: lock to the dominant invocation contract (tie-break: embedded > aot > cli).
+					bestInv, bestN := "", -1
+					invPriority := func(inv string) int {
+						switch inv {
+						case "embedded":
+							return 0
+						case "aot":
+							return 1
+						case "cli":
+							return 2
+						default:
+							return 3
+						}
+					}
+					for inv, n := range invCounts {
+						if n > bestN || (n == bestN && (invPriority(inv) < invPriority(bestInv) || (invPriority(inv) == invPriority(bestInv) && inv < bestInv))) {
+							bestInv, bestN = inv, n
+						}
+					}
+					requiredInvocation = bestInv
+				} else {
+					// Explicitly enumerated engines have conflicting invocation contracts: refuse to silently rank mixed contracts.
+					invocationConflict = true
+					invocationMatched = false
+					invList := make([]string, 0, len(invCounts))
+					for inv := range invCounts {
+						invList = append(invList, inv)
+					}
+					sort.Strings(invList)
+					for _, eid := range selectedIDs {
+						excludedEngines = append(excludedEngines, excludedEngine{
+							EngineID:   eid,
+							Reason:     "invocation_contract_mismatch",
+							Invocation: normInv(reports[eid].Engine.Invocation),
+						})
+					}
+					warnings = append(warnings, fmt.Sprintf("Explicitly requested engines have incompatible invocation contracts (%s); filter to a single invocation contract or pass invocation=any to opt into cross-contract comparison.", strings.Join(invList, " vs ")))
+					selectedIDs = nil
+				}
+			}
+		}
+
+		if requiredInvocation != "" && len(selectedIDs) > 0 {
+			kept := make([]string, 0, len(selectedIDs))
+			for _, eid := range selectedIDs {
+				inv := normInv(reports[eid].Engine.Invocation)
+				if inv != requiredInvocation {
+					excludedEngines = append(excludedEngines, excludedEngine{
+						EngineID:           eid,
+						Reason:             "invocation_contract_mismatch",
+						Invocation:         inv,
+						RequiredInvocation: requiredInvocation,
+					})
+					continue
+				}
+				kept = append(kept, eid)
+			}
+			selectedIDs = kept
+		}
+	} else if len(selectedIDs) > 0 {
+		invSet := map[string]bool{}
+		for _, eid := range selectedIDs {
+			invSet[normInv(reports[eid].Engine.Invocation)] = true
+		}
+		if len(invSet) == 1 {
+			for inv := range invSet {
+				requiredInvocation = inv
+			}
+		} else {
+			invocationMatched = false
+			invList := make([]string, 0, len(invSet))
+			for inv := range invSet {
+				invList = append(invList, inv)
+			}
+			sort.Strings(invList)
+			warnings = append(warnings, fmt.Sprintf("Cross-invocation comparison enabled (invocation=any): engines span multiple invocation contracts (%s).", strings.Join(invList, ", ")))
+		}
+	}
+
 	perEngVals := make(map[string]map[string]float64, len(selectedIDs))
+	perEngHash := make(map[string]map[string]string, len(selectedIDs))
 	scorpWeight := make(map[string]int, len(selectedIDs))
+	candidatePublicSet := map[string]bool{}
+	if corpora != "private" {
+		for wid := range manifestSHA {
+			if catFilter != "" && wlCats[wid] != catFilter {
+				continue
+			}
+			candidatePublicSet[wid] = true
+		}
+	}
+
 	for _, eid := range selectedIDs {
 		rep := reports[eid]
 		m := map[string]float64{}
+		hm := map[string]string{}
 		if corpora != "private" {
 			for wid, wr := range rep.Results {
 				if strings.HasPrefix(wid, "calls/") {
@@ -273,8 +429,10 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 				if catFilter != "" && wlCats[wid] != catFilter {
 					continue
 				}
+				candidatePublicSet[wid] = true
 				if v := extractV1ComparePublic(wr, metric); v > 0 {
 					m[wid] = v
+					hm[wid] = strings.ToLower(strings.TrimSpace(wr.WasmSHA256))
 				}
 			}
 		}
@@ -285,7 +443,26 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 			}
 		}
 		perEngVals[eid] = m
+		perEngHash[eid] = hm
 	}
+
+	type excludedWorkload struct {
+		Workload       string            `json:"workload"`
+		Reason         string            `json:"reason"`
+		RowCount       int               `json:"row_count"`
+		Hashes         map[string]string `json:"hashes,omitempty"`
+		MissingEngines []string          `json:"missing_engines,omitempty"`
+		Details        string            `json:"details,omitempty"`
+	}
+	excludedWorkloads := []excludedWorkload{}
+	excludedByReason := map[string]int{}
+	totalExcludedRows := 0
+	matchedPublicCount := 0
+	excludedPublicCount := 0
+	candidatePrivateCount := 0
+	matchedPrivateCount := 0
+	excludedPrivateCount := 0
+	staleVsManifestCount := 0
 
 	var sharedWids []string
 	if coverage == "intersection" && len(selectedIDs) > 0 {
@@ -296,20 +473,160 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 			}
 		}
 		if len(nonEmpty) > 0 {
-			for wid := range perEngVals[nonEmpty[0]] {
-				okAll := true
-				for _, other := range nonEmpty[1:] {
-					if _, ok := perEngVals[other][wid]; !ok {
-						okAll = false
-						break
+			// Evaluate every candidate public application workload for presence + exact Wasm SHA-256 identity.
+			if corpora != "private" {
+				candPub := make([]string, 0, len(candidatePublicSet))
+				for wid := range candidatePublicSet {
+					candPub = append(candPub, wid)
+				}
+				sort.Strings(candPub)
+				for _, wid := range candPub {
+					var missing []string
+					hashes := make(map[string]string, len(nonEmpty))
+					distinctHash := map[string]bool{}
+					anyEmptyHash := false
+					for _, eid := range nonEmpty {
+						if _, ok := perEngVals[eid][wid]; !ok {
+							missing = append(missing, eid)
+							continue
+						}
+						h := perEngHash[eid][wid]
+						hashes[eid] = h
+						if h == "" {
+							anyEmptyHash = true
+						} else {
+							distinctHash[h] = true
+						}
+					}
+					if len(missing) > 0 {
+						excludedPublicCount++
+						totalExcludedRows++
+						excludedByReason["missing_or_failed"]++
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload:       wid,
+							Reason:         "missing_or_failed",
+							RowCount:       1,
+							MissingEngines: missing,
+						})
+						continue
+					}
+					if anyEmptyHash {
+						excludedPublicCount++
+						totalExcludedRows++
+						excludedByReason["missing_wasm_sha256"]++
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload: wid,
+							Reason:   "missing_wasm_sha256",
+							RowCount: 1,
+							Hashes:   hashes,
+						})
+						continue
+					}
+					if len(distinctHash) != 1 {
+						excludedPublicCount++
+						totalExcludedRows++
+						excludedByReason["wasm_sha256_mismatch"]++
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload: wid,
+							Reason:   "wasm_sha256_mismatch",
+							RowCount: 1,
+							Hashes:   hashes,
+						})
+						continue
+					}
+					sharedWids = append(sharedWids, wid)
+					matchedPublicCount++
+					for h := range distinctHash {
+						if want := manifestSHA[wid]; want != "" && h != want {
+							staleVsManifestCount++
+						}
 					}
 				}
-				if okAll {
-					sharedWids = append(sharedWids, wid)
+			}
+
+			// Evaluate blind-holdout scorp/aggregate for exact vault hash, corpus size, and full-cohort intersection.
+			if corpora != "public" && catFilter == "" && scorpEnabled() {
+				for _, eid := range nonEmpty {
+					if sc := reports[eid].Scorp; sc != nil && sc.CorpusCount > candidatePrivateCount {
+						candidatePrivateCount = sc.CorpusCount
+					}
+				}
+				if candidatePrivateCount > 0 {
+					var missingScorp []string
+					vaults := map[string]bool{}
+					counts := map[int]bool{}
+					var incompleteEngines []string
+					for _, eid := range nonEmpty {
+						if _, ok := perEngVals[eid]["scorp/aggregate"]; !ok {
+							missingScorp = append(missingScorp, eid)
+							continue
+						}
+						sc := reports[eid].Scorp
+						if sc.VaultSHA256 != "" {
+							vaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
+						}
+						counts[sc.CorpusCount] = true
+						if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
+							incompleteEngines = append(incompleteEngines, fmt.Sprintf("%s (%d/%d)", eid, sc.Passed, sc.CorpusCount))
+						}
+					}
+					if len(missingScorp) > 0 {
+						excludedPrivateCount = candidatePrivateCount
+						totalExcludedRows += candidatePrivateCount
+						excludedByReason["scorp_missing"] += candidatePrivateCount
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload:       "scorp/aggregate",
+							Reason:         "scorp_missing",
+							RowCount:       candidatePrivateCount,
+							MissingEngines: missingScorp,
+						})
+					} else if len(vaults) > 1 || len(counts) > 1 {
+						excludedPrivateCount = candidatePrivateCount
+						totalExcludedRows += candidatePrivateCount
+						excludedByReason["scorp_vault_mismatch"] += candidatePrivateCount
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload: "scorp/aggregate",
+							Reason:   "scorp_vault_mismatch",
+							RowCount: candidatePrivateCount,
+							Details:  "Private holdout vault SHA-256 or corpus size differs across compared engines.",
+						})
+					} else if len(incompleteEngines) > 0 {
+						excludedPrivateCount = candidatePrivateCount
+						totalExcludedRows += candidatePrivateCount
+						excludedByReason["scorp_incomplete_cohort"] += candidatePrivateCount
+						excludedWorkloads = append(excludedWorkloads, excludedWorkload{
+							Workload: "scorp/aggregate",
+							Reason:   "scorp_incomplete_cohort",
+							RowCount: candidatePrivateCount,
+							Details:  "Aggregate-only blind holdout cannot prove row-for-row intersection when an engine has failures: " + strings.Join(incompleteEngines, ", "),
+						})
+					} else {
+						sharedWids = append(sharedWids, "scorp/aggregate")
+						matchedPrivateCount = candidatePrivateCount
+					}
 				}
 			}
 			sort.Strings(sharedWids)
 		}
+	}
+
+	// Check sampling policy consistency across compared engines.
+	policySigs := map[string]bool{}
+	for _, eid := range selectedIDs {
+		pol := reports[eid].Policy
+		policySigs[fmt.Sprintf("warmup=%s,outlier=%s,iters=%d", pol.WarmupMode, pol.OutlierFilter, pol.Iterations)] = true
+	}
+	policyConsistent := len(policySigs) <= 1
+	if !policyConsistent {
+		sigs := make([]string, 0, len(policySigs))
+		for s := range policySigs {
+			sigs = append(sigs, s)
+		}
+		sort.Strings(sigs)
+		warnings = append(warnings, "Sampling policy differs across compared engines: "+strings.Join(sigs, "; "))
+	}
+	if staleVsManifestCount > 0 {
+		warnings = append(warnings, fmt.Sprintf("%d hash-matched workload(s) share an older Wasm SHA-256 than the current corpora/manifest.json.", staleVsManifestCount))
 	}
 
 	type compareRow struct {
@@ -430,9 +747,30 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 		}
 	}
 
+	cohortSummary := map[string]any{
+		"coverage":                    coverage,
+		"hash_matched":                coverage == "intersection",
+		"invocation_policy":           invParam,
+		"invocation_contract":         requiredInvocation,
+		"invocation_matched":          invocationMatched,
+		"invocation_conflict":         invocationConflict,
+		"candidate_public_workloads":  len(candidatePublicSet),
+		"matched_public_workloads":    matchedPublicCount,
+		"excluded_public_workloads":   excludedPublicCount,
+		"candidate_private_workloads": candidatePrivateCount,
+		"matched_private_workloads":   matchedPrivateCount,
+		"excluded_private_workloads":  excludedPrivateCount,
+		"matched_total_workloads":     matchedPublicCount + matchedPrivateCount,
+		"stale_vs_manifest_workloads": staleVsManifestCount,
+		"policy_consistent":           policyConsistent,
+	}
+	if len(warnings) > 0 {
+		cohortSummary["warnings"] = warnings
+	}
+
 	w.Header().Set("X-Wasmfyi-Cache", "live")
 	_, _ = w.Write(mustJSON(map[string]any{
-		"schema":       1,
+		"schema":       2,
 		"revision":     ds.Revision,
 		"machine_id":   mid,
 		"machine_slug": slug,
@@ -443,10 +781,18 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 			"corpora":     corpora,
 			"aggregation": effAgg,
 			"coverage":    coverage,
+			"invocation":  invParam,
 			"exec":        execFilter,
 			"lang":        langFilter,
 			"category":    catFilter,
 			"baseline":    baselineParam,
+		},
+		"cohort": cohortSummary,
+		"exclusions": map[string]any{
+			"total_excluded_rows": totalExcludedRows,
+			"by_reason":           excludedByReason,
+			"workloads":           excludedWorkloads,
+			"engines":             excludedEngines,
 		},
 		"matched_engines": len(rows),
 		"rankings":        rows,
@@ -755,7 +1101,8 @@ func buildOpenAPISpec(ds *data.Dataset) []byte {
 						{"name": "metric", "in": "query", "schema": map[string]any{"type": "string", "default": "steady", "enum": []string{"steady", "compile", "inst", "first", "e2e", "rss", "rss_compile", "rss_inst", "rss_average"}}},
 						{"name": "corpora", "in": "query", "schema": map[string]any{"type": "string", "default": "public", "enum": []string{"public", "private", "all"}}},
 						{"name": "aggregation", "in": "query", "schema": map[string]any{"type": "string", "default": "geomean", "enum": []string{"geomean", "mean"}}},
-						{"name": "coverage", "in": "query", "schema": map[string]any{"type": "string", "default": "intersection", "enum": []string{"intersection", "per-engine"}}},
+						{"name": "coverage", "in": "query", "description": "intersection requires identical Wasm SHA-256 hashes and matching invocation contracts (default); per-engine averages each engine's passing workloads independently", "schema": map[string]any{"type": "string", "default": "intersection", "enum": []string{"intersection", "per-engine"}}},
+						{"name": "invocation", "in": "query", "description": "Invocation contract policy: match (default for intersection — requires identical embedded/aot/cli contract), embedded, aot, cli, or any", "schema": map[string]any{"type": "string", "default": "match", "enum": []string{"match", "embedded", "aot", "cli", "any"}}},
 						{"name": "exec", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"all", "compiler", "interpreter"}}},
 						{"name": "lang", "in": "query", "description": "Implementation language filter (e.g. Rust, Go, C/C++, Zig, CleverLang)", "schema": map[string]any{"type": "string"}},
 						{"name": "category", "in": "query", "description": "Public workload category filter (e.g. compression, crypto, serialization, text)", "schema": map[string]any{"type": "string"}},
@@ -831,7 +1178,7 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 	meth.WriteString("| `/benchmarks?corpora=public` | 150 public workloads | Configurable (default 100% passing compilers) | Geometric or arithmetic mean |\n")
 	meth.WriteString("| `/benchmarks?corpora=private` | 150 private `scorp` holdout workloads (`scorp/aggregate`) | Configurable | Scorp aggregate geomean & RSS |\n")
 	meth.WriteString("| `/api/v1/summary/{machine}.json` | 150 public workloads (FFI call tests reported separately in `host_to_wasm_ns` / `wasm_to_host_ns`) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n")
-	meth.WriteString("| `/api/v1/compare?...` | Caller-selected (`corpora=public|private|all`, `exec`, `lang`, `category`) | Caller-selected (`coverage=intersection|per-engine`) | `geomean` or `mean` |\n\n")
+	meth.WriteString("| `/api/v1/compare?...` | Caller-selected (`corpora=public|private|all`, `exec`, `lang`, `category`, `invocation=match|embedded|aot|cli|any`) | `coverage=intersection` enforces identical Wasm SHA-256 hashes, matching invocation contracts, and exact holdout vault overlap, and reports all excluded rows + reasons in `exclusions` | `geomean` or `mean` |\n\n")
 	meth.WriteString("## Coverage & Limitations\n\n")
 	meth.WriteString("- **Measured**: Pure Wasm 1.0 MVP execution, single-threaded fresh compilation, instantiation, end-to-end latency, kernel peak RSS per phase, and host ↔ Wasm call latency (`ns/op`).\n")
 	meth.WriteString("- **Not established / separate evidence needed**: Full WebAssembly spec conformance (use official spec testsuite), real WASI/I/O workloads, multi-instance concurrency scaling, and full browser builds (V8/SpiderMonkey/JSC run in standalone shells).\n")

@@ -661,7 +661,9 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		for _, wid := range wids {
 			wr := rep.Results[wid]
 			uiWID := mapWorkloadToUI(wid)
-			ctI, ok := contractIdx[uiWID]
+			sha := strings.ToLower(strings.TrimSpace(wr.WasmSHA256))
+			contractKey := uiWID + "|" + sha
+			ctI, ok := contractIdx[contractKey]
 			if !ok {
 				ctI = len(contracts)
 				cw := wlMeta[wid]
@@ -675,8 +677,8 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 				contracts = append(contracts, contractDict{
 					Workload:       uiWID,
 					Wasm:           "/corpora/" + cw.Wasm,
-					ArtifactSha256: nonEmptyHash(wr.WasmSHA256, uiWID),
-					ContractSha256: fullHash("contract:" + uiWID),
+					ArtifactSha256: nonEmptyHash(sha, uiWID),
+					ContractSha256: fullHash("contract:" + wid + ":" + sha + ":" + nonEmptyStr(cw.ABI, "core") + ":" + cw.Export),
 					Display: map[string]any{
 						"group":   group,
 						"purpose": cw.Description,
@@ -687,7 +689,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 						"reset":   "stateless",
 					},
 				})
-				contractIdx[uiWID] = ctI
+				contractIdx[contractKey] = ctI
 			}
 
 			type phaseSpec struct {
@@ -1033,23 +1035,35 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 		}
 		hasAnyScorp := false
 
-		// Collect valid per-workload values per engine (application workloads only; FFI call tests excluded).
+		// Collect valid per-workload values + Wasm SHA-256 hashes per engine (application workloads only; FFI call tests excluded).
 		perEngineVals := make(map[string]map[string]float64, len(uiEngs))
+		perEngineHash := make(map[string]map[string]string, len(uiEngs))
 		perEngineScorpWeight := make(map[string]int, len(uiEngs))
+		candPublic := map[string]bool{}
+		if corporaParam != "private" && ds.Corpus != nil {
+			for _, cw := range ds.Corpus.Workloads {
+				if !strings.HasPrefix(cw.ID, "calls/") {
+					candPublic[cw.ID] = true
+				}
+			}
+		}
 		for _, uiEng := range uiEngs {
 			rep := reports[uiEng]
 			m := make(map[string]float64, len(rep.Results)+1)
+			hm := make(map[string]string, len(rep.Results))
 			if corporaParam != "private" {
 				for wid, wr := range rep.Results {
 					if strings.HasPrefix(wid, "calls/") {
 						continue
 					}
+					candPublic[wid] = true
 					if wr.Status != "ok" || !wr.ChecksumOK {
 						continue
 					}
 					v := extractPublicAggMetric(wr, metric)
 					if v > 0 {
 						m[wid] = v
+						hm[wid] = strings.ToLower(strings.TrimSpace(wr.WasmSHA256))
 					}
 				}
 			}
@@ -1061,34 +1075,128 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 				}
 			}
 			perEngineVals[uiEng] = m
+			perEngineHash[uiEng] = hm
 		}
 		if hasAnyScorp {
 			workloads = append(workloads, "scorp/aggregate")
 		}
 
-		// Determine shared workload cohort when cohort == "shared".
+		// Determine shared workload cohort when cohort == "shared", enforcing identical non-empty Wasm SHA-256
+		// hashes across participating engines and tracking exact exclusion counts by reason.
 		var sharedWids []string
+		sharedHashes := map[string]string{}
+		sharedScorpVault := ""
+		sharedScorpCount := 0
+		excludedByReason := map[string]int{}
+		totalExcluded := 0
+		var invContracts []string
 		if cohortParam == "shared" {
 			var participants []string
+			invSet := map[string]bool{}
 			for _, uiEng := range uiEngs {
 				if len(requestedEngines) > 0 && !requestedEngines[uiEng] {
 					continue
 				}
 				if len(perEngineVals[uiEng]) > 0 {
 					participants = append(participants, uiEng)
+					inv := strings.ToLower(strings.TrimSpace(reports[uiEng].Engine.Invocation))
+					if inv == "" {
+						inv = "embedded"
+					}
+					invSet[inv] = true
 				}
 			}
+			for inv := range invSet {
+				invContracts = append(invContracts, inv)
+			}
+			sort.Strings(invContracts)
+
 			if len(participants) > 0 {
-				for wid := range perEngineVals[participants[0]] {
-					allHave := true
-					for _, p := range participants[1:] {
-						if _, ok := perEngineVals[p][wid]; !ok {
-							allHave = false
-							break
+				if corporaParam != "private" {
+					candList := make([]string, 0, len(candPublic))
+					for wid := range candPublic {
+						candList = append(candList, wid)
+					}
+					sort.Strings(candList)
+					for _, wid := range candList {
+						missing := false
+						anyEmpty := false
+						hashes := map[string]bool{}
+						for _, p := range participants {
+							if _, ok := perEngineVals[p][wid]; !ok {
+								missing = true
+								break
+							}
+							h := perEngineHash[p][wid]
+							if h == "" {
+								anyEmpty = true
+							} else {
+								hashes[h] = true
+							}
+						}
+						if missing {
+							excludedByReason["missing_or_failed"]++
+							totalExcluded++
+							continue
+						}
+						if anyEmpty {
+							excludedByReason["missing_wasm_sha256"]++
+							totalExcluded++
+							continue
+						}
+						if len(hashes) != 1 {
+							excludedByReason["wasm_sha256_mismatch"]++
+							totalExcluded++
+							continue
+						}
+						sharedWids = append(sharedWids, wid)
+						for h := range hashes {
+							sharedHashes[wid] = h
 						}
 					}
-					if allHave {
-						sharedWids = append(sharedWids, wid)
+				}
+				if corporaParam != "public" && scorpEnabled() {
+					candPriv := 0
+					for _, p := range participants {
+						if sc := reports[p].Scorp; sc != nil && sc.CorpusCount > candPriv {
+							candPriv = sc.CorpusCount
+						}
+					}
+					if candPriv > 0 {
+						missingScorp := false
+						vaults := map[string]bool{}
+						counts := map[int]bool{}
+						incomplete := false
+						for _, p := range participants {
+							if _, ok := perEngineVals[p]["scorp/aggregate"]; !ok {
+								missingScorp = true
+								break
+							}
+							sc := reports[p].Scorp
+							if sc.VaultSHA256 != "" {
+								vaults[strings.ToLower(strings.TrimSpace(sc.VaultSHA256))] = true
+							}
+							counts[sc.CorpusCount] = true
+							if sc.CorpusCount > 0 && sc.Passed < sc.CorpusCount {
+								incomplete = true
+							}
+						}
+						if missingScorp {
+							excludedByReason["scorp_missing"] += candPriv
+							totalExcluded += candPriv
+						} else if len(vaults) > 1 || len(counts) > 1 {
+							excludedByReason["scorp_vault_mismatch"] += candPriv
+							totalExcluded += candPriv
+						} else if incomplete {
+							excludedByReason["scorp_incomplete_cohort"] += candPriv
+							totalExcluded += candPriv
+						} else {
+							sharedWids = append(sharedWids, "scorp/aggregate")
+							for v := range vaults {
+								sharedScorpVault = v
+							}
+							sharedScorpCount = candPriv
+						}
 					}
 				}
 				sort.Strings(sharedWids)
@@ -1103,16 +1211,32 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 		for _, uiEng := range uiEngs {
 			m := perEngineVals[uiEng]
 			var wids []string
-			if cohortParam == "shared" && len(sharedWids) > 0 {
-				complete := true
-				for _, wid := range sharedWids {
-					if _, ok := m[wid]; !ok {
-						complete = false
-						break
+			if cohortParam == "shared" {
+				if len(sharedWids) > 0 {
+					complete := true
+					for _, wid := range sharedWids {
+						if _, ok := m[wid]; !ok {
+							complete = false
+							break
+						}
+						if wid == "scorp/aggregate" {
+							sc := reports[uiEng].Scorp
+							if sc == nil || (sharedScorpCount > 0 && (sc.CorpusCount != sharedScorpCount || sc.Passed < sc.CorpusCount)) {
+								complete = false
+								break
+							}
+							if sharedScorpVault != "" && sc.VaultSHA256 != "" && strings.ToLower(strings.TrimSpace(sc.VaultSHA256)) != sharedScorpVault {
+								complete = false
+								break
+							}
+						} else if wantH := sharedHashes[wid]; wantH != "" && perEngineHash[uiEng][wid] != wantH {
+							complete = false
+							break
+						}
 					}
-				}
-				if complete {
-					wids = sharedWids
+					if complete {
+						wids = sharedWids
+					}
 				}
 			} else {
 				for wid := range m {
@@ -1190,7 +1314,7 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 				},
 			})
 		}
-		return map[string]any{
+		resp := map[string]any{
 			"policy":       "wasmfyi-v2-hierarchical-bootstrap",
 			"average":      avg,
 			"revision":     rev,
@@ -1200,6 +1324,15 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 			"participants": uiEngs,
 			"cards":        cards,
 		}
+		if cohortParam == "shared" {
+			resp["exclusions"] = map[string]any{
+				"totalExcluded":       totalExcluded,
+				"byReason":            excludedByReason,
+				"invocationContracts": invContracts,
+				"hashMatched":         true,
+			}
+		}
+		return resp
 	}
 
 	if len(metricsList) == 1 && len(variants) == 1 {

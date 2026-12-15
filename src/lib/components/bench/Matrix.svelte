@@ -10,7 +10,7 @@ import { CFG } from '$lib/data/runtimes';
 	import type { MetricKey, OvKey } from '$lib/data/types';
 	import { fmtU, fmtUGroup, n0 } from '$lib/format';
 	import { heatCount, heatField, heatFields, heatCorrectness } from '$lib/heat';
-	import { totalWorkloads, correctnessWorkloadCount, sharedCount, cov, absOf, combinedLatency, disp, isOff, isVisible, compileExcluded } from '$lib/model';
+	import { totalWorkloads, correctnessWorkloadCount, sharedCount, cohortExclusions, formatExclusionSummary, cov, absOf, combinedLatency, disp, isOff, isVisible, compileExcluded } from '$lib/model';
 import { ui } from '$lib/state.svelte';
 import { viewCell, viewData } from '$lib/view-data';
 	import Carousel from '../Carousel.svelte';
@@ -161,7 +161,10 @@ import { viewCell, viewData } from '$lib/view-data';
 	const comparisonErrors=$derived(Object.entries(apiView.aggregateErrors).filter(([key])=>g.metrics.some(metric=>key===aggregateKey(ui.scope,metric))||ui.group==='mem'&&key===aggregateKey(ui.scope,'rssAverage')).map(([,reason])=>reason));
  const interpretation=$derived(apiView.aggregates[aggregateKey(ui.scope,ui.group==='mem'?'rss':g.metrics[0])]?.interpretation);
 	const snapTaken = 'Latest snapshot per engine';
-	const snapAgo = $derived(ui.group === 'calls' ? '2 measured call workloads' : ui.cohortMode==='shared'?`${sharedCount(ui.scope)} shared successful contracts in the latency cohort`:'Successful contracts per engine; populations can differ');
+	const exclusions = $derived(cohortExclusions(ui.scope, ui.group === 'mem' ? 'mem' : 'lat', 3));
+	const exclusionText = $derived(formatExclusionSummary(exclusions));
+	const invNote = $derived(exclusions?.invocationContracts && exclusions.invocationContracts.length > 1 ? ` · mixed invocations (${exclusions.invocationContracts.join(', ')})` : '');
+	const snapAgo = $derived(ui.group === 'calls' ? '2 measured call workloads' : ui.cohortMode==='shared'?`${sharedCount(ui.scope)} hash-matched shared contracts${exclusionText ? ` · ${exclusionText}` : ''}${invNote}`:'Successful contracts per engine; populations can differ');
 </script>
 
 <div class="stack">

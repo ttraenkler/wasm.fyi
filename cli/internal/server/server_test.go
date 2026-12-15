@@ -269,3 +269,214 @@ func TestMachinesFallbackWhenDefaultMissing(t *testing.T) {
 		t.Fatalf("expected canonical slug in summary, got %s", rec.Body.String())
 	}
 }
+
+func TestPairedHashAndInvocationContractMatching(t *testing.T) {
+	dir := t.TempDir()
+	mach := machine.Info{ID: "darwin-arm64", Label: "Apple M4 Max · darwin/arm64", OS: "darwin", Arch: "arm64", Kernel: "Darwin", CPU: "Apple M4 Max", Cores: 16}
+	mkCell := func(med float64) *stats.CellSummary {
+		return &stats.CellSummary{Median: med, Min: med * 0.98, P95: med * 1.02, CI95: [2]float64{med * 0.99, med * 1.01}, Launches: 5, SteadyN: 5, Warmup: stats.WarmupFlat}
+	}
+	mkRep := func(eid, adapter, name, backend, inv string, w1SHA string, w1First float64, w2SHA string, w2First float64) runner.EngineReport {
+		return runner.EngineReport{
+			Schema:      2,
+			GeneratedAt: "2026-12-15T00:00:00Z",
+			Machine:     mach,
+			Engine: runner.EngineMetadata{
+				ID: eid, Adapter: adapter, Name: name, Backend: backend, Kind: "jit",
+				Version: "1.0.0", Language: "Go", Repository: "https://example.com/" + adapter, Invocation: inv,
+			},
+			CorpusSHA256: "fixture",
+			Policy:       runner.RunPolicy{Launches: 5, Iterations: 5, WarmupMode: "detected-barrett", OutlierFilter: "tukey-iqr-1.5"},
+			Results: map[string]runner.WorkloadResult{
+				"kernels/shared-hash": {
+					Status: "ok", WasmSHA256: w1SHA, WasmBytes: 1024, ChecksumOK: true, PeakRSS: 9_000_000,
+					Compile: mkCell(100_000), Instantiate: mkCell(20_000), FirstCall: mkCell(w1First), Steady: mkCell(w1First),
+				},
+				"kernels/divergent-hash": {
+					Status: "ok", WasmSHA256: w2SHA, WasmBytes: 2048, ChecksumOK: true, PeakRSS: 10_000_000,
+					Compile: mkCell(100_000), Instantiate: mkCell(20_000), FirstCall: mkCell(w2First), Steady: mkCell(w2First),
+				},
+			},
+		}
+	}
+	writeRep := func(name string, rep runner.EngineReport) {
+		p := filepath.Join(dir, "results", "darwin-arm64", "latest", name+".json")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		b, err := json.Marshal(rep)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// On shared-hash, wasmtime (100us) beats wago (200us).
+	// On divergent-hash (different Wasm SHA-256 bytes!), wago (50us) looks 10x faster than wasmtime (500us).
+	// Matching by ID would falsely rank wago ahead; matching by hash must rank wasmtime #1 over 1 row and report 1 exclusion.
+	writeRep("wago-railshot", mkRep("wago-railshot", "wago", "Wago", "railshot", "embedded", "sha-same", 200_000, "sha-new", 50_000))
+	writeRep("wasmtime-cranelift", mkRep("wasmtime-cranelift", "wasmtime", "Wasmtime", "cranelift", "embedded", "sha-same", 100_000, "sha-old", 500_000))
+	writeRep("w2c2-cc", mkRep("w2c2-cc", "w2c2", "w2c2", "cc", "aot", "sha-same", 80_000, "sha-new", 40_000))
+
+	srv, err := New(Config{DataDir: dir, FrontendDir: seedFixtureFrontend(t)})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	h := srv.Handler()
+
+	// 1. Paired compare of wago vs wasmtime must exclude divergent-hash and rank wasmtime #1.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/compare?machine=darwin-arm64&engines=wago-railshot,wasmtime-cranelift&metric=first&corpora=public&coverage=intersection", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("compare status %d: %s", rec.Code, rec.Body.String())
+	}
+	var cmp struct {
+		Cohort struct {
+			HashMatched             bool   `json:"hash_matched"`
+			InvocationContract      string `json:"invocation_contract"`
+			InvocationMatched       bool   `json:"invocation_matched"`
+			MatchedPublicWorkloads  int    `json:"matched_public_workloads"`
+			ExcludedPublicWorkloads int    `json:"excluded_public_workloads"`
+		} `json:"cohort"`
+		Exclusions struct {
+			TotalExcludedRows int            `json:"total_excluded_rows"`
+			ByReason          map[string]int `json:"by_reason"`
+		} `json:"exclusions"`
+		Rankings []struct {
+			EngineID  string  `json:"engine_id"`
+			Value     float64 `json:"value"`
+			Workloads int     `json:"workloads"`
+		} `json:"rankings"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cmp); err != nil {
+		t.Fatalf("unmarshal compare: %v", err)
+	}
+	if !cmp.Cohort.HashMatched || cmp.Cohort.InvocationContract != "embedded" || !cmp.Cohort.InvocationMatched {
+		t.Fatalf("unexpected cohort flags: %+v", cmp.Cohort)
+	}
+	if cmp.Cohort.MatchedPublicWorkloads != 1 || cmp.Cohort.ExcludedPublicWorkloads != 1 {
+		t.Fatalf("expected 1 matched / 1 excluded, got %+v", cmp.Cohort)
+	}
+	if cmp.Exclusions.TotalExcludedRows != 1 || cmp.Exclusions.ByReason["wasm_sha256_mismatch"] != 1 {
+		t.Fatalf("expected 1 wasm_sha256_mismatch exclusion, got %+v", cmp.Exclusions)
+	}
+	if len(cmp.Rankings) != 2 || cmp.Rankings[0].EngineID != "wasmtime-cranelift" || cmp.Rankings[1].EngineID != "wago-railshot" {
+		t.Fatalf("expected wasmtime #1 then wago #2 after hash matching, got %+v", cmp.Rankings)
+	}
+
+	// 2. Broad intersection compare must lock to dominant invocation ("embedded") and exclude w2c2-cc ("aot").
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/compare?machine=darwin-arm64&metric=first&corpora=public&coverage=intersection", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var broad struct {
+		MatchedEngines int `json:"matched_engines"`
+		Exclusions     struct {
+			Engines []struct {
+				EngineID string `json:"engine_id"`
+				Reason   string `json:"reason"`
+			} `json:"engines"`
+		} `json:"exclusions"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &broad)
+	if broad.MatchedEngines != 2 || len(broad.Exclusions.Engines) != 1 || broad.Exclusions.Engines[0].EngineID != "w2c2-cc" || broad.Exclusions.Engines[0].Reason != "invocation_contract_mismatch" {
+		t.Fatalf("expected broad compare to exclude aot engine w2c2-cc, got %+v", broad)
+	}
+
+	// 3. Explicit mixed invocation engines without invocation=any must report invocation_conflict instead of silently ranking mixed contracts.
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/compare?machine=darwin-arm64&engines=wago-railshot,w2c2-cc&metric=first&corpora=public&coverage=intersection", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var conflict struct {
+		MatchedEngines int `json:"matched_engines"`
+		Cohort         struct {
+			InvocationConflict bool `json:"invocation_conflict"`
+		} `json:"cohort"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &conflict)
+	if conflict.MatchedEngines != 0 || !conflict.Cohort.InvocationConflict {
+		t.Fatalf("expected invocation conflict for explicit embedded+aot without invocation=any, got %+v", conflict)
+	}
+
+	// 4. Passing invocation=any explicitly allows cross-invocation comparison (still enforcing Wasm SHA-256 match).
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/compare?machine=darwin-arm64&engines=wago-railshot,w2c2-cc&metric=first&corpora=public&coverage=intersection&invocation=any", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var cross struct {
+		MatchedEngines int `json:"matched_engines"`
+		Cohort         struct {
+			InvocationMatched      bool `json:"invocation_matched"`
+			MatchedPublicWorkloads int  `json:"matched_public_workloads"`
+		} `json:"cohort"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &cross)
+	if cross.MatchedEngines != 2 || cross.Cohort.InvocationMatched || cross.Cohort.MatchedPublicWorkloads != 2 {
+		t.Fatalf("expected cross-invocation comparison to match 2 shared-hash workloads, got %+v", cross)
+	}
+
+	// 5. /api/aggregates (cohort=shared) must exclude wasm_sha256_mismatch and report exclusions.
+	req = httptest.NewRequest(http.MethodGet, "/api/aggregates?metric=first&cohort=shared&corpora=public&engines=wago-go,wasmtime", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("aggregates status %d: %s", rec.Code, rec.Body.String())
+	}
+	var agg struct {
+		Exclusions struct {
+			TotalExcluded int            `json:"totalExcluded"`
+			ByReason      map[string]int `json:"byReason"`
+		} `json:"exclusions"`
+		Cards []struct {
+			Engine string   `json:"engine"`
+			Value  *float64 `json:"value"`
+			Count  int      `json:"count"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &agg); err != nil {
+		t.Fatalf("unmarshal aggregates: %v", err)
+	}
+	if agg.Exclusions.TotalExcluded != 1 || agg.Exclusions.ByReason["wasm_sha256_mismatch"] != 1 {
+		t.Fatalf("expected 1 wasm_sha256_mismatch in /api/aggregates, got %+v", agg.Exclusions)
+	}
+	for _, c := range agg.Cards {
+		if (c.Engine == "wago-go" || c.Engine == "wasmtime") && c.Count != 1 {
+			t.Fatalf("expected count=1 for %s, got %+v", c.Engine, c)
+		}
+	}
+
+	// 6. /api/v1/summary must exclude hash-mismatched rows from paired baseline ratios.
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/summary/darwin-arm64.json?metric=first&baseline=wasmtime-cranelift", nil)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("summary status %d: %s", rec.Code, rec.Body.String())
+	}
+	var sum struct {
+		Scope struct {
+			HashMatched bool `json:"hash_matched"`
+		} `json:"scope"`
+		Rankings []struct {
+			Engine struct {
+				ID string `json:"id"`
+			} `json:"engine"`
+			PairedBaselineCount  int  `json:"paired_baseline_count"`
+			ExcludedHashMismatch int  `json:"excluded_hash_mismatch"`
+			InvocationMismatch   bool `json:"invocation_mismatch"`
+		} `json:"rankings"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &sum); err != nil {
+		t.Fatalf("unmarshal summary: %v", err)
+	}
+	if !sum.Scope.HashMatched {
+		t.Fatalf("expected scope.hash_matched=true")
+	}
+	for _, r := range sum.Rankings {
+		if r.Engine.ID == "wago-railshot" && (r.PairedBaselineCount != 1 || r.ExcludedHashMismatch != 1 || r.InvocationMismatch) {
+			t.Fatalf("unexpected wago summary pairing: %+v", r)
+		}
+		if r.Engine.ID == "w2c2-cc" && !r.InvocationMismatch {
+			t.Fatalf("expected invocation_mismatch=true for w2c2-cc vs embedded baseline")
+		}
+	}
+}

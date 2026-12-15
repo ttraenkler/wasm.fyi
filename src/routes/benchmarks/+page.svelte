@@ -5,13 +5,18 @@
 	import OverTime from '$lib/components/bench/OverTime.svelte';
 	import Workloads from '$lib/components/bench/Workloads.svelte';
 	import type { MetricKey, OvKey } from '$lib/data/types';
-	import { sharedCount, totalWorkloads } from '$lib/model';
+	import { cohortExclusions, formatExclusionSummary, sharedCount, totalWorkloads } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
 	import { apiView } from '$lib/api/controller.svelte';
 
 	// Passed per engine: every engine averages its own passed workloads out of the whole corpus.
 	// Passed on all engines: retain the workloads every measured engine passes.
-	const nShared = $derived(ui.cohortMode === 'shared' ? `${sharedCount(ui.scope)} workloads passed by all shown engines` : `${totalWorkloads(ui.scope)} application workloads, each engine's passed ones`);
+	const exclusionsNote = $derived(formatExclusionSummary(cohortExclusions(ui.scope)));
+	const nShared = $derived(
+		ui.cohortMode === 'shared'
+			? `${sharedCount(ui.scope)} hash-matched workloads passed by all shown engines${exclusionsNote ? ` · ${exclusionsNote}` : ''}`
+			: `${totalWorkloads(ui.scope)} application workloads, each engine's passed ones`
+	);
 
 	async function showOverview(group: OvKey) {
 		ui.group = group;
