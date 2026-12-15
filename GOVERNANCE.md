@@ -25,7 +25,7 @@ To prevent corpus overfitting, benchmark gaming, or inadvertent favoritism towar
 1. **Bytecode Diversification (`ocorp`):**
    We run [**`ocorp`**](https://github.com/wasm-fyi/ocorp), a seeded, semantics-preserving, performance-neutral WebAssembly bytecode diversifier built for `wasm.fyi`. `ocorp` shuffles module layout, local indices, control-flow shapes, instruction schedules, data segments, and LEB128 encodings to defeat corpus-specific peephole or template pattern matching without degrading steady-state performance on general optimizing compilers.
 2. **Private Blind-Holdout Corpus (`scorp`):**
-   Alongside the public **152-workload** pure Wasm 1.0 MVP suite (**150** standalone domain projects + **2** host-call FFI benchmarks), we validate runtimes against **`scorp`** (secret-corpus), a private blind-holdout set of **150** unseen WebAssembly workloads (**300** application workloads total). `scorp` verifies that compiler and runtime gains generalize to real, unseen programs rather than overfitting to the public corpus. Raw `scorp` workloads remain private; public data publishes only aggregate latency, aggregate peak RSS, pass/fail counts, deviance, and holdout confidence scores.
+   Alongside the **150** public pure Wasm 1.0 MVP workloads, we validate runtimes against **`scorp`** (secret-corpus), a private blind-holdout set of **150** unseen WebAssembly workloads (**300 workloads total**). Host ↔ Wasm FFI call latency is tested separately (`calls/host-to-wasm`, `calls/wasm-to-host`) and never included in application corpus counts or geomeans. `scorp` verifies that compiler and runtime gains generalize to real, unseen programs rather than overfitting to the public corpus. Raw `scorp` workloads remain private; public data publishes only aggregate latency, aggregate peak RSS, pass/fail counts, deviance, and holdout confidence scores.
 3. **Single Production-Safe Track:**
    Every runtime runs on a single production-safe track under identical rules — full WebAssembly memory sandboxing, stack overflow guards, strict IEEE-754 floating-point semantics (`-fno-fast-math -ffp-contract=off`), single-threaded compilation, and fresh process launches. Every backend/tier is explicitly labeled with its exact version and flags.
 4. **Source-Built Corpora & Bit-for-Bit Oracles:**
@@ -71,13 +71,13 @@ Additional bare-metal or embedded profiles may be added as dedicated `machines/<
 
 ## Corpus Namespaces & Scopes
 
-Public workloads (152 total) are standalone source-built projects organized strictly by domain category — never by runtime name:
+The benchmark suite consists of **300** application workloads (**150** public + **150** private holdout), organized strictly by domain category — never by runtime name:
 
 - `audio/`, `compression/`, `crypto/`, `data/`, `graphics/`, `math/`, `physics/`, `scientific/`, `serialization/`, `text/` — **150** standalone pure Wasm 1.0 MVP projects built across Rust, C, C++, Zig, TinyGo, AssemblyScript, and MoonBit
-- `calls/` — **2** Host ↔ Wasm FFI boundary benchmarks (`calls/host-to-wasm`, `calls/wasm-to-host`, reported in `ns/op` separately from application averages)
-- `scorp/aggregate` — **150** private blind-holdout workloads aggregated into a single holdout entry (bringing **All** application workloads to **300**)
+- `scorp/aggregate` — **150** private blind-holdout workloads aggregated into a single holdout entry (bringing **All** corpora to **300** workloads)
+- *Separate FFI call tests (not part of corpora):* `calls/host-to-wasm` and `calls/wasm-to-host` measure Host ↔ Wasm call overhead in `ns/op` on the Call Latency tab and are excluded from all corpus counts and application geomeans.
 
-**Public vs. Private Reproducibility:** All 152 public workloads are 100% independently reproducible from source (`corpora/workloads/<id>/justfile` and `wasmfyi run -c public`). Private `scorp` holdout results are reproduced by `wasm-fyi` org members with vault access and validated via public aggregate deviance & confidence metrics.
+**Public vs. Private Reproducibility:** All 150 public workloads are 100% independently reproducible from source (`corpora/workloads/<id>/justfile` and `wasmfyi run -c public`). Private `scorp` holdout results are reproduced by `wasm-fyi` org members with vault access and validated via public aggregate deviance & confidence metrics.
 
 ---
 

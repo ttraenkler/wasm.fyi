@@ -44,7 +44,7 @@
 		'@type': 'Dataset',
 		name: 'wasm.fyi — WebAssembly Runtime Benchmark & Feature Support Dataset',
 		description:
-			'Open, source-built, reproducible WebAssembly runtime benchmarks (150 public pure Wasm 1.0 MVP workloads + 2 FFI call benchmarks + 150 private blind-holdout scorp aggregates) and Wasm 1.0/2.0/3.0 feature support across bare-metal ARM64 and x86-64 hosts.',
+			'Open, source-built, reproducible WebAssembly runtime benchmarks (150 public pure Wasm 1.0 MVP workloads + 150 private blind-holdout scorp workloads = 300 workloads total, plus separate host-call FFI tests) and Wasm 1.0/2.0/3.0 feature support across bare-metal ARM64 and x86-64 hosts.',
 		url: SITE_ORIGIN + '/',
 		license: 'https://www.apache.org/licenses/LICENSE-2.0',
 		isAccessibleForFree: true,

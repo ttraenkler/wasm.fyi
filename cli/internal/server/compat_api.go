@@ -1025,12 +1025,15 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 		var workloads []string
 		if corporaParam != "private" && ds.Corpus != nil {
 			for _, cw := range ds.Corpus.Workloads {
+				if strings.HasPrefix(cw.ID, "calls/") {
+					continue
+				}
 				workloads = append(workloads, mapWorkloadToUI(cw.ID))
 			}
 		}
 		hasAnyScorp := false
 
-		// Collect valid per-workload values per engine.
+		// Collect valid per-workload values per engine (application workloads only; FFI call tests excluded).
 		perEngineVals := make(map[string]map[string]float64, len(uiEngs))
 		perEngineScorpWeight := make(map[string]int, len(uiEngs))
 		for _, uiEng := range uiEngs {
@@ -1038,6 +1041,9 @@ func (s *Server) handleCompatAggregates(w http.ResponseWriter, r *http.Request) 
 			m := make(map[string]float64, len(rep.Results)+1)
 			if corporaParam != "private" {
 				for wid, wr := range rep.Results {
+					if strings.HasPrefix(wid, "calls/") {
+						continue
+					}
 					if wr.Status != "ok" || !wr.ChecksumOK {
 						continue
 					}
@@ -1317,6 +1323,28 @@ func (s *Server) handleCompatObservation(w http.ResponseWriter, r *http.Request)
 	})
 }
 
+func historyPublicFilter(ds *data.Dataset, mid string) map[string]bool {
+	if ds.Corpus == nil {
+		return nil
+	}
+	allowed := make(map[string]bool, len(ds.Corpus.Workloads))
+	for _, cw := range ds.Corpus.Workloads {
+		if !strings.HasPrefix(cw.ID, "calls/") {
+			allowed[cw.ID] = true
+		}
+	}
+	for _, byEng := range ds.History[mid] {
+		for _, rep := range byEng {
+			for wid := range rep.Results {
+				if allowed[wid] {
+					return allowed
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Request) {
 	snap := s.snap.Load()
 	ds := snap.dataset
@@ -1327,6 +1355,8 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 	if metric == "" {
 		metric = "exec"
 	}
+	workloadParam := strings.TrimSpace(q.Get("workload"))
+	allowedPublic := historyPublicFilter(ds, mid)
 
 	byDate := ds.History[mid]
 	dates := make([]string, 0, len(byDate))
@@ -1345,16 +1375,46 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				count     int
 				reference int
 			)
-			if metric == "cov" {
+			if workloadParam != "" {
+				rawWL := workloadParam
+				if rawWL == "mechanisms/host-to-wasm-call" {
+					rawWL = "calls/host-to-wasm"
+				} else if rawWL == "mechanisms/wasm-host-wasm-loop" {
+					rawWL = "calls/wasm-to-host"
+				}
+				wr, ok := rep.Results[rawWL]
+				if !ok {
+					continue
+				}
+				reference = 1
+				if wr.Status == "ok" && wr.ChecksumOK {
+					v, _ := data.ExtractMetric(wr, mapUIMetric(metric))
+					if v > 0 {
+						val = v
+						count = 1
+					}
+				}
+			} else if metric == "cov" {
 				passed := 0
-				for _, wr := range rep.Results {
+				total := 0
+				for wid, wr := range rep.Results {
+					if strings.HasPrefix(wid, "calls/") {
+						continue
+					}
+					if len(allowedPublic) > 0 && !allowedPublic[wid] {
+						continue
+					}
+					total++
 					if wr.Status == "ok" && wr.ChecksumOK {
 						passed++
 					}
 				}
+				if total == 0 {
+					continue
+				}
 				val = passed
 				count = passed
-				reference = len(rep.Results)
+				reference = total
 			} else if metric == "hostWasm" || metric == "wasmHostLoop" || metric == "callTotal" {
 				hWR, hOK := rep.Results["calls/host-to-wasm"]
 				wWR, wOK := rep.Results["calls/wasm-to-host"]
@@ -1382,7 +1442,13 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				}
 			} else {
 				var vals []float64
-				for _, wr := range rep.Results {
+				for wid, wr := range rep.Results {
+					if strings.HasPrefix(wid, "calls/") {
+						continue
+					}
+					if len(allowedPublic) > 0 && !allowedPublic[wid] {
+						continue
+					}
 					if wr.Status != "ok" || !wr.ChecksumOK {
 						continue
 					}
@@ -1390,6 +1456,9 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 					if v > 0 {
 						vals = append(vals, v)
 					}
+				}
+				if len(vals) == 0 {
+					continue
 				}
 				if g, ok := aggregateSlice(vals, q.Get("average")); ok {
 					val = g
@@ -1415,6 +1484,9 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				},
 			})
 		}
+		if len(lanes) == 0 {
+			continue
+		}
 		sort.Slice(lanes, func(i, j int) bool { return lanes[i]["engine"].(string) < lanes[j]["engine"].(string) })
 		items = append(items, map[string]any{"date": d, "lanes": lanes})
 	}
@@ -1439,7 +1511,9 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 	}
 	fromDate := q.Get("fromDate")
 	toDate := q.Get("toDate")
+	workloadParam := strings.TrimSpace(q.Get("workload"))
 	mKey := mapUIMetric(metric)
+	allowedPublic := historyPublicFilter(ds, mid)
 
 	fromReps := s.selectPreferredReports(ds.History[mid][fromDate])
 	toReps := s.selectPreferredReports(ds.History[mid][toDate])
@@ -1515,6 +1589,24 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 		}
 		var beforeVals, afterVals []float64
 		for wid, afterWR := range toRep.Results {
+			if workloadParam != "" {
+				rawWL := workloadParam
+				if rawWL == "mechanisms/host-to-wasm-call" {
+					rawWL = "calls/host-to-wasm"
+				} else if rawWL == "mechanisms/wasm-host-wasm-loop" {
+					rawWL = "calls/wasm-to-host"
+				}
+				if wid != rawWL {
+					continue
+				}
+			} else {
+				if strings.HasPrefix(wid, "calls/") {
+					continue
+				}
+				if len(allowedPublic) > 0 && !allowedPublic[wid] {
+					continue
+				}
+			}
 			beforeWR, ok := fromRep.Results[wid]
 			if !ok || beforeWR.Status != "ok" || afterWR.Status != "ok" || !beforeWR.ChecksumOK || !afterWR.ChecksumOK {
 				continue
@@ -1569,7 +1661,9 @@ func (s *Server) handleCompatHistoryReport(w http.ResponseWriter, r *http.Reques
 	eng := q.Get("engine")
 	fromDate := q.Get("fromDate")
 	toDate := q.Get("toDate")
+	workloadParam := strings.TrimSpace(q.Get("workload"))
 	mKey := mapUIMetric(metric)
+	allowedPublic := historyPublicFilter(ds, mid)
 
 	catByID := map[string]string{}
 	if ds.Corpus != nil {
@@ -1586,6 +1680,24 @@ func (s *Server) handleCompatHistoryReport(w http.ResponseWriter, r *http.Reques
 	items := []map[string]any{}
 	if fromRep != nil && toRep != nil {
 		for wid, afterWR := range toRep.Results {
+			if workloadParam != "" {
+				rawWL := workloadParam
+				if rawWL == "mechanisms/host-to-wasm-call" {
+					rawWL = "calls/host-to-wasm"
+				} else if rawWL == "mechanisms/wasm-host-wasm-loop" {
+					rawWL = "calls/wasm-to-host"
+				}
+				if wid != rawWL {
+					continue
+				}
+			} else {
+				if strings.HasPrefix(wid, "calls/") {
+					continue
+				}
+				if len(allowedPublic) > 0 && !allowedPublic[wid] {
+					continue
+				}
+			}
 			beforeWR, ok := fromRep.Results[wid]
 			if !ok || beforeWR.Status != "ok" || afterWR.Status != "ok" || !beforeWR.ChecksumOK || !afterWR.ChecksumOK {
 				continue

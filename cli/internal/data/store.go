@@ -707,17 +707,23 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 	wlOrder := []string{}
 	if ds.Corpus != nil {
 		for _, w := range ds.Corpus.Workloads {
+			if strings.HasPrefix(w.ID, "calls/") {
+				continue
+			}
 			wlCats[w.ID] = w.Category
 			wlOrder = append(wlOrder, w.ID)
 		}
 	}
-	// Include any custom workloads present in reports.
+	// Include any custom application workloads present in reports (never FFI call tests).
 	seenWL := map[string]bool{}
 	for _, id := range wlOrder {
 		seenWL[id] = true
 	}
 	for _, rep := range reports {
 		for wid := range rep.Results {
+			if strings.HasPrefix(wid, "calls/") {
+				continue
+			}
 			if !seenWL[wid] {
 				seenWL[wid] = true
 				wlOrder = append(wlOrder, wid)
@@ -760,6 +766,12 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 		var sumRSS, sumDelta int64
 		var cntRSS, cntDelta int
 		var hostToWasm, wasmToHost float64
+		if r, ok := rep.Results["calls/host-to-wasm"]; ok && r.Status == "ok" && r.ChecksumOK && r.CallPerOpNs > 0 {
+			hostToWasm = r.CallPerOpNs
+		}
+		if r, ok := rep.Results["calls/wasm-to-host"]; ok && r.Status == "ok" && r.ChecksumOK && r.CallPerOpNs > 0 {
+			wasmToHost = r.CallPerOpNs
+		}
 
 		for _, wid := range wlOrder {
 			r, ok := rep.Results[wid]
@@ -768,12 +780,6 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 			}
 			if matrix[wid] == nil {
 				matrix[wid] = map[string]WorkloadCell{}
-			}
-			if wid == "calls/host-to-wasm" && r.CallPerOpNs > 0 {
-				hostToWasm = r.CallPerOpNs
-			}
-			if wid == "calls/wasm-to-host" && r.CallPerOpNs > 0 {
-				wasmToHost = r.CallPerOpNs
 			}
 			if r.Status != "ok" || !r.ChecksumOK {
 				failed++
@@ -937,14 +943,7 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 	if spec, ok := ds.MachineSpecs[machineID]; ok && spec.Slug != "" {
 		slug = spec.Slug
 	}
-	pubApp, callCnt, privCnt := 0, 0, 0
-	for _, wid := range wlOrder {
-		if strings.HasPrefix(wid, "calls/") {
-			callCnt++
-		} else {
-			pubApp++
-		}
-	}
+	pubApp, privCnt := len(wlOrder), 0
 	for _, rep := range reports {
 		if rep.Scorp != nil && rep.Scorp.CorpusCount > privCnt {
 			privCnt = rep.Scorp.CorpusCount
@@ -968,12 +967,11 @@ func (ds *Dataset) ComputeSummary(machineID, metric, baselineID string) *Machine
 		Scope: SummaryScope{
 			Corpora:                 "public",
 			PublicAppWorkloads:      pubApp,
-			CallWorkloads:           callCnt,
 			PrivateHoldoutWorkloads: privCnt,
 			Aggregation:             "category_weighted_geomean_vs_baseline",
 			PassFilter:              "per_engine_all_passing",
 			Units:                   unit,
-			Notes:                   "Public corpus summary across all enabled engines (compilers, AOT transpilers, and interpreters) using category-weighted geometric mean ratios relative to baseline. The web homepage and /benchmarks default to 100%-passing compilers over a shared intersection cohort (including private scorp when selected); use /api/v1/compare to query any exact cohort, filter, or aggregation.",
+			Notes:                   "Public application workload summary (150 standalone pure Wasm 1.0 MVP workloads; host-call FFI tests are excluded from corpus counts and geomeans and reported separately in host_to_wasm_ns/wasm_to_host_ns). The web homepage and /benchmarks default to 100%-passing compilers over a shared intersection cohort across 300 workloads (150 public + 150 private scorp); use /api/v1/compare to query any exact cohort, filter, or aggregation.",
 		},
 		Rankings:  rankings,
 		Workloads: matrix,

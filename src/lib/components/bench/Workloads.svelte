@@ -20,7 +20,7 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	import { fmtU, fmtUGroup, n0, workloadName } from '$lib/format';
 	import { heatFields } from '$lib/heat';
 	import { benchHref } from '$lib/links';
-	import { benchVal, compileExcluded, isVisible } from '$lib/model';
+	import { benchVal, compileExcluded, isVisible, totalWorkloads } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
 	import Seg from '../Seg.svelte';
 	import Swatch from '../Swatch.svelte';
@@ -196,13 +196,16 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
  const rowKey=(row:Row)=>row.kind==='group'?`group:${row.name}`:`item:${row.b.id}:${row.name}`;
  $effect(()=>windowed.setRows(view.rows.map(rowKey)));
  const visibleRows=$derived(view.rows.slice(windowed.range.start,windowed.range.end));
+	const workloadTotal = $derived(totalWorkloads(ui.scope));
+	const isFiltered = $derived(!!ui.q.trim() || !!ui.tag);
+	const workloadCountLabel = $derived(isFiltered ? `${view.shown} matching ${view.shown === 1 ? 'workload' : 'workloads'}` : `${workloadTotal} ${workloadTotal === 1 ? 'workload' : 'workloads'}`);
 	// Before the dataset (or the first workload page) arrives, show placeholder rows.
 	const skeleton = $derived(!apiView.ready || (!view.rows.length && apiView.pageLoading));
 </script>
 
 <div class="head" id="workloads">
 	<h2>All workloads</h2>
-	<span class="s12 fg3">{MET[ui.metric].l} · {#if skeleton}<span class="skel" style:width="2em"></span>{:else}{view.shown}{/if} {view.shown === 1 ? 'workload' : 'workloads'} · group averages · click a cell for details</span>
+	<span class="s12 fg3">{MET[ui.metric].l} · {#if skeleton}<span class="skel" style:width="2em"></span> workloads{:else}{workloadCountLabel}{/if} · group averages · click a cell for details</span>
 </div>
 <div class="row">
 	<Seg

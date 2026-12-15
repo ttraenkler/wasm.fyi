@@ -457,6 +457,22 @@ func (s *Server) handleV1Compare(w http.ResponseWriter, r *http.Request, snap *b
 // returning a self-contained, citable provenance record for a single runtime measurement.
 func (s *Server) handleV1Provenance(w http.ResponseWriter, snap *bakedSnapshot, rev, rawMachine, eng string) {
 	ds := snap.dataset
+	if rev != ds.Revision && rev != "latest" {
+		mid := resolveV1Machine(ds, rawMachine)
+		slug := rawMachine
+		if mid != "" {
+			slug = machineSlugFor(ds, mid)
+		}
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write(mustJSON(map[string]any{
+			"error":              "revision_not_found",
+			"message":            "The requested dataset revision is not currently retained by this server; refusing to silently substitute newer measurements.",
+			"requested_revision": rev,
+			"current_revision":   ds.Revision,
+			"latest_url":         fmt.Sprintf("/api/v1/results/%s/%s/%s.json", ds.Revision, slug, eng),
+		}))
+		return
+	}
 	mid := resolveV1Machine(ds, rawMachine)
 	if mid == "" {
 		http.Error(w, `{"error":"machine not found"}`, http.StatusNotFound)
@@ -674,7 +690,7 @@ func buildOpenAPISpec(ds *data.Dataset) []byte {
 		"info": map[string]any{
 			"title":       "wasm.fyi Benchmark & Feature Support API",
 			"version":     "1.0.0",
-			"description": "Open, source-built, reproducible WebAssembly runtime benchmark database (150 public pure Wasm 1.0 MVP projects + 2 host-call microbenchmarks + 150 private blind-holdout scorp aggregates) and Wasm 1.0/2.0/3.0 feature support matrix. All endpoints are read-only, CORS-enabled, and accept both canonical machine slugs (e.g. official-apple-m4-max) and internal machine IDs (e.g. darwin-arm64).",
+			"description": "Open, source-built, reproducible WebAssembly runtime benchmark database (150 public pure Wasm 1.0 MVP workloads + 150 private blind-holdout scorp workloads = 300 workloads total; host-call FFI tests reported separately) and Wasm 1.0/2.0/3.0 feature support matrix. All endpoints are read-only, CORS-enabled, and accept both canonical machine slugs (e.g. official-apple-m4-max) and internal machine IDs (e.g. darwin-arm64).",
 			"license":     map[string]any{"name": "Apache-2.0", "url": "https://github.com/wasm-fyi/wasm.fyi/blob/main/LICENSE"},
 		},
 		"servers": []map[string]any{
@@ -811,10 +827,10 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 	meth.WriteString("Different views intentionally default to different cohorts. Always verify the cohort before comparing rankings across endpoints:\n\n")
 	meth.WriteString("| Surface | Default Cohort | Pass Filter | Aggregation |\n")
 	meth.WriteString("| --- | --- | --- | --- |\n")
-	meth.WriteString("| Homepage (`/`) & `/benchmarks` | 300 application workloads (150 public + 150 private `scorp` aggregate) | 100% passing compilers, shared intersection | Unweighted geometric mean |\n")
-	meth.WriteString("| `/benchmarks?corpora=public` | 150 public application workloads | Configurable (default 100% passing compilers) | Geometric or arithmetic mean |\n")
+	meth.WriteString("| Homepage (`/`) & `/benchmarks` | 300 workloads (150 public + 150 private `scorp` aggregate) | 100% passing compilers, shared intersection | Unweighted geometric mean |\n")
+	meth.WriteString("| `/benchmarks?corpora=public` | 150 public workloads | Configurable (default 100% passing compilers) | Geometric or arithmetic mean |\n")
 	meth.WriteString("| `/benchmarks?corpora=private` | 150 private `scorp` holdout workloads (`scorp/aggregate`) | Configurable | Scorp aggregate geomean & RSS |\n")
-	meth.WriteString("| `/api/v1/summary/{machine}.json` | 152 public workloads (150 app + 2 FFI calls tracked separately) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n")
+	meth.WriteString("| `/api/v1/summary/{machine}.json` | 150 public workloads (FFI call tests reported separately in `host_to_wasm_ns` / `wasm_to_host_ns`) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n")
 	meth.WriteString("| `/api/v1/compare?...` | Caller-selected (`corpora=public|private|all`, `exec`, `lang`, `category`) | Caller-selected (`coverage=intersection|per-engine`) | `geomean` or `mean` |\n\n")
 	meth.WriteString("## Coverage & Limitations\n\n")
 	meth.WriteString("- **Measured**: Pure Wasm 1.0 MVP execution, single-threaded fresh compilation, instantiation, end-to-end latency, kernel peak RSS per phase, and host ↔ Wasm call latency (`ns/op`).\n")

@@ -146,7 +146,7 @@ const FIELDS = {
 	memMetric: { codec: str('mm', 'rss', ['rss', 'pss', 'linear'] as const), routes: ['/bench/[...id]'] },
 	memAligned: { codec: bool('aligned'), routes: ['/bench/[...id]'] },
 	kernel: { codec: str('kernel', 'arithmetic/1'), routes: ['/[proposal=proposal]'] },
-	xWork: { codec: str('work', 'wago/tiny/add', ['wago/tiny/add', 'wago/zlib/inflate']), routes: ['/compare'] },
+	xWork: { codec: str('work', ''), routes: ['/compare'] },
 	xReuse: { codec: str('reuse', 'single', ['single', 'shared', 'cached'] as const), routes: ['/compare'] },
 	xLog: { codec: num('n', 2, 0, 6), routes: ['/compare'] }
 } satisfies Record<string, { codec: Codec<any>; routes: '*' | string[] }>;
@@ -263,7 +263,7 @@ class UiState {
 	kernel = $state('arithmetic/1');
 
 	// compare
-	xWork = $state('wago/tiny/add');
+	xWork = $state('');
 	xReuse = $state<'single' | 'shared' | 'cached'>('single');
 	xLog = $state(2);
 

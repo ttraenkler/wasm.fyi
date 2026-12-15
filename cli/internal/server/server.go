@@ -632,7 +632,10 @@ func buildHistory(ds *data.Dataset, machineID string) map[string]any {
 			var steadyVals, compVals []float64
 			var rssSum int64
 			var rssN int64
-			for _, r := range rep.Results {
+			for wid, r := range rep.Results {
+				if strings.HasPrefix(wid, "calls/") {
+					continue
+				}
 				if r.Status != "ok" || !r.ChecksumOK {
 					continue
 				}
@@ -817,14 +820,23 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	fmt.Fprintf(&fullBuf, "- **Declared Machines**: %d (`%s`)\n", len(ds.MachineOrder), strings.Join(ds.MachineOrder, "`, `"))
 	fmt.Fprintf(&fullBuf, "- **Active Adapters**: %d · **Latest Machine×Engine Reports**: %d\n", len(ds.Adapters), totalReports)
 	if ds.Corpus != nil {
-		fmt.Fprintf(&fullBuf, "- **Public Corpus**: %d pure Wasm 1.0 MVP workloads (%.2f MiB total, `mvp_validated=%v`, generated `%s`)\n",
-			len(ds.Corpus.Workloads), float64(ds.Corpus.TotalBytes)/(1024*1024), ds.Corpus.MVPValidated, ds.Corpus.GeneratedAt)
+		pubCount := 0
+		var pubBytes int64
+		for _, w := range ds.Corpus.Workloads {
+			if strings.HasPrefix(w.ID, "calls/") {
+				continue
+			}
+			pubCount++
+			pubBytes += w.Bytes
+		}
+		fmt.Fprintf(&fullBuf, "- **Public Corpus**: %d pure Wasm 1.0 MVP workloads (%.2f MiB total, `mvp_validated=%v`, generated `%s`) + 150 private `scorp` holdout workloads = **300 workloads total** (host ↔ Wasm FFI call latency is tested separately, excluded from corpora)\n",
+			pubCount, float64(pubBytes)/(1024*1024), ds.Corpus.MVPValidated, ds.Corpus.GeneratedAt)
 	}
 	fullBuf.WriteString("\n")
 
 	fullBuf.WriteString("## Scope Reconciliation & Modular Docs\n\n")
-	fullBuf.WriteString("- **Corpus Counts**: 152 public pure Wasm 1.0 MVP workloads (**150** standalone domain projects + **2** FFI call benchmarks `calls/host-to-wasm` & `calls/wasm-to-host`) + **150** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **300** application workloads total.\n")
-	fullBuf.WriteString("- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%-passing compilers** over a **shared intersection cohort** across all 300 application workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the 152 public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.\n")
+	fullBuf.WriteString("- **Corpus Counts**: **150** public pure Wasm 1.0 MVP workloads + **150** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **300 workloads total**. Host ↔ Wasm call overhead (`calls/host-to-wasm`, `calls/wasm-to-host`) is a dedicated FFI test reported in `ns/op` separately and never included in application corpus counts or geomeans.\n")
+	fullBuf.WriteString("- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%-passing compilers** over a **shared intersection cohort** across all 300 workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the 150 public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.\n")
 	fullBuf.WriteString("- **Focused Agent Docs**: `/llms/methodology.txt`, `/llms/features.txt`, and `/llms/machines/<slug>.txt`.\n\n")
 
 	orderedMids := ds.OrderedMachines()
@@ -1060,6 +1072,9 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 		catCounts := map[string]int{}
 		catBytes := map[string]int64{}
 		for _, w := range ds.Corpus.Workloads {
+			if strings.HasPrefix(w.ID, "calls/") {
+				continue
+			}
 			cat := w.Category
 			if cat == "" {
 				cat = "other"
@@ -1080,7 +1095,12 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 		}
 		fullBuf.WriteString("\n")
 
-		workloads := append([]corpus.Workload(nil), ds.Corpus.Workloads...)
+		workloads := make([]corpus.Workload, 0, len(ds.Corpus.Workloads))
+		for _, w := range ds.Corpus.Workloads {
+			if !strings.HasPrefix(w.ID, "calls/") {
+				workloads = append(workloads, w)
+			}
+		}
 		sort.Slice(workloads, func(i, j int) bool { return workloads[i].ID < workloads[j].ID })
 		fullBuf.WriteString("### All Public Workloads\n\n")
 		fullBuf.WriteString("| ID | Category | Size | Export | Description |\n")

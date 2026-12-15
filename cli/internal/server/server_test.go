@@ -180,6 +180,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		{"/sitemap.xml", 200, "/bench/serialization/yyjson-twitter-parse/", "baked"},
 		{"/api/v1/compare?machine=darwin-arm64&metric=steady&corpora=public", 200, `"citation_url"`, "live"},
 		{"/api/v1/results/latest/darwin-arm64/wago-railshot.json", 200, `"public_aggregates"`, "live"},
+		{"/api/v1/results/nonexistent-rev/darwin-arm64/wago-railshot.json", 404, `"revision_not_found"`, ""},
 		{"/bench/compression/as-lz77-codec/__data.json", 200, `"type":"data"`, ""},
 		{"/", 200, "<!doctype html>", ""},
 		{"/benchmarks", 200, "<!doctype html>", ""},

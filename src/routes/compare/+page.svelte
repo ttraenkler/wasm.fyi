@@ -32,8 +32,23 @@
 		return comp + k * (inst + first);
 	};
 
+	const publicWorkloads = $derived(
+		ALLB.filter((b) => !b.id.startsWith('features/') && !b.id.startsWith('scorp/') && !b.id.startsWith('calls/') && !b.id.startsWith('mechanisms/'))
+	);
+	const presetWorkloads = $derived.by(() => {
+		const sized = publicWorkloads.filter((b) => b.kb != null).sort((a, b) => (a.kb ?? 0) - (b.kb ?? 0));
+		const list = sized.length ? sized : publicWorkloads;
+		if (!list.length) return [];
+		const picks = [list[0], list[Math.floor(list.length / 2)], list[list.length - 1]];
+		const seen = new Set<string>();
+		return picks.filter((w) => w && !seen.has(w.id) && (seen.add(w.id), true));
+	});
+	const activeWorkload = $derived(
+		publicWorkloads.find((b) => b.id === ui.xWork) ?? presetWorkloads[0] ?? publicWorkloads[0]
+	);
+
 	const model = $derived.by(() => {
-		const workload=ALLB.find(b=>b.id===ui.xWork) || ALLB.find(b=>b.id==='wago/tiny/add')!;
+		const workload = activeWorkload;
     const W0=Object.fromEntries(CFG.map(c=>{
       const cells=['compile','inst','first','steady'].map(metric=>viewCell(ui.machine,ui.snap,workload?.id||'',c.id,metric));
       const sameReport=cells.every(x=>x.report===cells[0].report);
@@ -98,16 +113,15 @@
 	<span class="badge mono">MODEL · estimated from measured phases, not a measured end-to-end result</span>
 </div>
 <div class="row">
-	<Seg
-		options={[
-			['wago/tiny/add', workloadName('wago/tiny/add')],
-			['wago/zlib/inflate', workloadName('wago/zlib/inflate')]
-		]}
-		value={ui.xWork}
-		onselect={(v) => (ui.xWork = v)}
-		mono
-		label="Workload"
-	/>
+	{#if presetWorkloads.length}
+		<Seg
+			options={presetWorkloads.map((w) => [w.id, workloadName(w.id)] as [string, string])}
+			value={activeWorkload?.id ?? ''}
+			onselect={(v) => (ui.xWork = v)}
+			mono
+			label="Workload"
+		/>
+	{/if}
 	<Seg
 		options={[
 			['single', 'One instance, many calls'],
