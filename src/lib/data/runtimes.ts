@@ -56,8 +56,8 @@ const applicationCFG: Cfg[] = [
 // Aggregate leaderboards still use viewData.applicationConfigurations only.
 const additionalCFG: Cfg[] = [{ id:'L',rt:'wavm',be:'llvm-jit',ver:'not collected',kind:'optimizing JIT',col:'#bf8bdf',hollow:false }];
 const aotCFG: Cfg[] = [
- {id:'T',rt:'wasm2c',be:'GCC',ver:'not collected',kind:'C AOT · GCC',col:'var(--rt-wasm2c)',hollow:false},
- {id:'U',rt:'w2c2',be:'GCC',ver:'not collected',kind:'C AOT · GCC',col:'var(--rt-w2c2)',hollow:false}
+ {id:'T',rt:'wasm2c',be:'gcc',ver:'not collected',kind:'C AOT · gcc',col:'var(--rt-wasm2c)',hollow:false},
+ {id:'U',rt:'w2c2',be:'gcc',ver:'not collected',kind:'C AOT · gcc',col:'var(--rt-w2c2)',hollow:false}
 ];
 const configurations: Cfg[] = [...applicationCFG,...additionalCFG,...aotCFG];
 // Iterates in the reader's engine order when one is set; otherwise the array itself.
@@ -87,7 +87,7 @@ export const FEATURE_ENGINES = runtimeRegistry.map(r=>r.id);
 for(const c of FEATURE_CFG) {
   const measured=viewData.hosts.m1.configurations[c.id] || viewData.hosts.m2.configurations[c.id];
   const released=[...viewData.featureVersions.m1,...viewData.featureVersions.m2].find(v=>v.id===viewData.configurations[c.id] && v.channel==='stable' && v.description.runtime_version===measured?.version);
-  if(measured && (released || !/^[a-f0-9]{40}(?:\/|$)|nightly|snapshot|canary|0\.0\.0-prerelease/i.test(measured.version))){c.ver=shortVersion(released?.version || measured.version);c.be=['wasm2c','w2c2'].includes(c.rt)?'GCC':c.id==='R'?measured.backend+' + async':measured.backend;}
+  if(measured && (released || !/^[a-f0-9]{40}(?:\/|$)|nightly|snapshot|canary|0\.0\.0-prerelease/i.test(measured.version))){c.ver=shortVersion(released?.version || measured.version);c.be=['wasm2c','w2c2'].includes(c.rt)?'gcc':c.id==='R'?measured.backend+' + async':measured.backend;}
   if(c.id==='E'||c.id==='G'){c.interp=false;c.kind='JIT compiler';}
 }
 for(const runtime of RTS) {
@@ -134,7 +134,7 @@ for(const c of CFG) {
  const displayBackend=c.be;
  c.label??=displayBackend;
  Object.defineProperty(c,'ver',{enumerable:true,configurable:true,get:()=>shortVersion((viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id]||viewData.hosts.m3.configurations[c.id])?.version||'not collected')});
- Object.defineProperty(c,'be',{enumerable:true,configurable:true,get:()=>{const backend=(viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id]||viewData.hosts.m3.configurations[c.id])?.backend;return ['wasm2c','w2c2'].includes(c.rt)?'GCC':backend||displayBackend}});
+ Object.defineProperty(c,'be',{enumerable:true,configurable:true,get:()=>{const backend=(viewData.hosts.m1.configurations[c.id]||viewData.hosts.m2.configurations[c.id]||viewData.hosts.m3.configurations[c.id])?.backend;return ['wasm2c','w2c2'].includes(c.rt)?'gcc':backend||displayBackend}});
 }
 
 export function configIdentity(machine:MachineId,id:CfgId){const c=viewData.hosts[machine].configurations[id];return c?versionIdentity(c.version,c.source):{label:"not collected",url:null};}
