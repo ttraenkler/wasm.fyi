@@ -522,7 +522,8 @@
 	.wl-col {
 		width: var(--wl-w);
 	}
-	.wl-table thead th {
+	table.wl-table thead th {
+		position: sticky;
 		top: var(--head-top, 0px);
 	}
 	@media (max-width: 720px) {

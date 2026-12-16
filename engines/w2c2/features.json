@@ -83,6 +83,9 @@
     "wasi-p2": {
       "status": "unsupported"
     },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
     "component-model": {
       "status": "unsupported"
     },

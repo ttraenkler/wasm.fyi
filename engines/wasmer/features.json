@@ -89,6 +89,9 @@
       "status": "partial",
       "note": "Experimental WASI preview2 support"
     },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
     "component-model": {
       "status": "unsupported"
     },

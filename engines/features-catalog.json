@@ -463,6 +463,13 @@
           "url": "https://github.com/WebAssembly/WASI/tree/main/wasip2"
         },
         {
+          "id": "wasi-p3",
+          "name": "WASI 0.3 (Preview 3)",
+          "phase": 2,
+          "spec": "WASI 0.3",
+          "url": "https://github.com/WebAssembly/WASI/tree/main/wasip3"
+        },
+        {
           "id": "component-model",
           "name": "Component Model",
           "phase": 1,

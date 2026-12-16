@@ -87,6 +87,9 @@
       "status": "partial",
       "note": "In progress via wasmedge-wasi-p2 plugin"
     },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
     "component-model": {
       "status": "flag",
       "flag": "--enable-component"
