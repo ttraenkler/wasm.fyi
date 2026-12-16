@@ -982,6 +982,581 @@ TESTS = [
     (resume $ct (cont.new $ct (ref.func $direct)))
   )
 )"""),
+
+    # ── Additional Official Spec-Suite Coverage Tests ─────────────────────
+    ("multi-value", "br-table-multi-value", "br_table and early br unwinding stack values into multi-value block results", "multi-value", False,
+     ["br_table multi-value", "br stack unwinding"],
+     r"""(module
+  (func (export "test") (result i32)
+    (block $b1 (result i32 i32)
+      (block $b0 (result i32 i32)
+        (i32.const 999) ;; extra value unwound by br_table
+        (i32.const 14)
+        (i32.const 28)
+        (br_table $b0 $b1 (i32.const 1))
+      )
+      (drop) (drop)
+      (i32.const 1) (i32.const 2)
+    )
+    (i32.add)
+  )
+)"""),
+
+    ("multi-value", "call-indirect-multi-value", "call_indirect with multi-value parameters and multi-value results", "multi-value", False,
+     ["call_indirect multi-value params & results"],
+     r"""(module
+  (type $mv (func (param i32 i32) (result i32 i32)))
+  (table 2 funcref)
+  (elem (i32.const 0) $swap_add $diff_mul)
+  (func $swap_add (type $mv) (param $a i32) (param $b i32) (result i32 i32)
+    (i32.add (local.get $a) (local.get $b))
+    (i32.sub (local.get $b) (local.get $a))
+  )
+  (func $diff_mul (type $mv) (param $a i32) (param $b i32) (result i32 i32)
+    (i32.mul (local.get $a) (local.get $b))
+    (i32.add (local.get $a) (i32.const 5))
+  )
+  (func (export "test") (result i32)
+    (call_indirect (type $mv) (i32.const 3) (i32.const 10) (i32.const 0))
+    (call_indirect (type $mv) (i32.const 1))
+    (i32.add)
+  )
+)"""),
+
+    ("bulk-memory", "memory-oob-trap", "Zero-length out-of-bounds memory.fill traps per bulk-memory spec", "bulk-memory", True,
+     ["memory.fill OOB zero-length trap"],
+     r"""(module
+  (memory 1 1)
+  (func (export "sanity") (result i32)
+    (memory.fill (i32.const 0) (i32.const 0x39) (i32.const 4))
+    (i32.add (i32.const 12288) (i32.load8_u (i32.const 3)))
+  )
+  (func (export "test") (result i32)
+    (memory.fill (i32.const 65537) (i32.const 0) (i32.const 0))
+    (i32.const 0)
+  )
+)"""),
+
+    ("bulk-memory", "table-drop-oob-trap", "table.init with non-zero length after elem.drop traps (zero-length succeeds)", "bulk-memory", True,
+     ["elem.drop", "table.init post-drop trap"],
+     r"""(module
+  (table 4 funcref)
+  (elem $e func $f)
+  (func $f (result i32) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 1))
+    (elem.drop $e)
+    ;; zero-length init after drop MUST succeed per spec
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 0))
+    (call_indirect (result i32) (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (elem.drop $e)
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 1))
+    (i32.const 0)
+  )
+)"""),
+
+    ("reference-types", "table-grow-limit-oob", "table.grow exceeding max returns -1 without trapping; table.size stays unchanged", "reference-types", False,
+     ["table.grow max limit -1", "table.size"],
+     r"""(module
+  (table $t 2 4 funcref)
+  (func (export "test") (result i32)
+    (local $r1 i32) (local $r2 i32)
+    (local.set $r1 (table.grow $t (ref.null func) (i32.const 2)))
+    (local.set $r2 (table.grow $t (ref.null func) (i32.const 1)))
+    (i32.add (i32.mul (local.get $r1) (i32.const 100)) (i32.add (i32.mul (table.size $t) (i32.const 10)) (i32.eq (local.get $r2) (i32.const -1))))
+  )
+)"""),
+
+    ("reference-types", "call-indirect-multi-table", "call_indirect targeting non-zero table index + cross-table table.copy", "reference-types", False,
+     ["multiple tables", "table.copy $dst $src", "call_indirect $t1"],
+     r"""(module
+  (type $fn (func (result i32)))
+  (table $t0 4 funcref)
+  (table $t1 4 funcref)
+  (elem (table $t0) (i32.const 0) func $f1 $f2)
+  (func $f1 (type $fn) (i32.const 31))
+  (func $f2 (type $fn) (i32.const 47))
+  (func (export "test") (result i32)
+    (table.copy $t1 $t0 (i32.const 1) (i32.const 0) (i32.const 2))
+    (i32.add (call_indirect $t1 (type $fn) (i32.const 1)) (call_indirect $t1 (type $fn) (i32.const 2)))
+  )
+)"""),
+
+    ("simd", "v128-load-extend-splat", "SIMD load_extend (8x8, 16x4, 32x2 s/u), load32_zero, load16/32/64_splat & 8/16/64 lane load/store", "simd", False,
+     ["v128.load8x8_s/u", "v128.load16x4_s/u", "v128.load32x2_s/u", "v128.load32_zero", "v128.load16/32/64_splat", "v128.load/store8/16/64_lane"],
+     r"""(module
+  (memory 1)
+  (data (i32.const 0) "\fe\02\fc\04\fa\06\f8\08\10\20\30\40\50\60\70\80")
+  (func (export "test") (result i32)
+    (local $v v128) (local $acc i32)
+    (local.set $v (i16x8.add (v128.load8x8_s (i32.const 0)) (v128.load8x8_u (i32.const 0))))
+    (local.set $acc (i16x8.extract_lane_s 0 (local.get $v)))
+    (local.set $v (i32x4.add (v128.load16x4_s (i32.const 0)) (v128.load16x4_u (i32.const 0))))
+    (local.set $acc (i32.xor (local.get $acc) (i32x4.extract_lane 1 (local.get $v))))
+    (local.set $v (i64x2.add (v128.load32x2_s (i32.const 0)) (v128.load32x2_u (i32.const 0))))
+    (local.set $acc (i32.xor (local.get $acc) (i32.wrap_i64 (i64x2.extract_lane 0 (local.get $v)))))
+    (local.set $v (v128.load32_zero (i32.const 8)))
+    (local.set $v (v128.load8_lane 4 (i32.const 1) (local.get $v)))
+    (local.set $v (v128.load16_lane 3 (i32.const 2) (local.get $v)))
+    (local.set $v (v128.load64_lane 1 (i32.const 8) (local.get $v)))
+    (v128.store8_lane 4 (i32.const 64) (local.get $v))
+    (v128.store32_lane 0 (i32.const 68) (v128.load16_splat (i32.const 2)))
+    (v128.store64_lane 1 (i32.const 72) (v128.load64_splat (i32.const 0)))
+    (i32.xor (local.get $acc) (i32.add (i32.load8_u (i32.const 64)) (i32.xor (i32.load (i32.const 68)) (i32.load (i32.const 72)))))
+  )
+)"""),
+
+    ("simd", "int-shifts-and-cmp", "SIMD shifts (shl/shr_s/shr_u) and comparisons across i8x16, i16x8, i32x4, i64x2", "simd", False,
+     ["i8x16/i16x8/i32x4/i64x2 shl/shr_s/shr_u", "int SIMD comparisons", "i64x2.bitmask/all_true"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (i8x16.shr_s (i8x16.shl (v128.const i8x16 -5 7 -13 19 1 2 3 4 5 6 7 8 9 10 11 12) (i32.const 2)) (i32.const 1)))
+    (local.set $acc (i8x16.bitmask (i8x16.lt_s (local.get $a) (i8x16.splat (i32.const 0)))))
+    (local.set $b (i16x8.shr_u (i16x8.shl (v128.const i16x8 -100 200 -300 400 500 -600 700 -800) (i32.const 3)) (i32.const 2)))
+    (local.set $acc (i32.xor (local.get $acc) (i16x8.bitmask (i16x8.ge_u (local.get $b) (i16x8.splat (i32.const 1000))))))
+    (local.set $a (i32x4.shr_s (i32x4.shl (v128.const i32x4 -10 20 -30 40) (i32.const 4)) (i32.const 2)))
+    (local.set $acc (i32.xor (local.get $acc) (i32x4.bitmask (i32x4.le_s (local.get $a) (i32x4.splat (i32.const 0))))))
+    (local.set $b (i64x2.shr_u (i64x2.shl (v128.const i64x2 -1 42) (i32.const 5)) (i32.const 3)))
+    (i32.add (local.get $acc) (i32.add (i64x2.bitmask (i64x2.gt_s (local.get $b) (i64x2.splat (i64.const 10)))) (i64x2.all_true (local.get $b))))
+  )
+)"""),
+
+    ("simd", "i8x16-i16x8-arith", "SIMD i8x16 popcnt/abs/neg/min/max/sat/narrow & i16x8 abs/neg/min/max/mul/avgr/extend/extmul_high", "simd", False,
+     ["i8x16.popcnt/abs/neg/min_s/max_u/add_sat_s/sub_sat_s/u", "i8x16.narrow_i16x8_s/u", "i16x8.abs/neg/min_s/max_u/mul/avgr_u/extend_low/high"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (v128.const i8x16 -128 -5 0 7 15 127 -1 42 1 2 3 4 5 6 7 8))
+    (local.set $b (i8x16.popcnt (i8x16.abs (local.get $a))))
+    (local.set $b (i8x16.sub_sat_s (i8x16.max_u (local.get $b) (i8x16.splat (i32.const 2))) (i8x16.neg (v128.const i8x16 1 2 3 4 5 6 7 8 1 2 3 4 5 6 7 8))))
+    (local.set $acc (i8x16.extract_lane_s 0 (local.get $b)))
+    (local.set $a (i16x8.mul (i16x8.extend_low_i8x16_s (local.get $a)) (i16x8.extend_high_i8x16_u (local.get $b))))
+    (local.set $a (i16x8.avgr_u (i16x8.abs (local.get $a)) (i16x8.max_u (i16x8.sub_sat_u (local.get $a) (i16x8.splat (i32.const 10))) (i16x8.splat (i32.const 5)))))
+    (local.set $b (i16x8.extmul_high_i8x16_s (i8x16.narrow_i16x8_s (local.get $a) (local.get $a)) (i8x16.narrow_i16x8_u (local.get $a) (local.get $a))))
+    (i32.xor (local.get $acc) (i16x8.extract_lane_s 1 (i16x8.min_s (local.get $a) (i16x8.neg (local.get $b)))))
+  )
+)"""),
+
+    ("simd", "i32x4-i64x2-arith-extmul", "SIMD i32x4 abs/neg/min/max/mul/extend/extadd_pairwise/extmul & i64x2 abs/neg/extend/extmul", "simd", False,
+     ["i32x4.abs/neg/min_s/max_u/mul/extend/extadd_pairwise/extmul", "i64x2.abs/neg/extend/extmul"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (i32x4.extadd_pairwise_i16x8_s (v128.const i16x8 -10 30 -50 70 100 -20 40 60)))
+    (local.set $b (i32x4.extmul_high_i16x8_u (v128.const i16x8 1 2 3 4 5 6 7 8) (v128.const i16x8 2 3 4 5 6 7 8 9)))
+    (local.set $a (i32x4.mul (i32x4.abs (local.get $a)) (i32x4.min_s (i32x4.neg (local.get $b)) (i32x4.extend_low_i16x8_s (v128.const i16x8 -3 5 -7 9 0 0 0 0)))))
+    (local.set $acc (i32x4.extract_lane 0 (local.get $a)))
+    (local.set $b (i64x2.add (i64x2.extend_low_i32x4_s (local.get $a)) (i64x2.extmul_high_i32x4_u (i32x4.abs (local.get $a)) (v128.const i32x4 3 5 7 11))))
+    (local.set $b (i64x2.sub (i64x2.abs (local.get $b)) (i64x2.neg (i64x2.extend_high_i32x4_u (local.get $a)))))
+    (i32.xor (local.get $acc) (i32.wrap_i64 (i64x2.extract_lane 1 (local.get $b))))
+  )
+)"""),
+
+    ("simd", "f32x4-cmp-rounding-minmax", "SIMD f32x4 sub/div/neg/floor/trunc/nearest/min/max/pmax/cmp, trunc_sat_u, convert_u & demote_f64x2_zero", "simd", False,
+     ["f32x4.sub/div/neg/floor/trunc/nearest/min/max/pmax", "f32x4.eq/ne/lt/gt/le/ge", "i32x4.trunc_sat_f32x4_u", "f32x4.demote_f64x2_zero"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $c v128)
+    (local.set $a (f32x4.convert_i32x4_u (v128.const i32x4 11 23 37 53)))
+    (local.set $b (f32x4.div (local.get $a) (v128.const f32x4 2.0 4.0 3.0 5.0)))
+    (local.set $c (f32x4.sub (f32x4.nearest (local.get $b)) (f32x4.floor (f32x4.neg (local.get $b)))))
+    (local.set $c (f32x4.pmax (f32x4.min (f32x4.trunc (local.get $c)) (v128.const f32x4 20.0 20.0 20.0 20.0)) (f32x4.demote_f64x2_zero (v128.const f64x2 3.5 7.25))))
+    (i32.add
+      (i32x4.extract_lane 0 (i32x4.trunc_sat_f32x4_u (f32x4.max (local.get $c) (v128.const f32x4 1.0 1.0 1.0 1.0))))
+      (i32x4.bitmask (f32x4.gt (local.get $c) (v128.const f32x4 5.0 5.0 5.0 5.0))))
+  )
+)"""),
+
+    ("simd", "f64x2-cmp-conv-rounding", "SIMD f64x2 sub/div/abs/neg/ceil/floor/trunc/min/max/pmin/pmax/cmp, convert_low_i32x4 & trunc_sat_u_zero", "simd", False,
+     ["f64x2.sub/div/abs/neg/ceil/floor/trunc/min/max/pmin/pmax", "f64x2.lt/le/gt/ge/eq/ne", "f64x2.convert_low_i32x4_s/u", "i32x4.trunc_sat_f64x2_u_zero"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $c v128)
+    (local.set $a (f64x2.convert_low_i32x4_s (v128.const i32x4 -15 27 0 0)))
+    (local.set $b (f64x2.convert_low_i32x4_u (v128.const i32x4 4 5 0 0)))
+    (local.set $c (f64x2.div (f64x2.abs (f64x2.sub (local.get $a) (f64x2.neg (local.get $b)))) (v128.const f64x2 2.0 3.0)))
+    (local.set $c (f64x2.pmin (f64x2.max (f64x2.ceil (local.get $c)) (f64x2.floor (local.get $b))) (f64x2.pmax (f64x2.trunc (local.get $c)) (v128.const f64x2 9.0 9.0))))
+    (i32.add
+      (i32x4.extract_lane 0 (i32x4.trunc_sat_f64x2_u_zero (local.get $c)))
+      (i32.mul (i64x2.bitmask (f64x2.le (local.get $c) (v128.const f64x2 10.0 10.0))) (i32.const 100)))
+  )
+)"""),
+
+    ("tail-call", "return-call-multi-value", "return_call and return_call_indirect with multi-value returns and differing parameter arities", "tail-call,multi-value", False,
+     ["return_call multi-value", "return_call_indirect arity change"],
+     r"""(module
+  (type $t3 (func (param i32 i32 i32) (result i32 i32)))
+  (table 1 funcref)
+  (elem (i32.const 0) $step3)
+  (func $step3 (type $t3) (param $n i32) (param $a i32) (param $b i32) (result i32 i32)
+    (if (i32.eqz (local.get $n))
+      (then (return (local.get $a) (local.get $b)))
+    )
+    (return_call $step1 (i32.sub (local.get $n) (i32.const 1)) (i32.add (local.get $a) (local.get $b)))
+  )
+  (func $step1 (param $n i32) (param $x i32) (result i32 i32)
+    (if (i32.eqz (local.get $n))
+      (then (return (local.get $x) (i32.const 7)))
+    )
+    (return_call_indirect (type $t3) (i32.sub (local.get $n) (i32.const 1)) (local.get $x) (i32.const 3) (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (call $step3 (i32.const 10000) (i32.const 1) (i32.const 2))
+    (i32.add)
+  )
+)"""),
+
+    ("multi-memory", "multi-mem-init-drop", "memory.init and data.drop targeting secondary linear memory $m1", "multi-memory", False,
+     ["memory.init $m1 $seg", "data.drop"],
+     r"""(module
+  (memory $m0 1)
+  (memory $m1 1)
+  (data $seg "\05\00\00\00\0b\00\00\00")
+  (func (export "test") (result i32)
+    (memory.init $m1 $seg (i32.const 16) (i32.const 0) (i32.const 8))
+    (data.drop $seg)
+    (i32.add (i32.load $m1 (i32.const 16)) (i32.load $m1 (i32.const 20)))
+  )
+)"""),
+
+    ("multi-memory", "multi-mem-bounds-trap", "Secondary memory $m1 enforces its own bounds even after $m0 grows larger", "multi-memory", True,
+     ["multi-memory independent bounds trap"],
+     r"""(module
+  (memory $m0 1 4)
+  (memory $m1 1 1)
+  (func (export "sanity") (result i32)
+    (drop (memory.grow $m0 (i32.const 2)))
+    (i32.store $m0 (i32.const 131072) (i32.const 12000))
+    (i32.store $m1 (i32.const 0) (i32.const 345))
+    (i32.add (i32.load $m0 (i32.const 131072)) (i32.load $m1 (i32.const 0)))
+  )
+  (func (export "test") (result i32)
+    (drop (memory.grow $m0 (i32.const 2)))
+    ;; $m0 is 3 pages, $m1 is still 1 page -> offset 65536 MUST trap on $m1
+    (i32.load $m1 (i32.const 65536))
+  )
+)"""),
+
+    ("relaxed-simd", "relaxed-q15mulr", "Relaxed SIMD i16x8.relaxed_q15mulr_s on deterministic non-overflow lanes", "relaxed-simd", False,
+     ["i16x8.relaxed_q15mulr_s"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $v v128)
+    (local.set $v (i16x8.relaxed_q15mulr_s (v128.const i16x8 16384 -16384 8192 24576 1000 -2000 3000 4000) (v128.const i16x8 16384 16384 16384 8192 16384 16384 8192 8192)))
+    (i32.add (i16x8.extract_lane_s 0 (local.get $v)) (i16x8.extract_lane_s 3 (local.get $v)))
+  )
+)"""),
+
+    ("typed-function-references", "ref-as-non-null-trap", "ref.as_non_null succeeds on valid typed ref and traps on null", "function-references", True,
+     ["ref.as_non_null", "ref.as_non_null null trap"],
+     r"""(module
+  (type $fn (func (result i32)))
+  (elem declare func $ok)
+  (func $ok (type $fn) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (call_ref $fn (ref.as_non_null (ref.func $ok)))
+  )
+  (func (export "test") (result i32)
+    (drop (ref.as_non_null (ref.null $fn)))
+    (i32.const 0)
+  )
+)"""),
+
+    ("typed-function-references", "call-ref-null-trap", "call_ref traps when invoked on a null typed function reference", "function-references", True,
+     ["call_ref null trap"],
+     r"""(module
+  (type $fn (func (result i32)))
+  (elem declare func $ok)
+  (func $ok (type $fn) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (call_ref $fn (ref.func $ok))
+  )
+  (func (export "test") (result i32)
+    (call_ref $fn (ref.null $fn))
+  )
+)"""),
+
+    ("typed-function-references", "non-nullable-locals-tables", "Non-nullable typed reference locals and tables initialized with constant ref.func", "function-references", False,
+     ["(local (ref $t))", "(table 2 (ref $t) (ref.func $f))"],
+     r"""(module
+  (type $fn (func (param i32) (result i32)))
+  (table $t 2 (ref $fn) (ref.func $inc))
+  (elem declare func $dbl)
+  (func $inc (type $fn) (param $x i32) (result i32) (i32.add (local.get $x) (i32.const 1)))
+  (func $dbl (type $fn) (param $x i32) (result i32) (i32.mul (local.get $x) (i32.const 2)))
+  (func (export "test") (result i32)
+    (local $f (ref $fn))
+    (table.set $t (i32.const 1) (ref.func $dbl))
+    (local.set $f (table.get $t (i32.const 1)))
+    (call_ref $fn (call_ref $fn (i32.const 10) (table.get $t (i32.const 0))) (local.get $f))
+  )
+)"""),
+
+    ("gc", "array-copy-fill", "WasmGC array.fill and overlapping forward/backward array.copy", "gc", False,
+     ["array.fill", "array.copy"],
+     r"""(module
+  (type $arr (array (mut i32)))
+  (func (export "test") (result i32)
+    (local $a (ref $arr))
+    (local.set $a (array.new_fixed $arr 6 (i32.const 1) (i32.const 2) (i32.const 3) (i32.const 4) (i32.const 5) (i32.const 6)))
+    (array.copy $arr $arr (local.get $a) (i32.const 2) (local.get $a) (i32.const 0) (i32.const 4))
+    (array.fill $arr (local.get $a) (i32.const 0) (i32.const 10) (i32.const 2))
+    (i32.add (array.get $arr (local.get $a) (i32.const 0)) (i32.add (array.get $arr (local.get $a) (i32.const 2)) (array.get $arr (local.get $a) (i32.const 5))))
+  )
+)"""),
+
+    ("gc", "array-data-elem-ops", "WasmGC array.new_data, array.init_data, array.new_elem, and array.init_elem", "gc", False,
+     ["array.new_data", "array.init_data", "array.new_elem", "array.init_elem"],
+     r"""(module
+  (type $bytes (array (mut i8)))
+  (type $fn (func (result i32)))
+  (type $farr (array (mut (ref null $fn))))
+  (data $d "\03\07\0b\13")
+  (elem $e (ref null $fn) (ref.func $f1) (ref.func $f2))
+  (func $f1 (type $fn) (i32.const 20))
+  (func $f2 (type $fn) (i32.const 30))
+  (func (export "test") (result i32)
+    (local $b (ref $bytes))
+    (local $f (ref $farr))
+    (local.set $b (array.new_data $bytes $d (i32.const 0) (i32.const 4)))
+    (array.init_data $bytes $d (local.get $b) (i32.const 0) (i32.const 2) (i32.const 2))
+    (local.set $f (array.new_elem $farr $e (i32.const 0) (i32.const 2)))
+    (array.init_elem $farr $e (local.get $f) (i32.const 0) (i32.const 1) (i32.const 1))
+    (i32.add
+      (i32.add (array.get_u $bytes (local.get $b) (i32.const 0)) (array.get_u $bytes (local.get $b) (i32.const 1)))
+      (call_ref $fn (array.get $farr (local.get $f) (i32.const 0))))
+  )
+)"""),
+
+    ("gc", "extern-any-convert", "WasmGC extern.convert_any and any.convert_extern identity round-trip", "gc", False,
+     ["extern.convert_any", "any.convert_extern"],
+     r"""(module
+  (func (export "test") (result i32)
+    (local $x externref)
+    (local $a anyref)
+    (local.set $x (extern.convert_any (ref.i31 (i32.const 88))))
+    (local.set $a (any.convert_extern (local.get $x)))
+    (i31.get_s (ref.cast (ref i31) (local.get $a)))
+  )
+)"""),
+
+    ("gc", "br-on-cast-and-rec", "WasmGC isorecursive rec type groups with br_on_cast and br_on_cast_fail", "gc", False,
+     ["(rec ...)", "br_on_cast", "br_on_cast_fail"],
+     r"""(module
+  (rec
+    (type $node (sub (struct (field i32) (field (ref null $node)))))
+    (type $leaf (sub final $node (struct (field i32) (field (ref null $node)) (field i32))))
+  )
+  (func (export "test") (result i32)
+    (local $r anyref)
+    (local $lf (ref $leaf))
+    (local.set $r (struct.new $leaf (i32.const 10) (ref.null $node) (i32.const 32)))
+    (block $is_leaf (result (ref $leaf))
+      (block $not_node (result anyref)
+        (drop (br_on_cast $is_leaf anyref (ref $leaf) (local.get $r)))
+        (br_on_cast_fail $not_node anyref (ref $node) (local.get $r))
+        (return (i32.const 0))
+      )
+      (return (i32.const -1))
+    )
+    (local.set $lf)
+    (i32.add (struct.get $leaf 0 (local.get $lf)) (struct.get $leaf 2 (local.get $lf)))
+  )
+)"""),
+
+    ("gc", "array-oob-trap", "WasmGC array.get traps on out-of-bounds index", "gc", True,
+     ["array.get OOB trap"],
+     r"""(module
+  (type $arr (array i32))
+  (func (export "sanity") (result i32)
+    (array.get $arr (array.new_fixed $arr 2 (i32.const 12345) (i32.const 99)) (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (array.get $arr (array.new_fixed $arr 2 (i32.const 1) (i32.const 2)) (i32.const 2))
+  )
+)"""),
+
+    ("memory64", "memory-copy-mixed", "memory.copy between a memory64 and a memory32", "memory64,multi-memory", False,
+     ["memory.copy $mem64 $mem32", "memory.copy $mem32 $mem64"],
+     r"""(module
+  (memory $m64 i64 1)
+  (memory $m32 1)
+  (func (export "test") (result i32)
+    (i32.store $m32 (i32.const 0) (i32.const 777))
+    (memory.copy $m64 $m32 (i64.const 16) (i32.const 0) (i32.const 4))
+    (memory.copy $m32 $m64 (i32.const 32) (i64.const 16) (i32.const 4))
+    (i32.add (i32.load $m64 (i64.const 16)) (i32.load $m32 (i32.const 32)))
+  )
+)"""),
+
+    ("memory64", "table64-call-indirect-copy", "table64 call_indirect, table.init, and table.copy with i64 indices", "memory64", False,
+     ["call_indirect table64", "table.init table64", "table.copy table64"],
+     r"""(module
+  (type $fn (func (result i32)))
+  (table $t64 i64 6 funcref)
+  (elem $e func $f1 $f2)
+  (func $f1 (type $fn) (i32.const 23))
+  (func $f2 (type $fn) (i32.const 41))
+  (func (export "test") (result i32)
+    (table.init $t64 $e (i64.const 0) (i32.const 0) (i32.const 2))
+    (table.copy $t64 $t64 (i64.const 3) (i64.const 0) (i64.const 2))
+    (i32.add (call_indirect $t64 (type $fn) (i64.const 3)) (call_indirect $t64 (type $fn) (i64.const 4)))
+  )
+)"""),
+
+    ("exceptions", "catch-all-ref-multi-val", "try_table catch_all_ref + multi-value exception payload + cross-function stack unwinding", "exceptions", False,
+     ["catch_all_ref", "multi-value tag", "cross-function unwind", "throw_ref"],
+     r"""(module
+  (tag $pair (param i32 i64))
+  (func $boom
+    (throw $pair (i32.const 19) (i64.const 23))
+  )
+  (func (export "test") (result i32)
+    (local $exn exnref)
+    (block $outer (result i32 i64)
+      (block $caught (result exnref)
+        (try_table (catch_all_ref $caught)
+          (call $boom)
+        )
+        (return (i32.const 0))
+      )
+      (local.set $exn)
+      (try_table (catch $pair $outer)
+        (throw_ref (local.get $exn))
+      )
+      (return (i32.const -1))
+    )
+    (i32.wrap_i64)
+    (i32.add)
+  )
+)"""),
+
+    ("exceptions", "throw-ref-null-trap", "throw_ref traps when given a null exnref", "exceptions", True,
+     ["throw_ref null trap"],
+     r"""(module
+  (tag $e (param i32))
+  (func (export "sanity") (result i32)
+    (block $h (result i32)
+      (try_table (catch $e $h)
+        (throw $e (i32.const 12345))
+      )
+      (i32.const 0)
+    )
+  )
+  (func (export "test") (result i32)
+    (throw_ref (ref.null exn))
+  )
+)"""),
+
+    ("threads", "atomic-subword-rmw", "Sub-word i32/i64 atomic loads, stores, RMW (8/16/32-bit), and sub-word cmpxchg", "threads", False,
+     ["i32.atomic.load8_u/16_u", "i32.atomic.rmw8/16.*_u", "i64.atomic.rmw8/16/32.*_u"],
+     r"""(module
+  (memory 1 2 shared)
+  (func (export "test") (result i32)
+    (local $acc i32)
+    (i32.atomic.store16 (i32.const 0) (i32.const 0x0102))
+    (local.set $acc (i32.atomic.rmw16.add_u (i32.const 0) (i32.const 0x0010)))
+    (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw16.cmpxchg_u (i32.const 0) (i32.const 0x0112) (i32.const 0x0220))))
+    (i32.atomic.store8 (i32.const 8) (i32.const 0x55))
+    (drop (i32.atomic.rmw8.xor_u (i32.const 8) (i32.const 0x0f)))
+    (local.set $acc (i32.add (local.get $acc) (i32.atomic.load8_u (i32.const 8))))
+    (i64.atomic.store32 (i32.const 16) (i64.const 100))
+    (drop (i64.atomic.rmw32.xchg_u (i32.const 16) (i64.const 250)))
+    (i32.add (local.get $acc) (i32.wrap_i64 (i64.atomic.load32_u (i32.const 16))))
+  )
+)"""),
+
+    ("threads", "atomic-unaligned-trap", "Unaligned atomic access traps per Threads specification", "threads", True,
+     ["i32.atomic.load unaligned trap"],
+     r"""(module
+  (memory 1 2 shared)
+  (func (export "sanity") (result i32)
+    (i32.atomic.store (i32.const 0) (i32.const 12345))
+    (i32.atomic.load (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (i32.atomic.load (i32.const 1))
+  )
+)"""),
+
+    ("custom-page-sizes", "page-size-1-max-limit", "Custom page size (pagesize 1) memory.grow exceeding max returns -1 without growing", "custom-page-sizes", False,
+     ["(memory (pagesize 1)) max grow -1"],
+     r"""(module
+  (memory 64 80 (pagesize 1))
+  (func (export "test") (result i32)
+    (local $r1 i32) (local $r2 i32)
+    (local.set $r1 (memory.grow (i32.const 16)))
+    (local.set $r2 (memory.grow (i32.const 1)))
+    (i32.add (i32.mul (local.get $r1) (i32.const 1000)) (i32.add (i32.mul (memory.size) (i32.const 10)) (i32.eq (local.get $r2) (i32.const -1))))
+  )
+)"""),
+
+    ("legacy-exceptions", "try-delegate", "Legacy Phase-3 exception handling: try ... delegate forwarding past inner catch", "legacy-exceptions", False,
+     ["try", "delegate"],
+     r"""(module
+  (tag $e (param i32))
+  (func (export "test") (result i32)
+    try (result i32)
+      try (result i32)
+        try (result i32)
+          i32.const 42
+          throw $e
+        delegate 1
+      catch $e
+        drop
+        i32.const 999
+      end
+    catch $e
+    end
+  )
+)"""),
+
+    ("stack-switching", "cont-bind-multi-suspend", "Stack switching: cont.bind argument application and suspend returning values from resume", "stack-switching,function-references", False,
+     ["cont.bind", "suspend result", "resume value passing"],
+     r"""(module
+  (type $fn2 (func (param i32 i32) (result i32)))
+  (type $fn1 (func (param i32) (result i32)))
+  (type $ct2 (cont $fn2))
+  (type $ct1 (cont $fn1))
+  (tag $ask (param i32) (result i32))
+  (elem declare func $worker)
+  (func $worker (type $fn2) (param $a i32) (param $b i32) (result i32)
+    (i32.add (i32.add (local.get $a) (local.get $b)) (suspend $ask (i32.const 7)))
+  )
+  (func (export "test") (result i32)
+    (local $k (ref $ct1))
+    (local $c (ref $ct1))
+    (local $q i32)
+    (local.set $c (cont.bind $ct2 $ct1 (i32.const 10) (cont.new $ct2 (ref.func $worker))))
+    (block $on_ask (result i32 (ref $ct1))
+      (return (resume $ct1 (on $ask $on_ask) (i32.const 20) (local.get $c)))
+    )
+    (local.set $k)
+    (local.set $q)
+    (resume $ct1 (i32.mul (local.get $q) (i32.const 3)) (local.get $k))
+  )
+)"""),
+
+    ("stack-switching", "cont-double-resume-trap", "Stack switching: resuming an already-consumed one-shot continuation traps", "stack-switching,function-references", True,
+     ["one-shot continuation double-resume trap"],
+     r"""(module
+  (type $fn (func (result i32)))
+  (type $ct (cont $fn))
+  (elem declare func $ok)
+  (func $ok (type $fn) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (resume $ct (cont.new $ct (ref.func $ok)))
+  )
+  (func (export "test") (result i32)
+    (local $c (ref $ct))
+    (local.set $c (cont.new $ct (ref.func $ok)))
+    (drop (resume $ct (local.get $c)))
+    (resume $ct (local.get $c))
+  )
+)"""),
 ]
 
 def run_oracle_node(wasm_path, fid, export_name="test"):
@@ -1045,7 +1620,7 @@ WT_FLAGS = {
     "legacy-exceptions": ["exceptions=y"],
     "stack-switching": ["stack-switching=y", "function-references=y", "exceptions=y"],
     "threads": ["threads=y"],
-    "memory64": ["memory64=y"],
+    "memory64": ["memory64=y", "multi-memory=y"],
     "gc": ["gc=y", "function-references=y"],
     "typed-function-references": ["function-references=y", "tail-call=y"],
     "exceptions": ["exceptions=y"],

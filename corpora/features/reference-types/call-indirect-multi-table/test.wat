@@ -1,0 +1,12 @@
+(module
+  (type $fn (func (result i32)))
+  (table $t0 4 funcref)
+  (table $t1 4 funcref)
+  (elem (table $t0) (i32.const 0) func $f1 $f2)
+  (func $f1 (type $fn) (i32.const 31))
+  (func $f2 (type $fn) (i32.const 47))
+  (func (export "test") (result i32)
+    (table.copy $t1 $t0 (i32.const 1) (i32.const 0) (i32.const 2))
+    (i32.add (call_indirect $t1 (type $fn) (i32.const 1)) (call_indirect $t1 (type $fn) (i32.const 2)))
+  )
+)

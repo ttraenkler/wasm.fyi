@@ -1,0 +1,15 @@
+(module
+  (memory $m0 1 4)
+  (memory $m1 1 1)
+  (func (export "sanity") (result i32)
+    (drop (memory.grow $m0 (i32.const 2)))
+    (i32.store $m0 (i32.const 131072) (i32.const 12000))
+    (i32.store $m1 (i32.const 0) (i32.const 345))
+    (i32.add (i32.load $m0 (i32.const 131072)) (i32.load $m1 (i32.const 0)))
+  )
+  (func (export "test") (result i32)
+    (drop (memory.grow $m0 (i32.const 2)))
+    ;; $m0 is 3 pages, $m1 is still 1 page -> offset 65536 MUST trap on $m1
+    (i32.load $m1 (i32.const 65536))
+  )
+)

@@ -1,0 +1,15 @@
+(module
+  (func (export "test") (result i32)
+    (block $b1 (result i32 i32)
+      (block $b0 (result i32 i32)
+        (i32.const 999) ;; extra value unwound by br_table
+        (i32.const 14)
+        (i32.const 28)
+        (br_table $b0 $b1 (i32.const 1))
+      )
+      (drop) (drop)
+      (i32.const 1) (i32.const 2)
+    )
+    (i32.add)
+  )
+)

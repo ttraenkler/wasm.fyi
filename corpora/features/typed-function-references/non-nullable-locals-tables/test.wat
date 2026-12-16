@@ -1,0 +1,13 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (table $t 2 (ref $fn) (ref.func $inc))
+  (elem declare func $dbl)
+  (func $inc (type $fn) (param $x i32) (result i32) (i32.add (local.get $x) (i32.const 1)))
+  (func $dbl (type $fn) (param $x i32) (result i32) (i32.mul (local.get $x) (i32.const 2)))
+  (func (export "test") (result i32)
+    (local $f (ref $fn))
+    (table.set $t (i32.const 1) (ref.func $dbl))
+    (local.set $f (table.get $t (i32.const 1)))
+    (call_ref $fn (call_ref $fn (i32.const 10) (table.get $t (i32.const 0))) (local.get $f))
+  )
+)

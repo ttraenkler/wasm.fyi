@@ -150,7 +150,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 		{"/api/summary", 200, `"platforms"`, "baked"},
 		{"/api/table?phase=*", 200, `"wago-go"`, "baked"},
 		{"/api/observation?id=1", 200, `"samplesNs"`, "baked"},
-		{"/api/table?corpus=features", 200, `"features/gc/declared"`, "baked"},
+		{"/api/table?corpus=features", 200, `"features/mutable-globals/export-i32-i64"`, "baked"},
 		{"/api/aggregates?metric=steady", 200, `"cards"`, "baked"},
 		{"/api/aggregates?metrics=compile,steady&average=both", 200, `"items"`, "baked"},
 		{"/api/history/summary?metric=exec", 200, `"lanes"`, "baked"},

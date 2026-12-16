@@ -1,0 +1,11 @@
+(module
+  (type $fn (func (result i32)))
+  (elem declare func $ok)
+  (func $ok (type $fn) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (call_ref $fn (ref.func $ok))
+  )
+  (func (export "test") (result i32)
+    (call_ref $fn (ref.null $fn))
+  )
+)

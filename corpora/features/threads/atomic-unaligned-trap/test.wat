@@ -1,0 +1,10 @@
+(module
+  (memory 1 2 shared)
+  (func (export "sanity") (result i32)
+    (i32.atomic.store (i32.const 0) (i32.const 12345))
+    (i32.atomic.load (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (i32.atomic.load (i32.const 1))
+  )
+)

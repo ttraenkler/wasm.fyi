@@ -1,0 +1,11 @@
+(module
+  (memory 1 1)
+  (func (export "sanity") (result i32)
+    (memory.fill (i32.const 0) (i32.const 0x39) (i32.const 4))
+    (i32.add (i32.const 12288) (i32.load8_u (i32.const 3)))
+  )
+  (func (export "test") (result i32)
+    (memory.fill (i32.const 65537) (i32.const 0) (i32.const 0))
+    (i32.const 0)
+  )
+)

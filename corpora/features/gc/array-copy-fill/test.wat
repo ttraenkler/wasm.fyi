@@ -1,0 +1,10 @@
+(module
+  (type $arr (array (mut i32)))
+  (func (export "test") (result i32)
+    (local $a (ref $arr))
+    (local.set $a (array.new_fixed $arr 6 (i32.const 1) (i32.const 2) (i32.const 3) (i32.const 4) (i32.const 5) (i32.const 6)))
+    (array.copy $arr $arr (local.get $a) (i32.const 2) (local.get $a) (i32.const 0) (i32.const 4))
+    (array.fill $arr (local.get $a) (i32.const 0) (i32.const 10) (i32.const 2))
+    (i32.add (array.get $arr (local.get $a) (i32.const 0)) (i32.add (array.get $arr (local.get $a) (i32.const 2)) (array.get $arr (local.get $a) (i32.const 5))))
+  )
+)

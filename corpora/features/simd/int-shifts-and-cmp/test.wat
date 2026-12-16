@@ -1,0 +1,13 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (i8x16.shr_s (i8x16.shl (v128.const i8x16 -5 7 -13 19 1 2 3 4 5 6 7 8 9 10 11 12) (i32.const 2)) (i32.const 1)))
+    (local.set $acc (i8x16.bitmask (i8x16.lt_s (local.get $a) (i8x16.splat (i32.const 0)))))
+    (local.set $b (i16x8.shr_u (i16x8.shl (v128.const i16x8 -100 200 -300 400 500 -600 700 -800) (i32.const 3)) (i32.const 2)))
+    (local.set $acc (i32.xor (local.get $acc) (i16x8.bitmask (i16x8.ge_u (local.get $b) (i16x8.splat (i32.const 1000))))))
+    (local.set $a (i32x4.shr_s (i32x4.shl (v128.const i32x4 -10 20 -30 40) (i32.const 4)) (i32.const 2)))
+    (local.set $acc (i32.xor (local.get $acc) (i32x4.bitmask (i32x4.le_s (local.get $a) (i32x4.splat (i32.const 0))))))
+    (local.set $b (i64x2.shr_u (i64x2.shl (v128.const i64x2 -1 42) (i32.const 5)) (i32.const 3)))
+    (i32.add (local.get $acc) (i32.add (i64x2.bitmask (i64x2.gt_s (local.get $b) (i64x2.splat (i64.const 10)))) (i64x2.all_true (local.get $b))))
+  )
+)

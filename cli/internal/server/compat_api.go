@@ -485,15 +485,15 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		Scorp   *scorpMeta `json:"scorp,omitempty"`
 	}
 
-	var contracts []contractDict
+	contracts := []contractDict{}
 	contractIdx := map[string]int{}
-	var cfgs []cfgDict
+	cfgs := []cfgDict{}
 	cfgIdx := map[string]int{}
 	sources := []any{nil}
 	samplings := []any{nil}
-	var capturedAt []string
+	capturedAt := []string{}
 	capIdx := map[string]int{}
-	var rows [][]any
+	rows := [][]any{}
 
 	getCap := func(ts string) int {
 		if i, ok := capIdx[ts]; ok {
@@ -602,65 +602,6 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 						st = "fail"
 					case "unsupported":
 						st = "unsupported"
-					}
-					rows = append(rows, []any{
-						obsID, ctI, cI, 0, capI,
-						nil, nil, nil,
-						st, "not-measured", "not-measured", nil, 0, 0, nil, "steady",
-					})
-					obsID++
-				}
-			}
-		} else {
-			// Fallback: self-declared features matrix rows when no feature test run exists yet for this machine.
-			capI := getCap(ds.LoadedAt)
-			for _, ad := range ds.Adapters {
-				if len(ad.Backends) == 0 {
-					continue
-				}
-				uiEng := mapEngineToUI(ad.ID + "-" + ad.Backends[0].ID)
-				be := ad.Backends[0].ID
-				cI := getCfg(uiEng, "self-declared", be)
-				fids := make([]string, 0, len(ad.Features))
-				for fid := range ad.Features {
-					fids = append(fids, fid)
-				}
-				sort.Strings(fids)
-				for _, fid := range fids {
-					fst := ad.Features[fid]
-					wid := "features/" + fid + "/declared"
-					ctI, ok := contractIdx[wid]
-					if !ok {
-						ctI = len(contracts)
-						contracts = append(contracts, contractDict{
-							Workload:       wid,
-							Wasm:           wid + ".wasm",
-							ArtifactSha256: fullHash(wid),
-							ContractSha256: fullHash("contract:" + wid),
-							Display: map[string]any{
-								"group":   "Features · " + fid,
-								"purpose": fst.Note,
-								"tags":    []string{fid},
-								"abi":     "core",
-								"bytes":   0,
-								"source":  "engines/" + ad.ID + "/features.json",
-								"reset":   "stateless",
-							},
-						})
-						contractIdx[wid] = ctI
-					}
-					st := "not-measured"
-					switch fst.Status {
-					case "default":
-						st = "ok"
-					case "flag", "plugin":
-						st = "disabled"
-					case "partial":
-						st = "ok"
-					case "in-progress", "unsupported":
-						st = "unsupported"
-					case "not-planned", "na":
-						st = "unavailable"
 					}
 					rows = append(rows, []any{
 						obsID, ctI, cI, 0, capI,

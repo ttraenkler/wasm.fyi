@@ -1,0 +1,10 @@
+(module
+  (memory $m64 i64 1)
+  (memory $m32 1)
+  (func (export "test") (result i32)
+    (i32.store $m32 (i32.const 0) (i32.const 777))
+    (memory.copy $m64 $m32 (i64.const 16) (i32.const 0) (i32.const 4))
+    (memory.copy $m32 $m64 (i32.const 32) (i64.const 16) (i32.const 4))
+    (i32.add (i32.load $m64 (i64.const 16)) (i32.load $m32 (i32.const 32)))
+  )
+)

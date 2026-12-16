@@ -1,0 +1,12 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (i32x4.extadd_pairwise_i16x8_s (v128.const i16x8 -10 30 -50 70 100 -20 40 60)))
+    (local.set $b (i32x4.extmul_high_i16x8_u (v128.const i16x8 1 2 3 4 5 6 7 8) (v128.const i16x8 2 3 4 5 6 7 8 9)))
+    (local.set $a (i32x4.mul (i32x4.abs (local.get $a)) (i32x4.min_s (i32x4.neg (local.get $b)) (i32x4.extend_low_i16x8_s (v128.const i16x8 -3 5 -7 9 0 0 0 0)))))
+    (local.set $acc (i32x4.extract_lane 0 (local.get $a)))
+    (local.set $b (i64x2.add (i64x2.extend_low_i32x4_s (local.get $a)) (i64x2.extmul_high_i32x4_u (i32x4.abs (local.get $a)) (v128.const i32x4 3 5 7 11))))
+    (local.set $b (i64x2.sub (i64x2.abs (local.get $b)) (i64x2.neg (i64x2.extend_high_i32x4_u (local.get $a)))))
+    (i32.xor (local.get $acc) (i32.wrap_i64 (i64x2.extract_lane 1 (local.get $b))))
+  )
+)

@@ -1,0 +1,17 @@
+(module
+  (table 4 funcref)
+  (elem $e func $f)
+  (func $f (result i32) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 1))
+    (elem.drop $e)
+    ;; zero-length init after drop MUST succeed per spec
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 0))
+    (call_indirect (result i32) (i32.const 0))
+  )
+  (func (export "test") (result i32)
+    (elem.drop $e)
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 1))
+    (i32.const 0)
+  )
+)

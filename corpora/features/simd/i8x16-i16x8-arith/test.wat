@@ -1,0 +1,13 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $acc i32)
+    (local.set $a (v128.const i8x16 -128 -5 0 7 15 127 -1 42 1 2 3 4 5 6 7 8))
+    (local.set $b (i8x16.popcnt (i8x16.abs (local.get $a))))
+    (local.set $b (i8x16.sub_sat_s (i8x16.max_u (local.get $b) (i8x16.splat (i32.const 2))) (i8x16.neg (v128.const i8x16 1 2 3 4 5 6 7 8 1 2 3 4 5 6 7 8))))
+    (local.set $acc (i8x16.extract_lane_s 0 (local.get $b)))
+    (local.set $a (i16x8.mul (i16x8.extend_low_i8x16_s (local.get $a)) (i16x8.extend_high_i8x16_u (local.get $b))))
+    (local.set $a (i16x8.avgr_u (i16x8.abs (local.get $a)) (i16x8.max_u (i16x8.sub_sat_u (local.get $a) (i16x8.splat (i32.const 10))) (i16x8.splat (i32.const 5)))))
+    (local.set $b (i16x8.extmul_high_i8x16_s (i8x16.narrow_i16x8_s (local.get $a) (local.get $a)) (i8x16.narrow_i16x8_u (local.get $a) (local.get $a))))
+    (i32.xor (local.get $acc) (i16x8.extract_lane_s 1 (i16x8.min_s (local.get $a) (i16x8.neg (local.get $b)))))
+  )
+)
