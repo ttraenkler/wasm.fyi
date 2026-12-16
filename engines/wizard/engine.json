@@ -36,5 +36,6 @@
     "Research WebAssembly engine written in Virgil; set WASMFYI_WIZENG to the `wizeng` binary.",
     "Supports rich instrumentation, WasmGC, stack switching, and multi-memory."
   ],
-  "webassembly_org_name": "wizard"
+  "webassembly_org_name": "wizard",
+  "ecosystem": "Systems"
 }

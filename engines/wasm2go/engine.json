@@ -27,5 +27,6 @@
   "notes": [
     "Compile time includes wasm2go transpilation plus `go build` native compilation.",
     "Install wasm2go CLI via `go install github.com/ncruces/wasm2go@latest`."
-  ]
+  ],
+  "ecosystem": "Go"
 }

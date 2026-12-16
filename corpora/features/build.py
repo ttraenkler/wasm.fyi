@@ -188,6 +188,7 @@ TESTS = [
     ("core-val", "div-zero-trap", "MVP integer division by zero must trap", "mvp", True,
      ["i32.div_s trap on zero"],
      r"""(module
+  (func (export "sanity") (result i32) (i32.const 12345))
   (func (export "test") (result i32)
     (i32.div_s (i32.const 42) (i32.const 0))
   )
@@ -197,6 +198,7 @@ TESTS = [
      ["out-of-bounds memory load trap"],
      r"""(module
   (memory 1)
+  (func (export "sanity") (result i32) (i32.const 12345))
   (func (export "test") (result i32)
     (i32.load (i32.const 65536))
   )
@@ -210,6 +212,7 @@ TESTS = [
   (table 1 funcref)
   (elem (i32.const 0) $f0)
   (func $f0 (type $t0) (i32.const 7))
+  (func (export "sanity") (result i32) (i32.const 12345))
   (func (export "test") (result i32)
     (call_indirect (type $t1) (i32.const 1) (i32.const 0))
   )
@@ -573,21 +576,25 @@ TESTS = [
   )
 )"""),
 
-    ("gc", "subtypes-casts", "WasmGC rec groups, subtyping, i31ref, ref.test/cast, br_on_cast/cast_fail & ref.eq", "gc", False,
-     ["rec", "sub/sub final", "i31.new/get_s/get_u", "ref.test", "ref.cast", "br_on_cast", "br_on_cast_fail", "ref.eq"],
+    ("gc", "subtypes-casts", "WasmGC rec groups, positive & negative subtyping, i31ref, ref.test/cast, br_on_cast & ref.eq", "gc", False,
+     ["rec", "sub/sub final", "i31.new/get_s", "ref.test true & false", "ref.cast", "br_on_cast", "ref.eq"],
      r"""(module
   (rec
     (type $base (sub (struct (field i32))))
     (type $sub1 (sub final $base (struct (field i32) (field i32))))
+    (type $sub2 (sub final $base (struct (field i32) (field i64))))
   )
   (func (export "test") (result i32)
-    (local $a anyref) (local $b anyref) (local $acc i32)
+    (local $a anyref) (local $b anyref) (local $c anyref) (local $acc i32)
     (local.set $a (struct.new $sub1 (i32.const 11) (i32.const 29)))
+    (local.set $c (struct.new $sub2 (i32.const 5) (i64.const 99)))
     (local.set $b (local.get $a))
     (local.set $acc (ref.eq (ref.cast eqref (local.get $a)) (ref.cast eqref (local.get $b))))
     (local.set $acc (i32.add (local.get $acc) (ref.test (ref $base) (local.get $a))))
+    ;; negative ref.test: $sub2 is NOT a $sub1 -> must return 0 (i32.eqz -> +10)
+    (local.set $acc (i32.add (local.get $acc) (i32.mul (i32.eqz (ref.test (ref $sub1) (local.get $c))) (i32.const 10))))
     (local.set $acc (i32.add (local.get $acc) (struct.get $sub1 1 (ref.cast (ref $sub1) (local.get $a)))))
-    ;; i31ref signed & unsigned
+    ;; i31ref signed
     (local.set $b (ref.i31 (i32.const -7)))
     (local.set $acc (i32.add (local.get $acc) (i31.get_s (ref.cast (ref i31) (local.get $b)))))
     ;; br_on_cast
@@ -601,6 +608,22 @@ TESTS = [
       )
     ))
     (local.get $acc)
+  )
+)"""),
+
+    ("gc", "cast-fail-trap", "WasmGC invalid ref.cast between incompatible sibling subtypes must trap", "gc", True,
+     ["ref.cast failure trap"],
+     r"""(module
+  (rec
+    (type $base (sub (struct (field i32))))
+    (type $sub1 (sub final $base (struct (field i32) (field i32))))
+    (type $sub2 (sub final $base (struct (field i32) (field i64))))
+  )
+  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "test") (result i32)
+    (local $x anyref)
+    (local.set $x (struct.new $sub2 (i32.const 1) (i64.const 2)))
+    (struct.get $sub1 1 (ref.cast (ref $sub1) (local.get $x)))
   )
 )"""),
 
@@ -639,18 +662,42 @@ TESTS = [
   )
 )"""),
 
-    ("exceptions", "try-table-exnref", "Wasm 3.0 exception handling: tag, throw, throw_ref, try_table catch/catch_ref/catch_all", "exceptions", False,
-     ["tag", "throw", "throw_ref", "try_table", "catch", "catch_ref", "catch_all", "catch_all_ref"],
+    ("memory64", "mem64-high-bits-trap", "64-bit memory bounds check must not truncate high 32 address bits (0x1_0000_0000 must trap)", "memory64", True,
+     ["i64 out-of-bounds >4GiB trap"],
+     r"""(module
+  (memory i64 1 2)
+  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "test") (result i32)
+    (i32.load (i64.const 0x100000000))
+  )
+)"""),
+
+    ("exceptions", "try-table-exnref", "Wasm 3.0 exception handling: cross-call unwinding, tag discrimination, throw_ref & catch_all", "exceptions", False,
+     ["tag", "throw", "throw_ref", "try_table", "catch", "catch_ref", "catch_all", "cross-call tag discrimination"],
      r"""(module
   (tag $e1 (param i32))
   (tag $e2 (param i32))
   (func $throw_e1 (param i32) (throw $e1 (local.get 0)))
+  (func $throw_e2 (param i32) (throw $e2 (local.get 0)))
   (func (export "test") (result i32)
     (local $acc i32)
     (local.set $acc (block $c1 (result i32)
       (try_table (result i32) (catch $e1 $c1)
         (call $throw_e1 (i32.const 17))
         (i32.const 0)
+      )
+    ))
+    ;; tag discrimination across nested try_table: inner catches $e1 only, $e2 must unwind to outer $c2
+    (local.set $acc (i32.add (local.get $acc)
+      (block $c2 (result i32)
+        (try_table (result i32) (catch $e2 $c2)
+          (block $wrong (result i32)
+            (try_table (result i32) (catch $e1 $wrong)
+              (call $throw_e2 (i32.const 31))
+              (i32.const 0)
+            )
+          )
+        )
       )
     ))
     (local.set $acc (i32.add (local.get $acc)
@@ -683,27 +730,9 @@ TESTS = [
   )
 )"""),
 
-    ("branch-hinting", "branch-hints", "Branch hinting custom section (@metadata.code.branch_hint) on if & br_if", "mvp", False,
-     ["@metadata.code.branch_hint likely (01)", "@metadata.code.branch_hint unlikely (00)"],
-     r"""(module
-  (func (export "test") (result i32)
-    (local $i i32) (local $acc i32)
-    (loop $L
-      (@metadata.code.branch_hint "\01")
-      (if (i32.lt_u (local.get $i) (i32.const 10))
-        (then (local.set $acc (i32.add (local.get $acc) (local.get $i))))
-      )
-      (local.set $i (i32.add (local.get $i) (i32.const 1)))
-      (@metadata.code.branch_hint "\00")
-      (br_if $L (i32.lt_u (local.get $i) (i32.const 12)))
-    )
-    (local.get $acc)
-  )
-)"""),
-
     # ── Active Proposals (Phase 3–4 & Inactive) ───────────────────────────
-    ("threads", "atomics", "Shared linear memory, i32/i64 atomic load/store/RMW/cmpxchg, sub-word atomics, fence, notify & non-blocking wait", "threads", False,
-     ["shared memory", "i32/i64 atomic.load/store/rmw.*", "8_u/16_u/32_u atomics", "atomic.fence", "memory.atomic.notify", "memory.atomic.wait32"],
+    ("threads", "atomics", "Shared linear memory, i32/i64 atomic RMW/cmpxchg (hit & miss), sub-word atomics, fence, notify & wait32/wait64", "threads", False,
+     ["shared memory", "i32/i64 atomic.load/store/rmw.*", "cmpxchg hit & miss", "8_u atomics", "atomic.fence", "memory.atomic.notify", "memory.atomic.wait32/wait64"],
      r"""(module
   (memory 1 2 shared)
   (func (export "test") (result i32)
@@ -715,17 +744,21 @@ TESTS = [
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw.and (i32.const 0) (i32.const 0x1f))))
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw.xor (i32.const 0) (i32.const 0x05))))
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw.xchg (i32.const 0) (i32.const 42))))
+    ;; cmpxchg miss (expected 1 != 42 -> must leave 42 untouched!) then hit (42 -> 99)
+    (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw.cmpxchg (i32.const 0) (i32.const 1) (i32.const 777))))
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw.cmpxchg (i32.const 0) (i32.const 42) (i32.const 99))))
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.load (i32.const 0))))
-    ;; sub-word + i64 atomics + fence + notify + non-blocking wait32
+    ;; sub-word + i64 atomics + fence + notify + non-blocking wait32 & wait64
     (i32.atomic.store8 (i32.const 16) (i32.const 7))
     (local.set $acc (i32.add (local.get $acc) (i32.atomic.rmw8.add_u (i32.const 16) (i32.const 3))))
     (i64.atomic.store (i32.const 32) (i64.const 1000))
     (local.set $v64 (i64.atomic.rmw.add (i32.const 32) (i64.const 234)))
     (atomic.fence)
     (local.set $acc (i32.add (local.get $acc) (memory.atomic.notify (i32.const 0) (i32.const 1))))
-    ;; wait32 where expected != actual (returns 1 = not-equal immediately, never blocks)
+    ;; wait32 where expected != actual (returns 1 = not-equal immediately)
     (local.set $acc (i32.add (local.get $acc) (memory.atomic.wait32 (i32.const 0) (i32.const 123) (i64.const 0))))
+    ;; wait64 where expected == actual with 0ns timeout (returns 2 = timed-out immediately)
+    (local.set $acc (i32.add (local.get $acc) (memory.atomic.wait64 (i32.const 32) (i64.const 1234) (i64.const 0))))
     (i32.add (local.get $acc) (i32.wrap_i64 (i64.add (local.get $v64) (i64.atomic.load (i32.const 32)))))
   )
 )"""),
@@ -764,6 +797,16 @@ TESTS = [
     (local.set $old (memory.grow (i32.const 16)))
     (i32.store (i32.const 72) (i32.const 56))
     (i32.add (i32.add (local.get $old) (memory.size)) (i32.add (i32.load (i32.const 0)) (i32.load (i32.const 72))))
+  )
+)"""),
+
+    ("custom-page-sizes", "page-size-1-bounds-trap", "Custom page size (pagesize 1) must enforce 1-byte page bounds (byte 64 of 64-byte memory traps)", "custom-page-sizes", True,
+     ["(memory 64 64 (pagesize 1)) strict bounds trap"],
+     r"""(module
+  (memory 64 64 (pagesize 1))
+  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "test") (result i32)
+    (i32.load8_u (i32.const 64))
   )
 )"""),
 
@@ -835,15 +878,16 @@ TESTS = [
 )"""),
 ]
 
-def run_oracle_node(wasm_path, fid):
+def run_oracle_node(wasm_path, fid, export_name="test"):
     """Execute wasm via Node.js (V8) as reference oracle when supported."""
     js = r"""
 const fs = require('fs');
 const bytes = fs.readFileSync(process.argv[1]);
+const exp = process.argv[2] || 'test';
 try {
   const mod = new WebAssembly.Module(bytes);
   const inst = new WebAssembly.Instance(mod, {});
-  const res = inst.exports.test();
+  const res = inst.exports[exp]();
   console.log(JSON.stringify({ ok: true, val: String(res >>> 0) }));
 } catch (e) {
   console.log(JSON.stringify({ ok: false, err: String(e) }));
@@ -852,15 +896,13 @@ try {
     extra = []
     if fid == "stack-switching":
         extra = ["--experimental-wasm-wasmfx"]
-    elif fid == "custom-page-sizes":
-        extra = ["--experimental-wasm-custom-descriptors"]
-    p = subprocess.run(["node", *extra, "-e", js, wasm_path], capture_output=True, text=True)
+    p = subprocess.run(["node", *extra, "-e", js, wasm_path, export_name], capture_output=True, text=True)
     if p.returncode == 0 and p.stdout.strip():
         return json.loads(p.stdout.strip().splitlines()[-1])
     return {"ok": False, "err": p.stderr.strip()}
 
-def run_oracle_wasmtime(wasm_path, feat_flags):
-    cmd = ["wasmtime", "run", "--invoke", "test"]
+def run_oracle_wasmtime(wasm_path, feat_flags, export_name="test"):
+    cmd = ["wasmtime", "run", "--invoke", export_name]
     for fl in feat_flags:
         cmd += ["-W", fl]
     cmd.append(wasm_path)
@@ -871,6 +913,31 @@ def run_oracle_wasmtime(wasm_path, feat_flags):
         val = int(out) & 0xffffffff
         return {"ok": True, "val": str(val)}
     return {"ok": False, "err": p.stderr.strip()}
+
+# Negative-gate map: disabling JUST this feature in wasm-tools validate MUST fail,
+# guaranteeing no test can silently pass on an engine lacking the feature.
+NEG_GATE = {
+    "mutable-globals": ["-mutable-global"],
+    "sign-extension": ["-sign-extension"],
+    "saturating-float-to-int": ["-saturating-float-to-int"],
+    "multi-value": ["-multi-value"],
+    "bulk-memory": ["-bulk-memory", "-reference-types", "-function-references", "-gc"],
+    "reference-types": ["-reference-types", "-function-references", "-gc", "-exceptions", "-legacy-exceptions"],
+    "simd": ["-simd", "-relaxed-simd"],
+    "tail-call": ["-tail-call"],
+    "extended-const": ["-extended-const"],
+    "multi-memory": ["-multi-memory"],
+    "relaxed-simd": ["-relaxed-simd"],
+    "typed-function-references": ["-function-references", "-gc"],
+    "gc": ["-gc"],
+    "memory64": ["-memory64"],
+    "exceptions": ["-exceptions"],
+    "threads": ["-threads"],
+    "wide-arithmetic": ["-wide-arithmetic"],
+    "custom-page-sizes": ["-custom-page-sizes"],
+    "legacy-exceptions": ["-legacy-exceptions"],
+    "stack-switching": ["-stack-switching"],
+}
 
 WT_FLAGS = {
     "wide-arithmetic": ["wide-arithmetic=y"],
@@ -886,7 +953,6 @@ WT_FLAGS = {
     "multi-memory": ["multi-memory=y"],
     "tail-call": ["tail-call=y"],
     "extended-const": ["extended-const=y"],
-    "branch-hinting": [],
 }
 
 entries = []
@@ -899,8 +965,14 @@ for fid, cid, title, vfeats, expect_trap, spec_ops, wat in TESTS:
         f.write(wat.strip() + "\n")
     # Compile with wasm-tools parse
     subprocess.check_call(["wasm-tools", "parse", wat_path, "-o", wasm_path])
-    # Validate with exact required feature set
+    # Positive gate: must validate with exact required feature set
     subprocess.check_call(["wasm-tools", "validate", f"--features={vfeats}", wasm_path])
+    # Negative gate: every post-MVP test MUST FAIL validation when its feature is disabled!
+    if not fid.startswith("core-"):
+        assert fid in NEG_GATE, f"Missing NEG_GATE for post-MVP feature {fid}"
+        neg_cmd = ["wasm-tools", "validate", "--features=all," + ",".join(NEG_GATE[fid]), wasm_path]
+        neg = subprocess.run(neg_cmd, capture_output=True, text=True)
+        assert neg.returncode != 0, f"NEGATIVE GATE FAILED: {fid}/{cid} still validates with {NEG_GATE[fid]}!"
     raw = open(wasm_path, "rb").read()
     sha = hashlib.sha256(raw).hexdigest()
 
@@ -921,11 +993,17 @@ for fid, cid, title, vfeats, expect_trap, spec_ops, wat in TESTS:
             expected = wr["val"]
             oracle_src = "wasmtime"
         else:
-            print(f"WARN: neither node nor wasmtime ran {fid}/{cid}: node={nr['err'][:80]} wt={wr['err'][:80]}")
+            raise RuntimeError(f"Neither node nor wasmtime ran {fid}/{cid}: node={nr['err'][:80]} wt={wr['err'][:80]}")
     else:
-        nr = run_oracle_node(wasm_path, fid)
-        assert not nr["ok"], f"Expected trap on {fid}/{cid}, but node returned {nr}"
-        oracle_src = "v8-trap"
+        # Trap test MUST pass sanity() == 12345 AND trap on test() in at least one oracle!
+        ns = run_oracle_node(wasm_path, fid, "sanity")
+        nt = run_oracle_node(wasm_path, fid, "test")
+        ws = run_oracle_wasmtime(wasm_path, WT_FLAGS.get(fid, []), "sanity")
+        wt = run_oracle_wasmtime(wasm_path, WT_FLAGS.get(fid, []), "test")
+        v8_ok = ns["ok"] and ns["val"] == "12345" and (not nt["ok"])
+        wt_ok = ws["ok"] and ws["val"] == "12345" and (not wt["ok"])
+        assert v8_ok or wt_ok, f"Trap oracle failed on {fid}/{cid}: v8=({ns},{nt}) wt=({ws},{wt})"
+        oracle_src = "v8+wasmtime-trap" if (v8_ok and wt_ok) else ("v8-trap" if v8_ok else "wasmtime-trap")
 
     entries.append({
         "id": f"features/{fid}/{cid}",

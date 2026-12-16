@@ -196,11 +196,47 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		if args == nil {
 			args = []uint64{}
 		}
+		// For trap tests, first call exported "sanity" == 12345 to prove the module
+		// genuinely compiled, instantiated, and executed in this runtime before
+		// asserting that "test" traps. Prevents false passes on unsupported/missing exports.
+		if tc.ExpectTrap {
+			sanityResp, serr := sess.Send(map[string]any{
+				"op":          "call",
+				"instance_id": inst.InstanceID,
+				"export":      "sanity",
+				"args":        []uint64{},
+				"samples":     1,
+				"warmup":      0,
+				"repeat":      1,
+				"iters":       1,
+			})
+			if serr != nil {
+				resetSession()
+				rep.Cases[tc.ID] = CaseResult{Status: "unsupported", ExpectTrap: true, Error: "sanity check crashed: " + trimErr(serr.Error())}
+				rep.Unsupported++
+				continue
+			}
+			if !sanityResp.OK || !matchesExpected(sanityResp.Results, []string{"12345"}) {
+				_, _ = sess.Send(map[string]any{"op": "drop", "module_id": comp.ModuleID, "instance_id": inst.InstanceID})
+				rep.Cases[tc.ID] = CaseResult{
+					Status:     "unsupported",
+					ExpectTrap: true,
+					Got:        sanityResp.Results,
+					Error:      "sanity export failed before trap check: " + trimErr(sanityResp.Error),
+				}
+				rep.Unsupported++
+				continue
+			}
+		}
+
 		callResp, err := sess.Send(map[string]any{
 			"op":          "call",
 			"instance_id": inst.InstanceID,
 			"export":      tc.Export,
 			"args":        args,
+			"samples":     1,
+			"warmup":      0,
+			"repeat":      1,
 			"iters":       1,
 		})
 		if err != nil {
@@ -218,8 +254,14 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 
 		if tc.ExpectTrap {
 			if !callResp.OK {
-				rep.Cases[tc.ID] = CaseResult{Status: "pass", ExpectTrap: true}
-				rep.Passed++
+				errLow := strings.ToLower(callResp.Error)
+				if callResp.Status == "unsupported" || strings.Contains(errLow, "export not found") || strings.Contains(errLow, "unknown export") || strings.Contains(errLow, "not supported") {
+					rep.Cases[tc.ID] = CaseResult{Status: "unsupported", ExpectTrap: true, Error: trimErr(callResp.Error)}
+					rep.Unsupported++
+				} else {
+					rep.Cases[tc.ID] = CaseResult{Status: "pass", ExpectTrap: true}
+					rep.Passed++
+				}
 			} else {
 				rep.Cases[tc.ID] = CaseResult{
 					Status:     "fail",
@@ -233,12 +275,22 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		}
 
 		if !callResp.OK {
-			rep.Cases[tc.ID] = CaseResult{
-				Status:   "fail",
-				Expected: tc.Expected,
-				Error:    trimErr(callResp.Error),
+			errLow := strings.ToLower(callResp.Error)
+			if callResp.Status == "unsupported" || strings.Contains(errLow, "export not found") || strings.Contains(errLow, "not supported") {
+				rep.Cases[tc.ID] = CaseResult{
+					Status:   "unsupported",
+					Expected: tc.Expected,
+					Error:    trimErr(callResp.Error),
+				}
+				rep.Unsupported++
+			} else {
+				rep.Cases[tc.ID] = CaseResult{
+					Status:   "fail",
+					Expected: tc.Expected,
+					Error:    trimErr(callResp.Error),
+				}
+				rep.Failed++
 			}
-			rep.Failed++
 			continue
 		}
 

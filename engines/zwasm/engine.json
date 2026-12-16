@@ -38,5 +38,6 @@
   "notes": [
     "Zig WebAssembly runtime supporting interpreter and native JIT modes."
   ],
-  "webassembly_org_name": "zwasm"
+  "webassembly_org_name": "zwasm",
+  "ecosystem": "Systems"
 }

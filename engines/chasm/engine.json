@@ -27,5 +27,6 @@
   "notes": [
     "Kotlin Multiplatform WebAssembly runtime with broad Wasm 2.0/3.0 proposal support."
   ],
-  "webassembly_org_name": "Chasm"
+  "webassembly_org_name": "Chasm",
+  "ecosystem": "JVM"
 }

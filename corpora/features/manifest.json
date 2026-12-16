@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "generated_at": "2026-12-15",
-  "count": 34,
+  "count": 36,
   "tests": [
     {
       "id": "features/core-num/int-ops",
@@ -170,9 +170,9 @@
       "spec_ops": [
         "i32.div_s trap on zero"
       ],
-      "bytes": 40,
-      "sha256": "b6cfb36f633ae933a3c29930153a37b031debfaa16e7d7c67df5eae0ef7b87b0",
-      "oracle": "v8-trap"
+      "bytes": 57,
+      "sha256": "9418cbe2d8a2531130785f242969fd882e817a2346b3d7ea0b344a29fbd770aa",
+      "oracle": "v8+wasmtime-trap"
     },
     {
       "id": "features/core-val/oob-load-trap",
@@ -189,9 +189,9 @@
       "spec_ops": [
         "out-of-bounds memory load trap"
       ],
-      "bytes": 47,
-      "sha256": "525ec2230a32d1518f507ae4ac7c016ab1072c580d86b8d5b67a92133bb29ce7",
-      "oracle": "v8-trap"
+      "bytes": 64,
+      "sha256": "6cc66a0548e9e38cd8fca39b0e7f292fd2a905f07f37fc9d3e7f93be96caf1da",
+      "oracle": "v8+wasmtime-trap"
     },
     {
       "id": "features/core-val/indirect-type-trap",
@@ -208,9 +208,9 @@
       "spec_ops": [
         "call_indirect type mismatch trap"
       ],
-      "bytes": 93,
-      "sha256": "ad84aebda64fec208cf7863a5ada055c0d601b17dca824aa7f607684f7e31339",
-      "oracle": "v8-trap"
+      "bytes": 110,
+      "sha256": "1fde40ec1b8d5b6592bd336643384fcacd39c5c0e8e55956118bd7ce6a26fb9c",
+      "oracle": "v8+wasmtime-trap"
     },
     {
       "id": "features/mutable-globals/export-mut-global",
@@ -580,29 +580,47 @@
       "id": "features/gc/subtypes-casts",
       "feature": "gc",
       "case": "subtypes-casts",
-      "title": "WasmGC rec groups, subtyping, i31ref, ref.test/cast, br_on_cast/cast_fail & ref.eq",
+      "title": "WasmGC rec groups, positive & negative subtyping, i31ref, ref.test/cast, br_on_cast & ref.eq",
       "wasm": "features/gc/subtypes-casts/out.wasm",
       "wat": "features/gc/subtypes-casts/test.wat",
       "export": "test",
       "args": [],
       "expected": [
-        "124"
+        "134"
       ],
       "expect_trap": false,
       "validate_features": "gc",
       "spec_ops": [
         "rec",
         "sub/sub final",
-        "i31.new/get_s/get_u",
-        "ref.test",
+        "i31.new/get_s",
+        "ref.test true & false",
         "ref.cast",
         "br_on_cast",
-        "br_on_cast_fail",
         "ref.eq"
       ],
-      "bytes": 216,
-      "sha256": "dd0155970dc07369b2ed8745b89cc7ac8dfd1da2e0da84fab8c7a1ee4de7055e",
+      "bytes": 260,
+      "sha256": "12d75b574cca5801b84e49c8d2308e2b9e789499c0b615d4cfb64292374b98ea",
       "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/gc/cast-fail-trap",
+      "feature": "gc",
+      "case": "cast-fail-trap",
+      "title": "WasmGC invalid ref.cast between incompatible sibling subtypes must trap",
+      "wasm": "features/gc/cast-fail-trap/out.wasm",
+      "wat": "features/gc/cast-fail-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "gc",
+      "spec_ops": [
+        "ref.cast failure trap"
+      ],
+      "bytes": 134,
+      "sha256": "7bc1a507adceef5cd000327d0f9795f011a6b1f4efcbdd8ee69b188bb06afe8c",
+      "oracle": "v8+wasmtime-trap"
     },
     {
       "id": "features/memory64/mem64-ops",
@@ -653,16 +671,35 @@
       "oracle": "v8+wasmtime"
     },
     {
+      "id": "features/memory64/mem64-high-bits-trap",
+      "feature": "memory64",
+      "case": "mem64-high-bits-trap",
+      "title": "64-bit memory bounds check must not truncate high 32 address bits (0x1_0000_0000 must trap)",
+      "wasm": "features/memory64/mem64-high-bits-trap/out.wasm",
+      "wat": "features/memory64/mem64-high-bits-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "memory64",
+      "spec_ops": [
+        "i64 out-of-bounds >4GiB trap"
+      ],
+      "bytes": 67,
+      "sha256": "f2716cd0cde257155aecffe04487f760f6f1bac47ae1a78f30d4ce5873c44e14",
+      "oracle": "v8+wasmtime-trap"
+    },
+    {
       "id": "features/exceptions/try-table-exnref",
       "feature": "exceptions",
       "case": "try-table-exnref",
-      "title": "Wasm 3.0 exception handling: tag, throw, throw_ref, try_table catch/catch_ref/catch_all",
+      "title": "Wasm 3.0 exception handling: cross-call unwinding, tag discrimination, throw_ref & catch_all",
       "wasm": "features/exceptions/try-table-exnref/out.wasm",
       "wat": "features/exceptions/try-table-exnref/test.wat",
       "export": "test",
       "args": [],
       "expected": [
-        "100"
+        "131"
       ],
       "expect_trap": false,
       "validate_features": "exceptions",
@@ -674,58 +711,37 @@
         "catch",
         "catch_ref",
         "catch_all",
-        "catch_all_ref"
+        "cross-call tag discrimination"
       ],
-      "bytes": 220,
-      "sha256": "e75ed8432c8a14b7547dd796796bfe7ed65bd4d3a16fcc3dbb8f5ca41820670a",
-      "oracle": "v8+wasmtime"
-    },
-    {
-      "id": "features/branch-hinting/branch-hints",
-      "feature": "branch-hinting",
-      "case": "branch-hints",
-      "title": "Branch hinting custom section (@metadata.code.branch_hint) on if & br_if",
-      "wasm": "features/branch-hinting/branch-hints/out.wasm",
-      "wat": "features/branch-hinting/branch-hints/test.wat",
-      "export": "test",
-      "args": [],
-      "expected": [
-        "45"
-      ],
-      "expect_trap": false,
-      "validate_features": "mvp",
-      "spec_ops": [
-        "@metadata.code.branch_hint likely (01)",
-        "@metadata.code.branch_hint unlikely (00)"
-      ],
-      "bytes": 136,
-      "sha256": "4b0126735ad97b5a0a4bf61dbf751d457d54f430d626cc3719273f7b9fcbf920",
+      "bytes": 281,
+      "sha256": "0e8646e14972991ceb400e588244a172eb52e67c921e82708b321e3b56d2e748",
       "oracle": "v8+wasmtime"
     },
     {
       "id": "features/threads/atomics",
       "feature": "threads",
       "case": "atomics",
-      "title": "Shared linear memory, i32/i64 atomic load/store/RMW/cmpxchg, sub-word atomics, fence, notify & non-blocking wait",
+      "title": "Shared linear memory, i32/i64 atomic RMW/cmpxchg (hit & miss), sub-word atomics, fence, notify & wait32/wait64",
       "wasm": "features/threads/atomics/out.wasm",
       "wat": "features/threads/atomics/test.wat",
       "export": "test",
       "args": [],
       "expected": [
-        "2501"
+        "2545"
       ],
       "expect_trap": false,
       "validate_features": "threads",
       "spec_ops": [
         "shared memory",
         "i32/i64 atomic.load/store/rmw.*",
-        "8_u/16_u/32_u atomics",
+        "cmpxchg hit & miss",
+        "8_u atomics",
         "atomic.fence",
         "memory.atomic.notify",
-        "memory.atomic.wait32"
+        "memory.atomic.wait32/wait64"
       ],
-      "bytes": 265,
-      "sha256": "23db56ae81fa1c2086c385f0716ea101bd4f2dfb7594c96eeda164a30f533291",
+      "bytes": 297,
+      "sha256": "bfce612807c50b49b758cc680991d62cdd2f12108b33fa14ee3babf43985f821",
       "oracle": "v8"
     },
     {
@@ -774,6 +790,25 @@
       "bytes": 102,
       "sha256": "725bb70c171ddbfe74d6a7f139e1a3265ca3b6681fe4241f48e87cfc214f0b31",
       "oracle": "wasmtime"
+    },
+    {
+      "id": "features/custom-page-sizes/page-size-1-bounds-trap",
+      "feature": "custom-page-sizes",
+      "case": "page-size-1-bounds-trap",
+      "title": "Custom page size (pagesize 1) must enforce 1-byte page bounds (byte 64 of 64-byte memory traps)",
+      "wasm": "features/custom-page-sizes/page-size-1-bounds-trap/out.wasm",
+      "wat": "features/custom-page-sizes/page-size-1-bounds-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "custom-page-sizes",
+      "spec_ops": [
+        "(memory 64 64 (pagesize 1)) strict bounds trap"
+      ],
+      "bytes": 65,
+      "sha256": "cd1efa7814fed47522781220579ff93b2dafd424bfa6eb69fd3495c228265a80",
+      "oracle": "wasmtime-trap"
     },
     {
       "id": "features/legacy-exceptions/try-catch-rethrow",

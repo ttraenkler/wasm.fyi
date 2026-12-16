@@ -47,5 +47,6 @@
   "notes": [
     "Bytecode Alliance WebAssembly Micro Runtime embedded via wasm_export.h C API.",
     "Supports interpreter, Fast JIT, and wamrc AOT compilation."
-  ]
+  ],
+  "ecosystem": "Systems"
 }

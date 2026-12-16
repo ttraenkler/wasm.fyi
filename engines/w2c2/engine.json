@@ -39,5 +39,6 @@
     "Compile time includes w2c2 translation plus native C compilation (-O3).",
     "Requires w2c2 binary on PATH and w2c2_base.h (set W2C2_INCLUDE_DIR if non-standard)."
   ],
-  "webassembly_org_name": "w2c2"
+  "webassembly_org_name": "w2c2",
+  "ecosystem": "Systems"
 }

@@ -68,5 +68,6 @@
     "Serial function codegen enforced via --wasm-num-compilation-tasks=1 --no-wasm-async-compilation.",
     "Use --backend=turbofan (--no-liftoff) or --backend=liftoff (--liftoff-only) to isolate tiers."
   ],
-  "webassembly_org_name": "Node.js"
+  "webassembly_org_name": "Node.js",
+  "ecosystem": "JS"
 }

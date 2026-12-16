@@ -37,5 +37,6 @@
   ],
   "notes": [
     "WASI 0.1 / 0.2 / 0.3 and Component Model are provided via optional wago-org/wasi and wago-org/component-model plugins."
-  ]
+  ],
+  "ecosystem": "Go"
 }

@@ -91,6 +91,7 @@ int main(int argc, char **argv) {
     if (strncmp(argv[i], "--backend=", 10) == 0) backend = argv[i] + 10;
   }
 
+  WasmEdge_LogOff();
   WasmEdge_ConfigureContext *conf = WasmEdge_ConfigureCreate();
   WasmEdge_VMContext *vm = WasmEdge_VMCreate(conf, NULL);
 

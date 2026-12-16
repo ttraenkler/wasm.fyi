@@ -1,8 +1,56 @@
-import { mkdir, copyFile, cp, writeFile, rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, copyFile, cp, writeFile, rm, readFile, readdir } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
 
 const basePath = (process.env.BASE_PATH || '').replace(/\/$/, '');
 const publicRoot = `https://wasm.fyi${basePath}/`;
+
+async function readJsonSafe(path) {
+	try {
+		return JSON.parse(await readFile(path, 'utf8'));
+	} catch {
+		return null;
+	}
+}
+
+async function discoverActiveMachines() {
+	const root = resolve('machines');
+	const out = [];
+	try {
+		const tiers = await readdir(root, { withFileTypes: true });
+		for (const tier of tiers) {
+			if (!tier.isDirectory() || tier.name.startsWith('.')) continue;
+			const files = await readdir(join(root, tier.name), { withFileTypes: true });
+			for (const f of files) {
+				if (!f.isFile() || !f.name.endsWith('.json')) continue;
+				const spec = await readJsonSafe(join(root, tier.name, f.name));
+				if (!spec?.id || spec.status === 'retired') continue;
+				out.push(spec);
+			}
+		}
+	} catch {
+		// machines/ absent in isolated test builds
+	}
+	return out.sort((a, b) => Number(Boolean(b.default)) - Number(Boolean(a.default)) || (a.slug || a.id).localeCompare(b.slug || b.id));
+}
+
+const [machines, pubManifest, featManifest, featCatalog] = await Promise.all([
+	discoverActiveMachines(),
+	readJsonSafe(resolve('corpora/manifest.json')),
+	readJsonSafe(resolve('corpora/features/manifest.json')),
+	readJsonSafe(resolve('engines/features-catalog.json'))
+]);
+
+const publicCount = Array.isArray(pubManifest?.workloads)
+	? pubManifest.workloads.filter((w) => !String(w.id || '').startsWith('calls/')).length
+	: 0;
+const featureTestCount = Number(featManifest?.count || featManifest?.tests?.length || 0);
+const proposalIds = (featCatalog?.groups ?? [])
+	.flatMap((g) => g.features ?? [])
+	.filter((f) => f.page && f.id)
+	.map((f) => f.id);
+const machineSummary = machines.length
+	? machines.map((m) => `${m.slug || m.id}: ${m.name || m.cpu?.model || m.id} (${m.os}/${m.arch})`).join(', ')
+	: 'bare-metal ARM64 and x86-64 hosts';
 
 const output = resolve('.wasmfyi/frontend-assets');
 await mkdir(output, { recursive: true });
@@ -15,16 +63,16 @@ await copyFile(resolve('static/install.sh'), resolve(output, 'install.sh'));
 await writeFile(resolve(output, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${publicRoot}sitemap.xml\n`);
 await writeFile(
 	resolve(output, 'llms.txt'),
-	`# wasm.fyi\n\nOpen, source-built, reproducible WebAssembly runtime benchmarks (150 public pure Wasm 1.0 MVP workloads + 150 private scorp holdout = 300 workloads total, plus separate host-call FFI tests) and Wasm 1.0/2.0/3.0 feature support across bare-metal ARM64 (darwin-arm64: Apple M4 Max) and x86-64 (linux-amd64-5950x: AMD Ryzen 9 5950X, linux-amd64: AMD Ryzen 7 7800X3D) hosts.\n\n## Endpoints\n- GET /openapi.json — OpenAPI 3.1 machine-readable API specification\n- GET /api/v1/index.json — machines, adapters, corpora, and endpoints\n- GET /api/v1/engines.json — active adapters, backends, versions, and repositories\n- GET /api/v1/features.json — Wasm 1.0/2.0/3.0 feature support matrix and flags\n- GET /api/v1/corpora.json — public pure Wasm 1.0 MVP corpora manifest\n- GET /api/v1/compare — query-oriented filtered runtime comparison\n- GET /api/v1/summary/{machine}.json — category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts\n- GET /api/v1/results/{revision}/{machine}/{engine}.json — citable provenance record\n- GET /api/v1/raw/{machine}/{engine}.json — raw per-launch timing samples\n- GET /llms-full.txt — expanded Markdown reference with live per-machine leaderboards, active engine inventory, and corpus categories\n`,
+	`# wasm.fyi\n\nOpen, source-built, reproducible WebAssembly runtime benchmarks (${publicCount} public pure Wasm 1.0 MVP workloads + private scorp blind-holdout corpus, plus separate host-call FFI tests) and ${featureTestCount} single-shot Wasm spec conformance feature tests across ${machineSummary}.\n\n## Endpoints\n- GET /openapi.json — OpenAPI 3.1 machine-readable API specification\n- GET /api/v1/index.json — machines, engines, corpora, and endpoints\n- GET /api/v1/engines.json — active engines, backends, versions, ecosystems, and repositories\n- GET /api/v1/features.json — Wasm 1.0/2.0/3.0 spec test results and declared support matrix\n- GET /api/v1/corpora.json — public pure Wasm 1.0 MVP corpora manifest\n- GET /api/v1/machines.json — hardware machine declarations\n- GET /api/v1/compare — query-oriented filtered runtime comparison\n- GET /api/v1/summary/{machine}.json — category-weighted geomean ratios, 95% bootstrap CIs, rank intervals, and W/L/T counts\n- GET /api/v1/results/{revision}/{machine}/{engine}.json — citable provenance record\n- GET /api/v1/raw/{machine}/{engine}.json — raw per-launch timing samples\n- GET /llms-full.txt — expanded Markdown reference with live per-machine leaderboards, active engine inventory, and corpus categories\n`,
 );
 await writeFile(
 	resolve(output, 'llms-full.txt'),
-	`# wasm.fyi — Autogenerated Live Data & Technical Reference\n\n> Haven't read /llms.txt yet? Start at https://wasm.fyi/llms.txt first. Live autogenerated machine specs, adapter matrices, per-machine leaderboards, category leaders, and the complete 152-workload catalog are served dynamically at https://wasm.fyi/llms-full.txt.\n`,
+	`# wasm.fyi — Autogenerated Live Data & Technical Reference\n\n> Haven't read /llms.txt yet? Start at https://wasm.fyi/llms.txt first. Live autogenerated machine specs, engine/feature matrices, per-machine leaderboards, category leaders, and the complete ${publicCount}-workload public catalog are served dynamically at https://wasm.fyi/llms-full.txt.\n`,
 );
 await writeFile(
 	resolve(output, 'sitemap.xml'),
 	'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-		['', 'benchmarks/', 'features/', 'simd/', 'gc/', 'memory64/', 'threads/']
+		['', 'benchmarks/', 'features/', 'compare/', 'health/', ...proposalIds.map((id) => `${id}/`)]
 			.map((p) => `<url><loc>${publicRoot}${p}</loc></url>`)
 			.join('') +
 		'</urlset>',
@@ -36,7 +84,7 @@ if (process.env.WASMFYI_PRERENDER_API_ORIGIN) {
 		marker,
 		JSON.stringify({
 			schema: 1,
-			routes: ['/', '/benchmarks', '/features', '/health', '/compare', '/simd', '/gc', '/memory64', '/threads'],
+			routes: ['/', '/benchmarks', '/features', '/health', '/compare', ...proposalIds.map((id) => `/${id}`)],
 		}),
 	);
 } else {

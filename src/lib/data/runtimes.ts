@@ -80,7 +80,7 @@ export function syncRuntimeRegistry(manifests: readonly AdapterManifest[]): Adap
 
 export const RTS: readonly Runtime[] = runtimes;
 export const RTB: Readonly<Record<string, Runtime>> = runtimesById;
-export const SA = ['wasmtime', 'wasmer', 'wazero', 'wago', 'wavm'];
+export const SA: readonly string[] = allAdapters().map((a) => a.id);
 
 const applicationCFG: Cfg[] = [
 	{ id: 'A', rt: 'wasmtime', ver: 'not collected', be: 'cranelift', kind: 'optimizing JIT', col: adapterColor('wasmtime'), hollow: false },

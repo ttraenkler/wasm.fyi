@@ -39,5 +39,6 @@
   "notes": [
     "Bytecode Alliance JVM WebAssembly runtime."
   ],
-  "webassembly_org_name": "Endive"
+  "webassembly_org_name": "Endive",
+  "ecosystem": "JVM"
 }

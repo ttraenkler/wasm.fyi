@@ -48,5 +48,6 @@
     "Serial function codegen enforced via --useConcurrentJIT=false --numberOfWasmCompilerThreads=1.",
     "On Linux, uses standalone WebKitGTK `jsc` shell synced to official Safari / WebKitGTK release builds."
   ],
-  "webassembly_org_name": "Safari"
+  "webassembly_org_name": "Safari",
+  "ecosystem": "JS"
 }

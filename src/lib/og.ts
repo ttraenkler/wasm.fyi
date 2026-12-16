@@ -24,14 +24,15 @@ export interface OgCard {
 	path: string;
 }
 
-export type OgSlug = 'home' | 'benchmarks' | 'features' | 'compare' | 'health' | 'workload' | ProposalId;
+export type StaticOgSlug = 'home' | 'benchmarks' | 'features' | 'compare' | 'health';
+export type OgSlug = StaticOgSlug | 'workload' | ProposalId;
 
 /** Static pages, keyed by image slug. */
-export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage & { card: OgCard }> = {
+export const OG_PAGES: Record<StaticOgSlug, OgPage & { card: OgCard }> = {
 	home: {
 		title: 'wasm.fyi — The reference for WebAssembly runtimes',
 		description: SITE_DESCRIPTION,
-		card: { kicker: 'WebAssembly runtimes', headline: 'The reference for\nWebAssembly runtimes.', subtitle: 'Independent benchmarks, feature support and proposal performance.', path: '' }
+		card: { kicker: 'WebAssembly runtimes', headline: 'The reference for\nWebAssembly runtimes.', subtitle: 'Independent benchmarks and WebAssembly feature testing.', path: '' }
 	},
 	benchmarks: {
 		title: 'Benchmarks · wasm.fyi',
@@ -40,8 +41,8 @@ export const OG_PAGES: Record<Exclude<OgSlug, ProposalId | 'workload'>, OgPage &
 	},
 	features: {
 		title: 'Features · wasm.fyi',
-		description: 'Released engine compatibility, official suite results and feature performance across WebAssembly runtimes.',
-		card: { kicker: 'Features', headline: 'Feature support', subtitle: 'Released engine compatibility, official suite results and feature performance.', path: '/features' }
+		description: 'Latest runtime spec conformance tests and declared WebAssembly proposal support across engines.',
+		card: { kicker: 'Features', headline: 'Feature support', subtitle: 'Latest runtime spec conformance tests and declared proposal support.', path: '/features' }
 	},
 	compare: {
 		title: 'Startup vs throughput · wasm.fyi',
@@ -66,10 +67,11 @@ const fill = (template: string, name: string) => template.replaceAll('{name}', n
 
 function proposalPage(id: ProposalId): OgPage & { card: OgCard } {
 	const p = PROPS[id];
+	const sub = p.q || p.long;
 	return {
 		title: `${p.title} · wasm.fyi`,
-		description: `${p.long}. ${p.q}`,
-		card: { kicker: `Proposal · ${p.ver.replace(/\s*\(.*\)/, '')}`, headline: p.title, subtitle: p.q, path: '/' + id }
+		description: `${p.long}. Spec conformance tests and declared runtime support.`,
+		card: { kicker: `Proposal · ${p.ver.replace(/\s*\(.*\)/, '')}`, headline: p.title, subtitle: sub, path: '/' + id }
 	};
 }
 

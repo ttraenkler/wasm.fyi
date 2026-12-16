@@ -39,5 +39,6 @@
     "Links against libwasmedge C API (install via WasmEdge installer or Homebrew).",
     "Experimental Wasm proposals are toggled via --enable-* flags or WasmEdge_ConfigureAddProposal()."
   ],
-  "webassembly_org_name": "wasmedge"
+  "webassembly_org_name": "wasmedge",
+  "ecosystem": "Systems"
 }

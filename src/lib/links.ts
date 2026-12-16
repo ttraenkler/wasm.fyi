@@ -1,11 +1,15 @@
-import {datasetView} from './api/view.svelte';
+import { datasetView } from './api/view.svelte';
 import { base } from '$app/paths';
 import { hostedPath } from './path';
 import type { ProposalId } from './data/types';
+import featureCatalog from '../../engines/features-catalog.json';
 
 export const siteHref = (path:string)=>{const target=hostedPath(path,base);if(!datasetView.revision||!path.startsWith('/')||path.startsWith('//')||/^\/(?:api|admin|_app)\//.test(path))return target;const [head,hash]=target.split('#');const [pathname,query]=head.split('?');const values=new URLSearchParams(query);if(!values.has('revision'))values.set('revision',datasetView.revision);return pathname+'?'+values.toString()+(hash?'#'+hash:'')};
 
-export const PROPOSAL_IDS: ProposalId[] = ['simd', 'gc', 'memory64', 'threads'];
+export const PROPOSAL_IDS: ProposalId[] = (featureCatalog.groups as Array<{ features: Array<{ id: string; page?: boolean }> }>)
+	.flatMap((g) => g.features)
+	.filter((f) => f.page)
+	.map((f) => f.id);
 
 /** Path for a benchmark detail page. Workload ids may contain `/`, spaces and symbols. */
 export const benchHref = (id: string, tab?: string) =>

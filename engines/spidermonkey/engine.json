@@ -58,5 +58,6 @@
     "Serial function codegen enforced via --no-threads.",
     "Set WASMFYI_SPIDERMONKEY_JS if the shell binary is not named `js` on PATH."
   ],
-  "webassembly_org_name": "Firefox"
+  "webassembly_org_name": "Firefox",
+  "ecosystem": "JS"
 }

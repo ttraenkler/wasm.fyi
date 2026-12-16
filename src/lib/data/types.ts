@@ -1,6 +1,6 @@
 export type CfgId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | `engine:${string}`;
 export type MachineId = 'm1' | 'm2' | 'm3';
-export type ProposalId = 'simd' | 'gc' | 'memory64' | 'threads';
+export type ProposalId = string;
 export type SupportCode = 'y' | 'f' | 'p' | 'n' | '?' | '-';
 export type Status = 'ok' | 'unsupported' | 'disabled' | 'failed' | 'crashed' | 'timeout' | 'nm' | 'na' | 'unavail';
 export type MetricKey = 'compile' | 'rssCompile' | 'inst' | 'rssInst' | 'first' | 'steady' | 'rss';
@@ -72,7 +72,7 @@ export interface FeatureRow {
 export interface Proposal {
 	title: string;
 	long: string;
-	q: string;
+	q?: string;
 	repo: string;
 	ver: string;
 	hist: [string, string][];

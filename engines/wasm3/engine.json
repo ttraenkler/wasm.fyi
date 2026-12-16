@@ -28,5 +28,6 @@
     "Ultra-low RSS C99 threaded-code interpreter designed for embedded targets and microcontrollers.",
     "build.sh fetches wasm3 v0.5.0 source into .src/ if not already cached and compiles a single static C binary."
   ],
-  "webassembly_org_name": "Wasm3"
+  "webassembly_org_name": "Wasm3",
+  "ecosystem": "Systems"
 }

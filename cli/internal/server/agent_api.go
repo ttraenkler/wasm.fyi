@@ -1,9 +1,12 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -971,7 +974,72 @@ func (s *Server) handleV1Provenance(w http.ResponseWriter, snap *bakedSnapshot, 
 }
 
 // buildSitemapXML builds a complete XML sitemap including all main routes and every public workload page.
-func buildSitemapXML(ds *data.Dataset) []byte {
+// datasetCorpusCounts derives live public, private (scorp), FFI, and feature test counts directly from loaded manifests & reports.
+func datasetCorpusCounts(ds *data.Dataset) (pubCount int, pubBytes int64, scorpCount int, ffiCount int, featCount int) {
+	if ds.Corpus != nil {
+		for _, w := range ds.Corpus.Workloads {
+			if strings.HasPrefix(w.ID, "calls/") {
+				ffiCount++
+				continue
+			}
+			pubCount++
+			pubBytes += w.Bytes
+		}
+	}
+	for _, byEng := range ds.Latest {
+		for _, rep := range byEng {
+			if rep.Scorp != nil && rep.Scorp.CorpusCount > scorpCount {
+				scorpCount = rep.Scorp.CorpusCount
+			}
+		}
+	}
+	if ds.FeatureCorpus != nil {
+		featCount = ds.FeatureCorpus.Count
+	}
+	return
+}
+
+// loadProposalPageIDs reads proposal IDs with `page: true` from engines/features-catalog.json.
+func loadProposalPageIDs(adaptersDir string) []string {
+	var cands []string
+	if adaptersDir != "" {
+		cands = append(cands,
+			filepath.Join(adaptersDir, "features-catalog.json"),
+			filepath.Join(filepath.Dir(adaptersDir), "engines", "features-catalog.json"),
+		)
+	}
+	for _, p := range cands {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var doc struct {
+			Groups []struct {
+				Features []struct {
+					ID   string `json:"id"`
+					Page bool   `json:"page"`
+				} `json:"features"`
+			} `json:"groups"`
+		}
+		if err := json.Unmarshal(raw, &doc); err == nil {
+			var ids []string
+			for _, g := range doc.Groups {
+				for _, f := range g.Features {
+					if f.Page && f.ID != "" {
+						ids = append(ids, f.ID)
+					}
+				}
+			}
+			if len(ids) > 0 {
+				return ids
+			}
+		}
+	}
+	return nil
+}
+
+// buildSitemapXML builds /sitemap.xml dynamically from live routes, proposal catalog pages, and public workloads.
+func buildSitemapXML(ds *data.Dataset, adaptersDir string) []byte {
 	lastmod := ds.LoadedAt
 	if len(lastmod) >= 10 {
 		lastmod = lastmod[:10]
@@ -996,12 +1064,11 @@ func buildSitemapXML(ds *data.Dataset) []byte {
 		{"/features/", "0.9"},
 		{"/compare/", "0.7"},
 		{"/health/", "0.5"},
-		{"/simd/", "0.8"},
-		{"/gc/", "0.8"},
-		{"/memory64/", "0.8"},
-		{"/threads/", "0.8"},
 	} {
 		writeURL(p.path, p.prio)
+	}
+	for _, pid := range loadProposalPageIDs(adaptersDir) {
+		writeURL("/"+pid+"/", "0.8")
 	}
 
 	if ds.Corpus != nil {
@@ -1031,12 +1098,27 @@ func buildOpenAPISpec(ds *data.Dataset) []byte {
 		}
 		machineEnums = append(machineEnums, mid)
 	}
+	pubCount, _, scorpCount, _, featCount := datasetCorpusCounts(ds)
+	totalWorkloads := pubCount + scorpCount
+	defMid := ds.DefaultMachineID()
+	defSlug := machineSlugFor(ds, defMid)
+	if defSlug == "" {
+		defSlug = defMid
+	}
+	corpusDesc := fmt.Sprintf("%d public pure Wasm 1.0 MVP workloads", pubCount)
+	if scorpCount > 0 {
+		corpusDesc = fmt.Sprintf("%d public pure Wasm 1.0 MVP workloads + %d private blind-holdout scorp workloads = %d workloads total", pubCount, scorpCount, totalWorkloads)
+	}
+	featDesc := "Wasm 1.0/2.0/3.0 feature support matrix"
+	if featCount > 0 {
+		featDesc = fmt.Sprintf("%d single-shot Wasm spec conformance tests and declared feature support matrix", featCount)
+	}
 	spec := map[string]any{
 		"openapi": "3.1.0",
 		"info": map[string]any{
 			"title":       "wasm.fyi Benchmark & Feature Support API",
 			"version":     "1.0.0",
-			"description": "Open, source-built, reproducible WebAssembly runtime benchmark database (150 public pure Wasm 1.0 MVP workloads + 150 private blind-holdout scorp workloads = 300 workloads total; host-call FFI tests reported separately) and Wasm 1.0/2.0/3.0 feature support matrix. All endpoints are read-only, CORS-enabled, and accept both canonical machine slugs (e.g. official-apple-m4-max) and internal machine IDs (e.g. darwin-arm64).",
+			"description": fmt.Sprintf("Open, source-built, reproducible WebAssembly runtime benchmark database (%s; host-call FFI tests reported separately) and %s. All endpoints are read-only, CORS-enabled, and accept both canonical machine slugs (e.g. %s) and internal machine IDs (e.g. %s).", corpusDesc, featDesc, defSlug, defMid),
 			"license":     map[string]any{"name": "Apache-2.0", "url": "https://github.com/wasm-fyi/wasm.fyi/blob/main/LICENSE"},
 		},
 		"servers": []map[string]any{
@@ -1172,12 +1254,18 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 	meth.WriteString("- **Governance**: https://github.com/wasm-fyi/wasm.fyi/blob/main/GOVERNANCE.md\n\n")
 	meth.WriteString("## Corpus Scope Reconciliation\n\n")
 	meth.WriteString("Different views intentionally default to different cohorts. Always verify the cohort before comparing rankings across endpoints:\n\n")
+	pubCount, _, scorpCount, _, _ := datasetCorpusCounts(ds)
+	totalWorkloads := pubCount + scorpCount
 	meth.WriteString("| Surface | Default Cohort | Pass Filter | Aggregation |\n")
 	meth.WriteString("| --- | --- | --- | --- |\n")
-	meth.WriteString("| Homepage (`/`) & `/benchmarks` | 300 workloads (150 public + 150 private `scorp` aggregate) | 100% passing compilers, shared intersection | Unweighted geometric mean |\n")
-	meth.WriteString("| `/benchmarks?corpora=public` | 150 public workloads | Configurable (default 100% passing compilers) | Geometric or arithmetic mean |\n")
-	meth.WriteString("| `/benchmarks?corpora=private` | 150 private `scorp` holdout workloads (`scorp/aggregate`) | Configurable | Scorp aggregate geomean & RSS |\n")
-	meth.WriteString("| `/api/v1/summary/{machine}.json` | 150 public workloads (FFI call tests reported separately in `host_to_wasm_ns` / `wasm_to_host_ns`) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n")
+	if scorpCount > 0 {
+		fmt.Fprintf(&meth, "| Homepage (`/`) & `/benchmarks` | %d workloads (%d public + %d private `scorp` aggregate) | 100%% passing compilers, shared intersection | Unweighted geometric mean |\n", totalWorkloads, pubCount, scorpCount)
+		fmt.Fprintf(&meth, "| `/benchmarks?corpora=public` | %d public workloads | Configurable (default 100%% passing compilers) | Geometric or arithmetic mean |\n", pubCount)
+		fmt.Fprintf(&meth, "| `/benchmarks?corpora=private` | %d private `scorp` holdout workloads (`scorp/aggregate`) | Configurable | Scorp aggregate geomean & RSS |\n", scorpCount)
+	} else {
+		fmt.Fprintf(&meth, "| Homepage (`/`) & `/benchmarks` | %d public workloads | 100%% passing compilers, shared intersection | Unweighted geometric mean |\n", pubCount)
+	}
+	fmt.Fprintf(&meth, "| `/api/v1/summary/{machine}.json` | %d public workloads (FFI call tests reported separately in `host_to_wasm_ns` / `wasm_to_host_ns`) | All enabled engines (per-engine passing) | Category-weighted & unweighted geomean ratios vs baseline |\n", pubCount)
 	meth.WriteString("| `/api/v1/compare?...` | Caller-selected (`corpora=public|private|all`, `exec`, `lang`, `category`, `invocation=match|embedded|aot|cli|any`) | `coverage=intersection` enforces identical Wasm SHA-256 hashes, matching invocation contracts, and exact holdout vault overlap, and reports all excluded rows + reasons in `exclusions` | `geomean` or `mean` |\n\n")
 	meth.WriteString("## Coverage & Limitations\n\n")
 	meth.WriteString("- **Measured**: Pure Wasm 1.0 MVP execution, single-threaded fresh compilation, instantiation, end-to-end latency, kernel peak RSS per phase, and host ↔ Wasm call latency (`ns/op`).\n")
@@ -1191,9 +1279,9 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 	if ds.FeatureCorpus != nil {
 		fmt.Fprintf(&feat, "- **Spec Test Suite**: %d single-shot conformance tests (`corpora/features/manifest.json`)\n", ds.FeatureCorpus.Count)
 	}
-	feat.WriteString("- **Declared Statuses**: `default`, `flag`, `plugin`, `partial`, `in-progress`, `unsupported`, `not-planned`\n\n")
-	feat.WriteString("| Engine | Runtime | Language | Default | Flag | Plugin | Partial | In Progress | Unsupported | Not Planned | Repository |\n")
-	feat.WriteString("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |\n")
+	feat.WriteString("- **Declared Statuses**: `default`, `flag`, `plugin`, `partial`, `in-progress`, `unsupported`, `not-planned`, `na`\n\n")
+	feat.WriteString("| Engine | Runtime | Ecosystem | Language | Default | Flag | Plugin | Partial | In Progress | Unsupported | Not Planned / N/A | Repository |\n")
+	feat.WriteString("| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |\n")
 	for _, a := range ds.Adapters {
 		nDef, nFlag, nPlug, nPart, nProg, nUns, nNP := 0, 0, 0, 0, 0, 0, 0
 		for _, fs := range a.Features {
@@ -1214,8 +1302,38 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 				nNP++
 			}
 		}
-		fmt.Fprintf(&feat, "| `%s` | %s | %s | %d | %d | %d | %d | %d | %d | %d | %s |\n",
-			a.ID, a.Name, a.Language, nDef, nFlag, nPlug, nPart, nProg, nUns, nNP, a.Repository)
+		fmt.Fprintf(&feat, "| `%s` | %s | %s | %s | %d | %d | %d | %d | %d | %d | %d | %s |\n",
+			a.ID, a.Name, a.Ecosystem, a.Language, nDef, nFlag, nPlug, nPart, nProg, nUns, nNP, a.Repository)
+	}
+	if len(ds.FeatureReports) > 0 {
+		feat.WriteString("\n## Latest Spec Test Results\n\n")
+		for _, mid := range ds.OrderedMachines() {
+			reps := ds.FeatureReports[mid]
+			if len(reps) == 0 {
+				continue
+			}
+			slug := machineSlugFor(ds, mid)
+			fmt.Fprintf(&feat, "### %s (`%s`)\n\n", slug, mid)
+			feat.WriteString("| Engine | Version | Passed | Unsupported | Failed | Run Time |\n")
+			feat.WriteString("| --- | --- | ---: | ---: | ---: | ---: |\n")
+			keys := make([]string, 0, len(reps))
+			for k := range reps {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			sort.Slice(keys, func(i, j int) bool {
+				if reps[keys[i]].Passed != reps[keys[j]].Passed {
+					return reps[keys[i]].Passed > reps[keys[j]].Passed
+				}
+				return keys[i] < keys[j]
+			})
+			for _, k := range keys {
+				r := reps[k]
+				fmt.Fprintf(&feat, "| `%s` | `%s` | %d/%d | %d | %d | %d ms |\n",
+					r.Engine, r.Version, r.Passed, r.Total, r.Unsupported, r.Failed, r.DurationMs)
+			}
+			feat.WriteString("\n")
+		}
 	}
 	out["/llms/features.txt"] = []byte(feat.String())
 

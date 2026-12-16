@@ -48,5 +48,6 @@
     "Supports Cranelift, Singlepass, and optional LLVM compiler backends.",
     "Reports serialized compiled artifact size when available."
   ],
-  "webassembly_org_name": "Wasmer"
+  "webassembly_org_name": "Wasmer",
+  "ecosystem": "Systems"
 }

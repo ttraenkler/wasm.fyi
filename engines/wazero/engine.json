@@ -39,5 +39,6 @@
     "Zero external dependencies, pure Go with no cgo.",
     "CoreFeaturesV2 is enabled by default; experimental features require api.CoreFeatures flags."
   ],
-  "webassembly_org_name": "wazero"
+  "webassembly_org_name": "wazero",
+  "ecosystem": "Go"
 }

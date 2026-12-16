@@ -26,5 +26,6 @@
   ],
   "notes": [
     "Compact Rust WebAssembly interpreter targeting Wasm 1.0."
-  ]
+  ],
+  "ecosystem": "Systems"
 }

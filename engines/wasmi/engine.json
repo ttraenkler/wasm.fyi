@@ -28,5 +28,6 @@
     "Designed for embedded, no_std, and deterministic sandboxing.",
     "Uses eager compilation mode during compile phase so compile latency reflects full translation."
   ],
-  "webassembly_org_name": "Wasmi"
+  "webassembly_org_name": "Wasmi",
+  "ecosystem": "Systems"
 }

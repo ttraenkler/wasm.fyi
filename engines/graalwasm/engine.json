@@ -29,5 +29,6 @@
     "Requires GraalVM JDK 21+ with GraalWasm Polyglot language installed.",
     "Tiered JIT warmup is captured by the harness warmup detector."
   ],
-  "webassembly_org_name": "GraalWasm"
+  "webassembly_org_name": "GraalWasm",
+  "ecosystem": "JVM"
 }

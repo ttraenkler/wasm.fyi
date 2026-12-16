@@ -194,7 +194,7 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 	snap.llmsTxt, snap.llmsFull = buildLLMsTxt(ds, precomputed)
 	snap.llmsPages = buildModularLLMs(ds, precomputed)
 	snap.openAPI = buildOpenAPISpec(ds)
-	snap.sitemapXML = buildSitemapXML(ds)
+	snap.sitemapXML = buildSitemapXML(ds, s.cfg.AdaptersDir)
 
 	// 8. Build deterministic observation ID index for /api/table <-> /api/observation?id=...
 	s.buildObsIndex(snap)
@@ -865,24 +865,31 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	fmt.Fprintf(&fullBuf, "- **Loaded At**: `%s`\n", ds.LoadedAt)
 	fmt.Fprintf(&fullBuf, "- **Declared Machines**: %d (`%s`)\n", len(ds.MachineOrder), strings.Join(ds.MachineOrder, "`, `"))
 	fmt.Fprintf(&fullBuf, "- **Active Adapters**: %d · **Latest Machine×Engine Reports**: %d\n", len(ds.Adapters), totalReports)
+	pubCount, pubBytes, scorpCount, _, featCount := datasetCorpusCounts(ds)
+	totalWorkloads := pubCount + scorpCount
 	if ds.Corpus != nil {
-		pubCount := 0
-		var pubBytes int64
-		for _, w := range ds.Corpus.Workloads {
-			if strings.HasPrefix(w.ID, "calls/") {
-				continue
-			}
-			pubCount++
-			pubBytes += w.Bytes
+		if scorpCount > 0 {
+			fmt.Fprintf(&fullBuf, "- **Public Corpus**: %d pure Wasm 1.0 MVP workloads (%.2f MiB total, `mvp_validated=%v`, generated `%s`) + %d private `scorp` holdout workloads = **%d workloads total** (host ↔ Wasm FFI call latency is tested separately, excluded from corpora)\n",
+				pubCount, float64(pubBytes)/(1024*1024), ds.Corpus.MVPValidated, ds.Corpus.GeneratedAt, scorpCount, totalWorkloads)
+		} else {
+			fmt.Fprintf(&fullBuf, "- **Public Corpus**: %d pure Wasm 1.0 MVP workloads (%.2f MiB total, `mvp_validated=%v`, generated `%s`) (host ↔ Wasm FFI call latency is tested separately, excluded from corpora)\n",
+				pubCount, float64(pubBytes)/(1024*1024), ds.Corpus.MVPValidated, ds.Corpus.GeneratedAt)
 		}
-		fmt.Fprintf(&fullBuf, "- **Public Corpus**: %d pure Wasm 1.0 MVP workloads (%.2f MiB total, `mvp_validated=%v`, generated `%s`) + 150 private `scorp` holdout workloads = **300 workloads total** (host ↔ Wasm FFI call latency is tested separately, excluded from corpora)\n",
-			pubCount, float64(pubBytes)/(1024*1024), ds.Corpus.MVPValidated, ds.Corpus.GeneratedAt)
+	}
+	if featCount > 0 {
+		fmt.Fprintf(&fullBuf, "- **Feature Spec Test Suite**: %d single-shot conformance tests (`corpora/features/manifest.json`, latest runtimes only)\n", featCount)
 	}
 	fullBuf.WriteString("\n")
 
 	fullBuf.WriteString("## Scope Reconciliation & Modular Docs\n\n")
-	fullBuf.WriteString("- **Corpus Counts**: **150** public pure Wasm 1.0 MVP workloads + **150** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **300 workloads total**. Host ↔ Wasm call overhead (`calls/host-to-wasm`, `calls/wasm-to-host`) is a dedicated FFI test reported in `ns/op` separately and never included in application corpus counts or geomeans.\n")
-	fullBuf.WriteString("- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%-passing compilers** over a **shared intersection cohort** across all 300 workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the 150 public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.\n")
+	if scorpCount > 0 {
+		fmt.Fprintf(&fullBuf, "- **Corpus Counts**: **%d** public pure Wasm 1.0 MVP workloads + **%d** private blind-holdout `scorp` workloads (`scorp/aggregate`) = **%d workloads total**. Host ↔ Wasm call overhead (`calls/host-to-wasm`, `calls/wasm-to-host`) is a dedicated FFI test reported in `ns/op` separately and never included in application corpus counts or geomeans.\n",
+			pubCount, scorpCount, totalWorkloads)
+		fmt.Fprintf(&fullBuf, "- **Why UI vs. V1 Summary Rankings Can Differ**: The web homepage (`/`) and `/benchmarks` default to **100%%-passing compilers** over a **shared intersection cohort** across all %d workloads. `/api/v1/summary/{machine}.json` evaluates all enabled engines (including AOT transpilers & interpreters) across the %d public workloads using category-weighted ratios. Use `/api/v1/compare` (see `/openapi.json`) to query any exact filter/cohort programmatically.\n",
+			totalWorkloads, pubCount)
+	} else {
+		fmt.Fprintf(&fullBuf, "- **Corpus Counts**: **%d** public pure Wasm 1.0 MVP workloads. Host ↔ Wasm call overhead (`calls/host-to-wasm`, `calls/wasm-to-host`) is a dedicated FFI test reported in `ns/op` separately and never included in application corpus counts or geomeans.\n", pubCount)
+	}
 	fullBuf.WriteString("- **Focused Agent Docs**: `/llms/methodology.txt`, `/llms/features.txt`, and `/llms/machines/<slug>.txt`.\n\n")
 
 	orderedMids := ds.OrderedMachines()

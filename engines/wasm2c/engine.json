@@ -49,5 +49,6 @@
     "Compile peak RSS is max(wasm2c, C compiler/linker).",
     "Requires wasm2c (from wabt) and wasm-rt-impl.c (set WASM2C_RT_DIR or auto-discovered from wabt)."
   ],
-  "webassembly_org_name": "wasm2c"
+  "webassembly_org_name": "wasm2c",
+  "ecosystem": "Systems"
 }

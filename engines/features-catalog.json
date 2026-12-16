@@ -73,7 +73,69 @@
           "phase": 5,
           "spec": "2.0",
           "url": "https://github.com/WebAssembly/simd/blob/master/proposals/simd/SIMD.md",
-          "webassembly_org_key": "simd"
+          "webassembly_org_key": "simd",
+          "page": true,
+          "details": {
+            "title": "SIMD",
+            "long": "Fixed-width 128-bit SIMD",
+            "repo": "github.com/WebAssembly/simd",
+            "ver": "WebAssembly 2.0",
+            "hist": [
+              [
+                "2017",
+                "Proposal repository created"
+              ],
+              [
+                "2020",
+                "Phase 3 \u2014 implementation"
+              ],
+              [
+                "2021",
+                "Phase 4 \u2014 standardize"
+              ],
+              [
+                "2022",
+                "Merged into WebAssembly 2.0 draft"
+              ]
+            ],
+            "tools": [
+              [
+                "Emscripten",
+                "y",
+                "-msimd128"
+              ],
+              [
+                "clang / wasi-sdk",
+                "y",
+                "-msimd128"
+              ],
+              [
+                "rustc",
+                "y",
+                "-C target-feature=+simd128"
+              ],
+              [
+                "TinyGo",
+                "p",
+                "limited auto-vectorization"
+              ],
+              [
+                "Go (wasip1)",
+                "n",
+                ""
+              ],
+              [
+                "Binaryen",
+                "y",
+                "--enable-simd"
+              ],
+              [
+                "AssemblyScript",
+                "y",
+                "--enable simd"
+              ]
+            ]
+          }
         }
       ]
     },
@@ -119,7 +181,69 @@
           "phase": 5,
           "spec": "3.0",
           "url": "https://github.com/WebAssembly/gc",
-          "webassembly_org_key": "gc"
+          "webassembly_org_key": "gc",
+          "page": true,
+          "details": {
+            "title": "WasmGC",
+            "long": "Garbage-collected structs and arrays",
+            "repo": "github.com/WebAssembly/gc",
+            "ver": "WebAssembly 3.0",
+            "hist": [
+              [
+                "2017",
+                "Proposal started"
+              ],
+              [
+                "2022",
+                "Phase 3 \u2014 implementation"
+              ],
+              [
+                "2023",
+                "Phase 4 \u2014 shipped in Chrome and Firefox"
+              ],
+              [
+                "2025",
+                "Part of WebAssembly 3.0"
+              ]
+            ],
+            "tools": [
+              [
+                "Kotlin/Wasm",
+                "y",
+                "wasmJs / wasmWasi targets"
+              ],
+              [
+                "Dart (dart2wasm)",
+                "y",
+                "dart compile wasm"
+              ],
+              [
+                "J2Wasm (J2CL)",
+                "y",
+                ""
+              ],
+              [
+                "wasm_of_ocaml",
+                "y",
+                ""
+              ],
+              [
+                "Binaryen",
+                "y",
+                "--enable-gc"
+              ],
+              [
+                "Emscripten",
+                "n",
+                "linear memory only"
+              ],
+              [
+                "rustc",
+                "n",
+                ""
+              ]
+            ]
+          }
         },
         {
           "id": "typed-function-references",
@@ -135,7 +259,55 @@
           "phase": 5,
           "spec": "3.0",
           "url": "https://github.com/WebAssembly/memory64/blob/master/proposals/memory64/Overview.md",
-          "webassembly_org_key": "memory64"
+          "webassembly_org_key": "memory64",
+          "page": true,
+          "details": {
+            "title": "Memory64",
+            "long": "64-bit linear memory addressing",
+            "repo": "github.com/WebAssembly/memory64",
+            "ver": "WebAssembly 3.0",
+            "hist": [
+              [
+                "2018",
+                "Proposal started"
+              ],
+              [
+                "2021",
+                "Phase 3 \u2014 implementation"
+              ],
+              [
+                "2025",
+                "Phase 4 and WebAssembly 3.0"
+              ]
+            ],
+            "tools": [
+              [
+                "Emscripten",
+                "y",
+                "-sMEMORY64"
+              ],
+              [
+                "clang / wasi-sdk",
+                "y",
+                "--target=wasm64"
+              ],
+              [
+                "rustc",
+                "p",
+                "wasm64-unknown-unknown (tier 3)"
+              ],
+              [
+                "Binaryen",
+                "y",
+                "--enable-memory64"
+              ],
+              [
+                "Go",
+                "n",
+                ""
+              ]
+            ]
+          }
         },
         {
           "id": "exceptions",
@@ -173,7 +345,59 @@
           "phase": 4,
           "spec": null,
           "url": "https://github.com/WebAssembly/threads/blob/main-legacy/proposals/threads/Overview.md",
-          "webassembly_org_key": "threads"
+          "webassembly_org_key": "threads",
+          "page": true,
+          "details": {
+            "title": "Threads",
+            "long": "Shared memory and atomics",
+            "repo": "github.com/WebAssembly/threads",
+            "ver": "Phase 4 (not yet in a release)",
+            "hist": [
+              [
+                "2017",
+                "Proposal started"
+              ],
+              [
+                "2019",
+                "Shipped in Chrome 74"
+              ],
+              [
+                "2020",
+                "Shipped in Firefox 79"
+              ],
+              [
+                "2023",
+                "Phase 4"
+              ]
+            ],
+            "tools": [
+              [
+                "Emscripten",
+                "y",
+                "-pthread"
+              ],
+              [
+                "clang / wasi-sdk",
+                "y",
+                "wasm32-wasip1-threads"
+              ],
+              [
+                "rustc",
+                "p",
+                "nightly, build-std"
+              ],
+              [
+                "Binaryen",
+                "y",
+                "--enable-threads"
+              ],
+              [
+                "Go",
+                "n",
+                ""
+              ]
+            ]
+          }
         },
         {
           "id": "compact-imports",
@@ -303,6 +527,44 @@
       "id": "na",
       "label": "N/A",
       "description": "Not applicable to this runtime (e.g. JS-only proposals on non-JS hosts)"
+    }
+  ],
+  "core_suites": [
+    {
+      "id": "core-num",
+      "name": "MVP \u00b7 Numeric instructions",
+      "phase": "Core corpus",
+      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#numeric-instructions"
+    },
+    {
+      "id": "core-mem",
+      "name": "MVP \u00b7 Memory instructions",
+      "phase": "Core corpus",
+      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#memory-instructions"
+    },
+    {
+      "id": "core-ctl",
+      "name": "MVP \u00b7 Control flow",
+      "phase": "Core corpus",
+      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#control-instructions"
+    },
+    {
+      "id": "core-tab",
+      "name": "MVP \u00b7 Tables",
+      "phase": "Core corpus",
+      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#table-instructions"
+    },
+    {
+      "id": "core-glb",
+      "name": "MVP \u00b7 Globals",
+      "phase": "Core corpus",
+      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#variable-instructions"
+    },
+    {
+      "id": "core-val",
+      "name": "MVP \u00b7 Structural validation",
+      "phase": "Runtime trap & validation probes",
+      "url": "https://webassembly.github.io/spec/core/valid/index.html"
     }
   ]
 }

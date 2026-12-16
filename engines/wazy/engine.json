@@ -26,5 +26,6 @@
   ],
   "notes": [
     "Pure-Go WebAssembly compiler runtime."
-  ]
+  ],
+  "ecosystem": "Go"
 }

@@ -2,15 +2,19 @@
   (rec
     (type $base (sub (struct (field i32))))
     (type $sub1 (sub final $base (struct (field i32) (field i32))))
+    (type $sub2 (sub final $base (struct (field i32) (field i64))))
   )
   (func (export "test") (result i32)
-    (local $a anyref) (local $b anyref) (local $acc i32)
+    (local $a anyref) (local $b anyref) (local $c anyref) (local $acc i32)
     (local.set $a (struct.new $sub1 (i32.const 11) (i32.const 29)))
+    (local.set $c (struct.new $sub2 (i32.const 5) (i64.const 99)))
     (local.set $b (local.get $a))
     (local.set $acc (ref.eq (ref.cast eqref (local.get $a)) (ref.cast eqref (local.get $b))))
     (local.set $acc (i32.add (local.get $acc) (ref.test (ref $base) (local.get $a))))
+    ;; negative ref.test: $sub2 is NOT a $sub1 -> must return 0 (i32.eqz -> +10)
+    (local.set $acc (i32.add (local.get $acc) (i32.mul (i32.eqz (ref.test (ref $sub1) (local.get $c))) (i32.const 10))))
     (local.set $acc (i32.add (local.get $acc) (struct.get $sub1 1 (ref.cast (ref $sub1) (local.get $a)))))
-    ;; i31ref signed & unsigned
+    ;; i31ref signed
     (local.set $b (ref.i31 (i32.const -7)))
     (local.set $acc (i32.add (local.get $acc) (i31.get_s (ref.cast (ref i31) (local.get $b)))))
     ;; br_on_cast

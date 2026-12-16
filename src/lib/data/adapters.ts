@@ -28,11 +28,14 @@ export interface AdapterFeatureManifest {
 	note?: string;
 }
 
+export type EngineEcosystem = 'JS' | 'Go' | 'JVM' | 'Systems';
+
 export interface AdapterManifest {
 	schema?: number;
 	id: string;
 	name: string;
 	webassembly_org_name?: string;
+	ecosystem?: EngineEcosystem;
 	enabled?: boolean;
 	language?: string;
 	license?: string;
@@ -437,13 +440,13 @@ export function buildCliEngineRegistry(legacyAliases: Record<string, string>): {
 	return { registry, reverse };
 }
 
-/** Ecosystem bucket derived from adapter manifest (JS / Go / JVM / Systems). */
-export function adapterPlatformBucket(rt: string): 'JS' | 'Go' | 'JVM' | 'Systems' {
+/** Ecosystem bucket derived directly from engines/<id>/engine.json (`ecosystem`, then `language`). */
+export function adapterPlatformBucket(rt: string): EngineEcosystem {
 	const k = rt.toLowerCase().replace(/\s+/g, '');
-	const base = k === 'javascriptcore' ? 'jsc' : k.split('-')[0];
+	const base = k.split('-')[0];
 	const ad = adapterMap.get(k) ?? adapterMap.get(base);
 	if (ad) {
-		// JS engines declare active/default/flag/partial/in-progress support for js-string-builtins or jspi.
+		if (ad.ecosystem) return ad.ecosystem;
 		const jsBuiltins = ad.features?.['js-string-builtins']?.status;
 		const jspi = ad.features?.['jspi']?.status;
 		const isJsActive = (s?: string) => Boolean(s && s !== 'na' && s !== 'not-planned' && s !== 'unsupported');
@@ -453,8 +456,5 @@ export function adapterPlatformBucket(rt: string): 'JS' | 'Go' | 'JVM' | 'System
 		if (lang === 'java' || lang === 'kotlin' || lang.includes('jvm')) return 'JVM';
 		return 'Systems';
 	}
-	if (['v8', 'spidermonkey', 'jsc', 'javascriptcore'].includes(base)) return 'JS';
-	if (['wago', 'wazero', 'wazy', 'wasm2go'].includes(base)) return 'Go';
-	if (['graalwasm', 'chicory', 'endive', 'chasm'].includes(base)) return 'JVM';
 	return 'Systems';
 }

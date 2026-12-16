@@ -39,5 +39,6 @@
     "Production config: Cranelift OptLevel::Speed, 4 GiB virtual memory reservation + 64 KiB guard pages, signal-based traps, serial compilation, LTO fat release build.",
     "Experimental proposals are individually toggleable via -W <proposal>=y or Config::wasm_*()."
   ],
-  "webassembly_org_name": "Wasmtime"
+  "webassembly_org_name": "Wasmtime",
+  "ecosystem": "Systems"
 }

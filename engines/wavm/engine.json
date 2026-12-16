@@ -27,5 +27,6 @@
   "notes": [
     "Links against WAVM C++ library / uses `wavm` CLI (`WAVM_PREFIX` or system install).",
     "Uses LLVM optimizing compiler backend."
-  ]
+  ],
+  "ecosystem": "Systems"
 }

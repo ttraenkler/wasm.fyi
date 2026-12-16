@@ -37,5 +37,6 @@
   ],
   "notes": [
     "Ladybird Browser's WebAssembly engine; set WASMFYI_LIBWASM to the standalone wasm runner binary."
-  ]
+  ],
+  "ecosystem": "Systems"
 }

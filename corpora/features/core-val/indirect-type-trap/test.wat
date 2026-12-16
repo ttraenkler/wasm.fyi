@@ -4,6 +4,7 @@
   (table 1 funcref)
   (elem (i32.const 0) $f0)
   (func $f0 (type $t0) (i32.const 7))
+  (func (export "sanity") (result i32) (i32.const 12345))
   (func (export "test") (result i32)
     (call_indirect (type $t1) (i32.const 1) (i32.const 0))
   )

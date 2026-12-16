@@ -37,5 +37,6 @@
     "Formally verified WebAssembly 2.0 validator, fuel-metered VM, and native JIT written in CleverLang (@noabort(strict), zero unsafe, zero heap in generated C).",
     "ARM64 macOS JIT emits native NEON code; Linux x86_64 JIT emits VEX AVX + strict IEEE-754 256-bit AVX2 + BMI2 code.",
     "Built from cleverlang/clever-wasm with CLEVER_TV=strict --require-noabort and host -O3 -mcpu=native / -march=native."
-  ]
+  ],
+  "ecosystem": "Systems"
 }

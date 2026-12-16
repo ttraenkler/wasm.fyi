@@ -131,7 +131,7 @@ int main(int argc, char **argv) {
       if (exec_env) { wasm_runtime_destroy_exec_env(exec_env); exec_env = NULL; }
       if (inst) { wasm_runtime_deinstantiate(inst); inst = NULL; }
       uint64_t t0 = now_ns();
-      inst = wasm_runtime_instantiate(mod, 65536, 65536, errbuf, sizeof(errbuf));
+      inst = wasm_runtime_instantiate(mod, 65536, 0, errbuf, sizeof(errbuf));
       if (inst) exec_env = wasm_runtime_create_exec_env(inst, 65536);
       uint64_t dt = now_ns() - t0;
       if (!inst || !exec_env) printf("{\"ok\":false,\"status\":\"failed\",\"error\":\"%s\"}\n", errbuf);

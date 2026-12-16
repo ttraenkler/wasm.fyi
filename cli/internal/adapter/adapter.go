@@ -49,6 +49,7 @@ type Manifest struct {
 	Enabled            *bool                   `json:"enabled,omitempty"`
 	Name               string                  `json:"name"`
 	WebAssemblyOrgName string                  `json:"webassembly_org_name,omitempty"`
+	Ecosystem          string                  `json:"ecosystem,omitempty"`
 	Language           string                  `json:"language"`
 	License            string                  `json:"license"`
 	Repository         string                  `json:"repository"`
