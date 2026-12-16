@@ -17,13 +17,37 @@
 	import { viewCell } from '$lib/view-data';
 	import { ui } from '$lib/state.svelte';
 	import { supportOf } from '$lib/support';
+	import { inspectWasmBinary, type WasmInspection } from '$lib/wasm-inspect';
 	import featureCatalog from '../../../engines/features-catalog.json';
 
 	type WasmSpecFilter = 'any' | '1.0' | '2.0' | '3.0';
 	type WasiFilter = 'any' | 'wasi-p1' | 'wasi-p2' | 'wasi-p3';
 	type RuntimeTypeFilter = 'any' | 'native' | 'binding' | 'jit' | 'aot' | 'interpreter';
 	type HostFilter = 'any' | BindingEcosystem;
+	type GuestLangFilter =
+		| 'any'
+		| 'rust'
+		| 'rust-wasip1'
+		| 'rust-wasip2'
+		| 'c-cpp'
+		| 'c-pthreads'
+		| 'go-tinygo'
+		| 'zig'
+		| 'assemblyscript'
+		| 'moonbit'
+		| 'kotlin-dart'
+		| 'ocaml-scheme';
 	type WeightKey = 'exec' | 'compile' | 'startup' | 'call' | 'rss' | 'features';
+
+	// Human-readable names for catalog feature IDs (for .wasm inspection chips & missing-feature badges).
+	const FEAT_NAME: Record<string, string> = (() => {
+		const map: Record<string, string> = {};
+		const groups = (featureCatalog as { groups?: Array<{ features?: Array<{ id: string; name: string }> }> }).groups ?? [];
+		for (const g of groups) {
+			for (const f of g.features ?? []) map[f.id] = f.name;
+		}
+		return map;
+	})();
 
 	// Build Wasm 1.0 / 2.0 / 3.0 required feature sets directly from engines/features-catalog.json.
 	const SPEC_IDS: Record<'1.0' | '2.0' | '3.0', string[]> = (() => {
@@ -90,9 +114,61 @@
 	let wasiVer = $state<WasiFilter>('any');
 	let typeFilter = $state<RuntimeTypeFilter>('any');
 	let ecoFilter = $state<HostFilter>('any');
+	let guestLang = $state<GuestLangFilter>('any');
 	let reqProposals = $state<Record<string, boolean>>({});
 	let proposalsOpen = $state(false);
 	let proposalsRoot = $state<HTMLDivElement>();
+
+	// Client-side .wasm binary drop/upload inspector (full-page drag-and-drop)
+	let wasmCheck = $state<WasmInspection | null>(null);
+	let showIncompatible = $state(false);
+	let dragDepth = $state(0);
+	const draggingWasm = $derived(dragDepth > 0);
+	let fileInput = $state<HTMLInputElement>();
+
+	async function handleWasmFile(file: File | undefined | null) {
+		if (!file) return;
+		const buf = new Uint8Array(await file.arrayBuffer());
+		wasmCheck = inspectWasmBinary(buf, file.name);
+		showIncompatible = false;
+	}
+
+	function onWinDragEnter(e: DragEvent) {
+		if (e.dataTransfer?.types?.includes('Files')) {
+			e.preventDefault();
+			dragDepth++;
+		}
+	}
+	function onWinDragOver(e: DragEvent) {
+		if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
+	}
+	function onWinDragLeave() {
+		dragDepth = Math.max(0, dragDepth - 1);
+	}
+	function onWinDrop(e: DragEvent) {
+		if (!e.dataTransfer?.files?.length) return;
+		e.preventDefault();
+		dragDepth = 0;
+		void handleWasmFile(e.dataTransfer.files[0]);
+	}
+
+	const GUEST_LANG_PROFILES: Record<Exclude<GuestLangFilter, 'any'>, { label: string; req: string[] }> = {
+		rust: { label: 'Rust (wasm32-unknown)', req: ['bulk-memory', 'sign-extension'] },
+		'rust-wasip1': { label: 'Rust (wasm32-wasip1)', req: ['wasi-p1', 'bulk-memory', 'sign-extension'] },
+		'rust-wasip2': { label: 'Rust (wasm32-wasip2)', req: ['wasi-p2', 'component-model'] },
+		'c-cpp': { label: 'C / C++ (wasi-sdk)', req: ['wasi-p1', 'bulk-memory', 'sign-extension', 'nontrapping-fptoint'] },
+		'c-pthreads': { label: 'C / C++ (pthreads)', req: ['threads', 'bulk-memory', 'sign-extension', 'nontrapping-fptoint'] },
+		'go-tinygo': { label: 'Go / TinyGo (wasip1)', req: ['wasi-p1', 'bulk-memory', 'sign-extension'] },
+		zig: { label: 'Zig', req: ['bulk-memory', 'sign-extension', 'nontrapping-fptoint'] },
+		assemblyscript: { label: 'AssemblyScript', req: ['bulk-memory', 'sign-extension', 'nontrapping-fptoint'] },
+		moonbit: { label: 'MoonBit (WasmGC)', req: ['gc', 'tail-call', 'reference-types', 'bulk-memory'] },
+		'kotlin-dart': { label: 'Kotlin / Dart (WasmGC)', req: ['gc', 'exceptions', 'tail-call', 'reference-types'] },
+		'ocaml-scheme': { label: 'OCaml / Scheme (WasmGC)', req: ['gc', 'tail-call', 'exceptions', 'reference-types'] }
+	};
+	const GUEST_LANG_OPTS: [GuestLangFilter, string][] = [
+		['any', 'Compiled from: any'],
+		...(Object.entries(GUEST_LANG_PROFILES).map(([k, v]) => [k, v.label]) as [GuestLangFilter, string][])
+	];
 
 	const WASM_SPEC_OPTS: [WasmSpecFilter, string][] = [
 		['any', 'Any Wasm spec'],
@@ -147,7 +223,9 @@
 			wasiVer !== 'any' ||
 			typeFilter !== 'any' ||
 			ecoFilter !== 'any' ||
+			guestLang !== 'any' ||
 			activeProposals.length > 0 ||
+			wasmCheck != null ||
 			Boolean(ui.q.trim())
 	);
 
@@ -157,7 +235,10 @@
 		wasiVer = 'any';
 		typeFilter = 'any';
 		ecoFilter = 'any';
+		guestLang = 'any';
 		reqProposals = {};
+		wasmCheck = null;
+		showIncompatible = false;
 		ui.q = '';
 	}
 
@@ -302,13 +383,38 @@
 			return { ...item, score };
 		});
 
+		const guestReq = guestLang !== 'any' ? GUEST_LANG_PROFILES[guestLang].req : [];
+		const wasmReq = wasmCheck && !wasmCheck.error ? wasmCheck.features : [];
+
 		const withBinding = scored.map((r) => {
 			const matchedBinding =
 				ecoFilter !== 'any' && r.a.ecosystem !== ecoFilter
 					? (r.a.bindings ?? []).find((b) => b.ecosystem === ecoFilter) ?? null
 					: null;
 			const isNativeHost = ecoFilter === 'any' || r.a.ecosystem === ecoFilter;
-			return { ...r, matchedBinding, isNativeHost };
+
+			// Evaluate exact compatibility against an uploaded .wasm binary (default vs flag/plugin vs missing).
+			let wasmCompat: { status: 'ok' | 'flag' | 'missing'; flags: string[]; missing: string[] } | null = null;
+			if (wasmCheck && !wasmCheck.error) {
+				const missing: string[] = [];
+				const flags: string[] = [];
+				for (const fid of wasmReq) {
+					if (!r.supportsFeat(fid, false)) {
+						missing.push(FEAT_NAME[fid] || fid);
+					} else {
+						const d = declaredFeature(r.a.id, fid);
+						if (d?.status === 'flag') flags.push(d.flag || FEAT_NAME[fid] || fid);
+						else if (d?.status === 'plugin') flags.push(d.plugin || `plugin (${FEAT_NAME[fid] || fid})`);
+					}
+				}
+				wasmCompat = {
+					status: missing.length ? 'missing' : flags.length ? 'flag' : 'ok',
+					flags,
+					missing
+				};
+			}
+
+			return { ...r, matchedBinding, isNativeHost, wasmCompat };
 		});
 
 		const filtered = withBinding.filter((r) => {
@@ -326,7 +432,9 @@
 			if (typeFilter === 'interpreter' && !r.hasInterp) return false;
 			if (!r.supportsWasmSpec(wasmSpec)) return false;
 			if (wasiVer !== 'any' && !r.supportsFeat(wasiVer, false)) return false;
+			if (guestReq.some((fid) => !r.supportsFeat(fid, false))) return false;
 			if (activeProposals.some((fid) => !r.supportsFeat(fid, false))) return false;
+			if (r.wasmCompat && r.wasmCompat.status === 'missing' && !showIncompatible) return false;
 			if (q) {
 				const hay = `${r.key} ${r.displayName} ${r.a.id} ${r.a.name} ${r.a.language || ''} ${r.a.license || ''} ${r.a.ecosystem || ''} ${(r.a.backends ?? []).map((b) => `${b.id} ${b.name}`).join(' ')} ${(r.a.bindings ?? []).map((b) => `${b.name} ${b.ecosystem}`).join(' ')}`.toLowerCase();
 				if (!hay.includes(q)) return false;
@@ -334,8 +442,12 @@
 			return true;
 		});
 
+		const compatRank = (s?: 'ok' | 'flag' | 'missing') => (s === 'ok' ? 0 : s === 'flag' ? 1 : 2);
 		if (totalWeight > 0) {
 			filtered.sort((x, y) => {
+				if (x.wasmCompat && y.wasmCompat && x.wasmCompat.status !== y.wasmCompat.status) {
+					return compatRank(x.wasmCompat.status) - compatRank(y.wasmCompat.status);
+				}
 				const sx = x.score ?? -1;
 				const sy = y.score ?? -1;
 				return sy !== sx ? sy - sx : x.displayName.localeCompare(y.displayName);
@@ -351,13 +463,32 @@
 
 		return filtered;
 	});
+
+	const wasmCompatCount = $derived.by(() => {
+		if (!wasmCheck || wasmCheck.error) return null;
+		const compat = rows.filter((r) => r.wasmCompat && r.wasmCompat.status !== 'missing').length;
+		return compat;
+	});
 </script>
 
 <svelte:window
 	onpointerdown={(e) => {
 		if (proposalsOpen && proposalsRoot && !proposalsRoot.contains(e.target as Node)) proposalsOpen = false;
 	}}
+	ondragenter={onWinDragEnter}
+	ondragover={onWinDragOver}
+	ondragleave={onWinDragLeave}
+	ondrop={onWinDrop}
 />
+
+{#if draggingWasm}
+	<div class="drop-overlay" aria-hidden="true">
+		<div class="drop-overlay-box mono">
+			<span class="drop-ico">↓ .wasm</span>
+			<span>Drop your <strong>.wasm</strong> binary anywhere to check runtime compatibility</span>
+		</div>
+	</div>
+{/if}
 
 <svelte:head>
 	<title>Runtimes · wasm.fyi</title>
@@ -371,7 +502,7 @@
 
 <QuadrantChart />
 
-<section class="finder" aria-label="Runtime finder">
+<section class="finder" class:dragging={draggingWasm} aria-label="Runtime finder">
 	<div class="fsec">
 		<div class="fhead">
 			<span class="micro fg3 flab">PRIORITIES</span>
@@ -440,9 +571,61 @@
 				{/if}
 			</div>
 
+			<Select options={GUEST_LANG_OPTS} value={guestLang} onselect={(v) => (guestLang = v)} label="Compiled from Wasm source language" />
 			<Select options={TYPE_OPTS} value={typeFilter} onselect={(v) => (typeFilter = v)} label="Runtime type" />
 			<Select options={ECO_OPTS} value={ecoFilter} onselect={(v) => (ecoFilter = v)} label="Host ecosystem" />
 		</div>
+	</div>
+
+	<div class="fsec wasm-drop-sec">
+		<input
+			bind:this={fileInput}
+			type="file"
+			accept=".wasm,application/wasm"
+			class="sr-only"
+			onchange={(e) => {
+				const f = (e.currentTarget as HTMLInputElement).files?.[0];
+				void handleWasmFile(f);
+				(e.currentTarget as HTMLInputElement).value = '';
+			}}
+		/>
+		{#if !wasmCheck}
+			<button class="drop-strip" onclick={() => fileInput?.click()}>
+				<span class="drop-ico mono">↓ .wasm</span>
+				<span><strong class="fg">Drop a .wasm binary here</strong> (or click to upload) to check which runtimes can run it</span>
+				<span class="drop-note mono fg3">parsed locally · never uploaded</span>
+			</button>
+		{:else if wasmCheck.error}
+			<div class="wasm-err-row">
+				<span class="wasm-err mono small">{wasmCheck.error}</span>
+				<button class="clear small" onclick={() => (wasmCheck = null)}>Clear</button>
+			</div>
+		{:else}
+			<div class="wasm-info">
+				<span class="mono small fg"><strong>{wasmCheck.fileName}</strong></span>
+				<span class="mono micro fg3">{(wasmCheck.bytes / 1024).toFixed(1)} KiB · {wasmCheck.isComponent ? 'Component' : 'Core Wasm'}</span>
+				{#if wasmCheck.producers.length}
+					<span class="mono micro fg3">· {wasmCheck.producers.slice(0, 2).join(', ')}</span>
+				{/if}
+				{#if wasmCompatCount != null}
+					<span class="mono micro fg2">· {wasmCompatCount} compatible</span>
+				{/if}
+			</div>
+			<div class="wasm-chips">
+				{#if wasmCheck.features.length}
+					{#each wasmCheck.features as fid (fid)}
+						<span class="wchip mono">{FEAT_NAME[fid] || fid}</span>
+					{/each}
+				{:else}
+					<span class="wchip mono">Pure Wasm 1.0 (MVP)</span>
+				{/if}
+				<label class="incompat-toggle small fg3">
+					<input type="checkbox" bind:checked={showIncompatible} />
+					Show incompatible
+				</label>
+				<button class="clear small" onclick={() => { wasmCheck = null; showIncompatible = false; }}>Clear file</button>
+			</div>
+		{/if}
 	</div>
 </section>
 
@@ -467,6 +650,17 @@
 			<div class="meta micro fg3">
 				{[r.a.language, r.a.license].filter(Boolean).join(' · ')}
 			</div>
+			{#if r.wasmCompat}
+				<div class="compat-banner mono" class:ok={r.wasmCompat.status === 'ok'} class:flag={r.wasmCompat.status === 'flag'} class:miss={r.wasmCompat.status === 'missing'}>
+					{#if r.wasmCompat.status === 'ok'}
+						✓ Runs out of the box
+					{:else if r.wasmCompat.status === 'flag'}
+						⚑ Needs: {r.wasmCompat.flags.join(', ')}
+					{:else}
+						✕ Missing: {r.wasmCompat.missing.join(', ')}
+					{/if}
+				</div>
+			{/if}
 			{#if r.matchedBinding}
 				<div class="bind-banner mono">
 					{#if r.matchedBinding.url}
@@ -526,11 +720,140 @@
 </div>
 
 <style>
+	.drop-overlay {
+		position: fixed;
+		inset: 0;
+		z-index: 200;
+		background: rgb(0 0 0 / 0.72);
+		backdrop-filter: blur(2px);
+		display: grid;
+		place-items: center;
+		padding: 24px;
+		pointer-events: none;
+	}
+	.drop-overlay-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		padding: 28px 36px;
+		border: 1.5px dashed var(--fg2);
+		background: var(--bg2);
+		color: var(--fg2);
+		font-size: 13px;
+		text-align: center;
+	}
+	.drop-overlay-box strong {
+		color: var(--fg);
+	}
 	.finder {
 		display: flex;
 		flex-direction: column;
 		border: 1px solid var(--line);
 		background: var(--bg2);
+		transition: border-color 0.14s ease;
+	}
+	.finder.dragging {
+		border-style: dashed;
+		border-color: var(--fg2);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		border: 0;
+	}
+	.wasm-drop-sec {
+		background: var(--bg);
+		gap: 8px;
+	}
+	.drop-strip {
+		width: 100%;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		padding: 8px 12px;
+		border: 1px dashed var(--line2);
+		background: var(--bg2);
+		color: var(--fg2);
+		font-size: 12px;
+		cursor: pointer;
+		text-align: left;
+	}
+	.drop-strip:hover {
+		border-color: var(--fg2);
+		background: var(--bg3);
+	}
+	.drop-ico {
+		padding: 1px 7px;
+		font-size: 11px;
+		border: 1px solid var(--line2);
+		background: var(--bg);
+		color: var(--fg);
+	}
+	.drop-note {
+		margin-left: auto;
+		font-size: 11px;
+	}
+	.wasm-err-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.wasm-info {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 6px;
+	}
+	.wasm-chips {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 5px;
+	}
+	.wchip {
+		font-size: 10.5px;
+		padding: 1px 6px;
+		border: 1px solid var(--line2);
+		background: var(--bg2);
+		color: var(--fg);
+	}
+	.incompat-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		margin-left: auto;
+		cursor: pointer;
+	}
+	.wasm-err {
+		color: var(--st-fail);
+	}
+	.compat-banner {
+		font-size: 10.5px;
+		padding: 2px 7px;
+		border: 1px solid var(--line);
+		align-self: flex-start;
+	}
+	.compat-banner.ok {
+		background: oklch(0.76 0.13 160 / 0.16);
+		border-color: oklch(0.76 0.13 160 / 0.5);
+		color: var(--fg);
+	}
+	.compat-banner.flag {
+		background: oklch(0.78 0.14 75 / 0.16);
+		border-color: oklch(0.78 0.14 75 / 0.5);
+		color: var(--fg);
+	}
+	.compat-banner.miss {
+		background: oklch(0.68 0.16 25 / 0.16);
+		border-color: oklch(0.68 0.16 25 / 0.5);
+		color: var(--fg2);
 	}
 	.fsec {
 		padding: 12px 14px;

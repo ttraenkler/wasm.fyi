@@ -22,8 +22,14 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		let w: Why;
 		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) };
 		else if (ui.lang !== 'all' && langOf(c) !== ui.lang) w = { kind: 'lang', text: langOf(c) };
-		else if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) w = { kind: 'spec', text: `no Wasm ${ui.wasmSpec}` };
-		else if (ui.reqFeatures?.length && featureSupport.missingFeatures(c, ui.reqFeatures).length) w = { kind: 'feature', text: `no ${featureSupport.missingFeatures(c, ui.reqFeatures).slice(0, 2).join(', ')}` };
+		else if (ui.wasmSpec && ui.wasmSpec !== 'all' && !featureSupport.supportsSpec(c, ui.wasmSpec)) {
+			const miss = featureSupport.missingSpecFeatures(c, ui.wasmSpec);
+			const detail = miss.length ? ` — missing ${miss.slice(0, 3).join(', ')}${miss.length > 3 ? ` +${miss.length - 3}` : ''}` : '';
+			w = { kind: 'spec', text: `no Wasm ${ui.wasmSpec}${detail}` };
+		} else if (ui.reqFeatures?.length && featureSupport.missingFeatures(c, ui.reqFeatures).length) {
+			const miss = featureSupport.missingFeatures(c, ui.reqFeatures).map((fid) => featureSupport.featureName(fid));
+			w = { kind: 'feature', text: `missing ${miss.slice(0, 2).join(', ')}${miss.length > 2 ? ` +${miss.length - 2}` : ''}` };
+		}
 		else if (ui.hide[id]) w = { kind: 'manual', text: 'hidden' };
 		else if (!ui.scope.hide[id]) w = { kind: 'shown', text: '' };
 		else if (pass != null && pass < ui.passRate) w = { kind: 'pass', text: `below ${ui.passRate}%` };

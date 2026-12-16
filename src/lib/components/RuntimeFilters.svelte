@@ -153,7 +153,14 @@
 					onselect={(v) => (ui.wasmSpec = v)}
 					label="Wasm specification"
 				/>
-				<p class="hint">Requires every standardized feature up through the chosen spec (default or flag).</p>
+				<p class="hint">
+					{#if ui.wasmSpec === 'all'}
+						Requires every standardized feature up through the chosen spec (default or flag).
+					{:else}
+						{@const specNames = featureSupport.specFeatureIds(ui.wasmSpec).map((id) => featureSupport.featureName(id))}
+						Wasm {ui.wasmSpec} requires ({specNames.length}): {specNames.join(', ')}. Hover any dimmed engine in the bar to see which feature it is missing.
+					{/if}
+				</p>
 			</section>
 
 			<section>

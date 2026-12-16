@@ -67,6 +67,14 @@ class FeatureSupportStore {
 		return this.notes[key] ?? this.notes[key.split('-')[0]] ?? null;
 	}
 
+	featureName(id: string): string {
+		for (const g of this.groups) {
+			const f = g.features.find((x) => x.id === id);
+			if (f) return f.name;
+		}
+		return id;
+	}
+
 	specFeatureIds(spec: WasmSpec): string[] {
 		if (spec === 'all') return [];
 		const wanted = spec === '1.0' ? new Set(['1.0']) : spec === '2.0' ? new Set(['1.0', '2.0']) : new Set(['1.0', '2.0', '3.0']);
@@ -77,6 +85,13 @@ class FeatureSupportStore {
 			}
 		}
 		return ids;
+	}
+
+	missingSpecFeatures(c: Cfg, spec: WasmSpec): string[] {
+		if (spec === 'all' || !this.loaded) return [];
+		return this.specFeatureIds(spec)
+			.filter((id) => !this.supportsFeature(c, id, true))
+			.map((id) => this.featureName(id));
 	}
 
 	supportsFeature(c: Cfg, featureId: string, treatNaAsSupported = false): boolean {
