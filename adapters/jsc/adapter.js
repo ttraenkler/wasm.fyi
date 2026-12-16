@@ -3,6 +3,15 @@ const modules = new Map();
 const instances = new Map();
 let nextMod = 1;
 let nextInst = 1;
+let jscVersion = 'jsc';
+if (typeof arguments !== 'undefined' && Array.isArray(arguments)) {
+	for (const a of arguments) {
+		if (typeof a === 'string' && a.startsWith('--version=')) {
+			const v = a.slice('--version='.length).trim();
+			if (v) jscVersion = v;
+		}
+	}
+}
 
 function nowNs() {
 	return Math.round(preciseTime() * 1e9);
@@ -24,7 +33,7 @@ for (;;) {
 	try {
 		const req = JSON.parse(trimmed);
 		if (req.op === 'info') {
-			res = { ok: true, id: 'jsc', version: 'jsc', backend: 'default', kind: 'tiered-jit', capabilities: ['compile', 'instantiate', 'call', 'host_call'] };
+			res = { ok: true, id: 'jsc', version: jscVersion, backend: 'default', kind: 'tiered-jit', capabilities: ['compile', 'instantiate', 'call', 'host_call'] };
 		} else if (req.op === 'compile') {
 			const bytes = readFile(req.path, 'binary');
 			const t0 = nowNs();

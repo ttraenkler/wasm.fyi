@@ -34,9 +34,10 @@
   ],
   "run": ["bash", "run.sh"],
   "notes": [
-    "On macOS, uses system JavaScriptCore jsc (/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc) if `jsc` is not on PATH.",
+    "Release-synced strictly to official Safari / WebKitGTK release dates (never arbitrary WebKit @main nightlies); see scripts/sync-jsc-releases.py.",
+    "On macOS, uses Apple's system JavaScriptCore (/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc), which tracks official Safari/macOS releases.",
     "Serial function codegen enforced via --useConcurrentJIT=false --numberOfWasmCompilerThreads=1.",
-    "On Linux, uses standalone WebKitGTK `jsc` shell."
+    "On Linux, uses standalone WebKitGTK `jsc` shell synced to official Safari / WebKitGTK release builds."
   ],
   "features": {
     "mvp": { "status": "default" },

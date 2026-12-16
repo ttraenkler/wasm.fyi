@@ -74,7 +74,7 @@
       "lock_wrapper": "~/benchmark-lock.py",
       "data_dir": "data",
       "push_after": false,
-      "notes": "Acquires and releases ~/benchmark-lock.py per engine so waiting repos can interleave."
+      "notes": "Acquires and releases atock per engine so waiting repos can interleave. JSC is release-synced strictly to official Safari / WebKitGTK releases via scripts/sync-jsc-releases.py (never arbitrary WebKit @main nightlies)."
     },
     {
       "id": "full-matrix-hub",

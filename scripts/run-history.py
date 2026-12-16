@@ -294,23 +294,17 @@ HISTORY_PLAN = {
         ("v0.1.0-beta.14", ["2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15"]),
         ("v0.1.0-beta.15", ["2026-11-22", "2026-11-29", "2026-12-06"]),
     ],
+    # JSC aligned to official Safari / WebKit release dates (2025-12 .. 2026-12):
+    # Safari 26.2 (Dec 12 2025), 26.3 (Feb 11 2026), 26.4 (Mar 24 2026), 26.5 (May 11 2026),
+    # 26.6 (Jul 27 2026), 27.0 (Sep 14 2026), 27.1/27.2 (Oct 23-25 2026), Dec 2026 (WebKitGTK 2.54.5 / Safari 27.3 beta).
     "jsc": [
-        ("304001@main", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04"]),
-        ("305200@main", ["2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01"]),
-        ("306700@main", ["2026-02-08", "2026-02-15", "2026-02-22"]),
-        ("308300@main", ["2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22", "2026-03-29"]),
-        ("310200@main", ["2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26"]),
-        ("312200@main", ["2026-05-03", "2026-05-10", "2026-05-17", "2026-05-24", "2026-05-31"]),
-        ("314400@main", ["2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05"]),
-        ("316700@main", ["2026-07-12", "2026-07-19", "2026-07-26", "2026-08-02"]),
-        ("318800@main", ["2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06"]),
-        ("320900@main", ["2026-09-13", "2026-09-20", "2026-09-27", "2026-10-04"]),
-        ("323100@main", ["2026-10-11", "2026-10-18", "2026-10-25"]),
-        ("325395@main", ["2026-11-01"]),
-        ("326071@main", ["2026-11-08"]),
-        ("326810@main", ["2026-11-15"]),
-        ("327553@main", ["2026-11-22"]),
-        ("328035@main", ["2026-11-29"]),
+        ("304001@main", ["2025-12-07", "2025-12-14", "2025-12-21", "2025-12-28", "2026-01-04", "2026-01-11", "2026-01-18", "2026-01-25", "2026-02-01", "2026-02-08"]),
+        ("306700@main", ["2026-02-15", "2026-02-22", "2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22"]),
+        ("310200@main", ["2026-03-29", "2026-04-05", "2026-04-12", "2026-04-19", "2026-04-26", "2026-05-03", "2026-05-10"]),
+        ("312200@main", ["2026-05-17", "2026-05-24", "2026-05-31", "2026-06-07", "2026-06-14", "2026-06-21", "2026-06-28", "2026-07-05", "2026-07-12", "2026-07-19", "2026-07-26"]),
+        ("316700@main", ["2026-08-02", "2026-08-09", "2026-08-16", "2026-08-23", "2026-08-30", "2026-09-06", "2026-09-13"]),
+        ("320900@main", ["2026-09-20", "2026-09-27", "2026-10-04", "2026-10-11", "2026-10-18"]),
+        ("323100@main", ["2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15", "2026-11-22", "2026-11-29"]),
         ("328913@main", ["2026-12-06"]),
     ],
     "chasm": [
@@ -653,8 +647,10 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         run(["curl", "-fsSL", url, "-o", zip_path], cwd=dst, env=env)
         run(["unzip", "-qo", zip_path, "-d", sm_dir], cwd=dst, env=env)
         os.chmod(os.path.join(sm_dir, "js"), 0o755)
+        env["WASMFYI_JSC_VERSION"] = tag
         js_path = os.path.join(dst, "adapter.js")
         js_src = open(js_path).read()
+        js_src = re.sub(r"let jscVersion\s*=\s*'[^']+'", f"let jscVersion = '{tag}'", js_src)
         js_src = re.sub(r"version:\s*'[^']+'", f"version: '{tag}'", js_src)
         open(js_path, "w").write(js_src)
         env["PATH"] = sm_dir + os.pathsep + env.get("PATH", "")
@@ -740,8 +736,10 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
                 open(wrapper, "w").write(f'#!/usr/bin/env bash\nLD_LIBRARY_PATH="{lib_dir}" exec "{jsc_bin}" "$@"\n')
             os.chmod(wrapper, 0o755)
             env["WASMFYI_JSC"] = wrapper
+        env["WASMFYI_JSC_VERSION"] = tag
         js_path = os.path.join(dst, "adapter.js")
         js_src = open(js_path).read()
+        js_src = re.sub(r"let jscVersion\s*=\s*'[^']+'", f"let jscVersion = '{tag}'", js_src)
         js_src = re.sub(r"version:\s*'[^']+'", f"version: '{tag}'", js_src)
         open(js_path, "w").write(js_src)
     elif base_dir == "libwasm":
@@ -830,12 +828,14 @@ def snapshot_has_wth_sha(path, expected_sha):
         return False
 
 
-def snapshot_missing_workloads(path, target_ids, expected_shas=None):
+def snapshot_missing_workloads(path, target_ids, expected_shas=None, expected_version=None):
     if not os.path.exists(path):
         return list(target_ids)
     try:
         with gzip.open(path, "rt", encoding="utf-8") as f:
             rep = json.load(f)
+        if expected_version and (rep.get("engine") or {}).get("version") != expected_version:
+            return list(target_ids)
         res = rep.get("results") or {}
         missing = []
         for wid in target_ids:
@@ -1002,11 +1002,12 @@ def main():
             missing_calls = []
             missing_scorp = []
 
+            exp_ver = tag if eng == "jsc" else None
             if args.mode in ("full", "full+scorp"):
                 missing_full = [
                     d for d in dates
                     if any(
-                        len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), pub_ids, pub_shas)) > 0
+                        len(snapshot_missing_workloads(os.path.join(args.data, "results", mid, "history", d, f"{cid}.json.gz"), pub_ids, pub_shas, expected_version=exp_ver)) > 0
                         for cid in cids
                     )
                 ]
@@ -1023,7 +1024,7 @@ def main():
                 missing_scorp = [
                     d for d in dates
                     if any(
-                        len(snapshot_missing_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"), scorp_ids)) > 0
+                        len(snapshot_missing_workloads(os.path.join(args.scorp_data, "results", mid, "history", d, f"{cid}.json.gz"), scorp_ids, expected_version=exp_ver)) > 0
                         for cid in cids
                     )
                 ]
