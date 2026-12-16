@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../backend.schema.json",
+  "id": "tinygo",
+  "name": "TinyGo",
+  "kind": "jit",
+  "toolchain": "tinygo",
+  "args": [
+    "--backend=tinygo"
+  ],
+  "description": "Wago Railshot JIT compiled with TinyGo (LLVM-backed Go toolchain)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "notes": [
+    "WASI 0.1 / 0.2 / 0.3 and Component Model are provided via optional wago-org/wasi and wago-org/component-model plugins."
+  ],
+  "features": {
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default"
+    },
+    "tail-call": {
+      "status": "default"
+    },
+    "extended-const": {
+      "status": "default"
+    },
+    "multi-memory": {
+      "status": "default"
+    },
+    "relaxed-simd": {
+      "status": "default"
+    },
+    "gc": {
+      "status": "default"
+    },
+    "typed-function-references": {
+      "status": "default"
+    },
+    "memory64": {
+      "status": "default"
+    },
+    "exceptions": {
+      "status": "default"
+    },
+    "branch-hinting": {
+      "status": "default"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "wago.WithThreads(true)",
+      "note": "Opt-in runtime setting even when compiled in"
+    },
+    "wide-arithmetic": {
+      "status": "default"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "unsupported"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  },
+  "interfaces": {
+    "wasi-p1": {
+      "status": "plugin",
+      "plugin": "wago-org/wasi",
+      "note": "Available via the wago-org/wasi plugin."
+    },
+    "wasi-p2": {
+      "status": "plugin",
+      "plugin": "wago-org/wasi",
+      "note": "Available via the wago-org/wasi plugin."
+    },
+    "wasi-p3": {
+      "status": "plugin",
+      "flag": "wago add wago-org/wasi",
+      "note": "Provided by official wago-org/wasi plugin"
+    },
+    "component-model": {
+      "status": "plugin",
+      "plugin": "wago-org/component-model",
+      "note": "Available via the wago-org/component-model plugin."
+    }
+  }
+}

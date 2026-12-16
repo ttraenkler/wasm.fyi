@@ -1,0 +1,17 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "wazero",
+  "name": "wazero",
+  "language": "Go",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/tetratelabs/wazero",
+  "website": "https://wazero.io",
+  "color": "oklch(0.72 0.14 305)",
+  "webassembly_org_name": "wazero",
+  "ecosystem": "Go",
+  "backends": [
+    "./backends/compiler/backend.json",
+    "./backends/interpreter/backend.json"
+  ]
+}

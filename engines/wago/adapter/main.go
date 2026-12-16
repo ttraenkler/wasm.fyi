@@ -59,7 +59,7 @@ func wagoVersion() string {
 }
 
 func main() {
-	backend := flag.String("backend", "railshot", "backend id")
+	backend := flag.String("backend", "go", "backend id")
 	flag.Parse()
 
 	cfg := wago.NewRuntimeConfig().

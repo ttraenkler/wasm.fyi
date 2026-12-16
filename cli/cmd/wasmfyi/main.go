@@ -285,7 +285,7 @@ func cmdRun(args []string) {
 				ID:          t.CanonicalID,
 				Label:       t.CanonicalID,
 				Detail:      fmt.Sprintf("%s (%s)", t.Backend.Name, t.Backend.Kind),
-				Recommended: t.Manifest.IsReady(),
+				Recommended: t.IsReady(),
 			})
 		}
 		picked, err := ui.MultiSelect("Select adapters to benchmark:", items)
@@ -309,22 +309,23 @@ func cmdRun(args []string) {
 	}
 
 	// Verify selected adapters are built/ready (auto-building missing ones when --auto-build is enabled).
-	builtAdapters := map[string]bool{}
+	builtDirs := map[string]bool{}
 	for _, t := range targets {
-		if !t.Manifest.IsReady() {
+		if !t.IsReady() {
 			if !autoBuild {
 				ui.FatalHint(fmt.Sprintf("Run `wasmfyi adapters build %s` first (or omit --auto-build=false).", t.Manifest.ID), "adapter %s is not built yet", t.CanonicalID)
 			}
-			if !builtAdapters[t.Manifest.ID] {
+			buildDir := t.EffectiveDir()
+			if !builtDirs[buildDir] {
 				if !jsonOut {
-					fmt.Printf("  %s building adapter %s...\n", ui.Cyan("→"), ui.Bold(t.Manifest.ID))
+					fmt.Printf("  %s building adapter %s...\n", ui.Cyan("→"), ui.Bold(t.CanonicalID))
 				}
-				if err := adapter.BuildAdapter(context.Background(), t.Manifest, os.Stderr, os.Stderr); err != nil {
-					ui.Fatal("auto-build adapter %s failed: %v", t.Manifest.ID, err)
+				if err := adapter.BuildTarget(context.Background(), t, os.Stderr, os.Stderr); err != nil {
+					ui.Fatal("auto-build adapter %s failed: %v", t.CanonicalID, err)
 				}
-				builtAdapters[t.Manifest.ID] = true
+				builtDirs[buildDir] = true
 			}
-			if !t.Manifest.IsReady() {
+			if !t.IsReady() {
 				ui.Fatal("adapter %s is still not ready after build", t.CanonicalID)
 			}
 		}
@@ -617,15 +618,38 @@ func cmdAdapters(args []string) {
 		if len(pos) < 2 {
 			ui.Usage("wasmfyi adapters build <id>")
 		}
-		m := byID[pos[1]]
-		if m == nil {
+		if m := byID[pos[1]]; m != nil {
+			if len(m.Build) > 0 {
+				fmt.Printf("Building adapter %s (%s)...\n", ui.Bold(m.ID), strings.Join(m.Build, " "))
+				if err := adapter.BuildAdapter(context.Background(), m, os.Stdout, os.Stderr); err != nil {
+					ui.Fatal("build %s failed: %v", m.ID, err)
+				}
+			}
+			// Also build any backend-specific adapter overrides under backends/<be>/adapter/.
+			builtDirs := map[string]bool{m.Dir: true}
+			for _, b := range m.Backends {
+				if b.Dir != "" && !builtDirs[b.Dir] && len(b.Build) > 0 {
+					t := adapter.Target{CanonicalID: m.ID + "-" + b.ID, Manifest: m, Backend: b}
+					fmt.Printf("Building backend adapter %s (%s)...\n", ui.Bold(t.CanonicalID), strings.Join(b.Build, " "))
+					if err := adapter.BuildTarget(context.Background(), t, os.Stdout, os.Stderr); err != nil {
+						ui.Fatal("build %s failed: %v", t.CanonicalID, err)
+					}
+					builtDirs[b.Dir] = true
+				}
+			}
+			fmt.Printf("%s Built %s\n", ui.Cyan("✓"), m.ID)
+			return
+		}
+		targets, err := adapter.ResolveSelectors(manifests, []string{pos[1]})
+		if err != nil || len(targets) == 0 {
 			ui.Usage("unknown adapter %q", pos[1])
 		}
-		fmt.Printf("Building adapter %s (%s)...\n", ui.Bold(m.ID), strings.Join(m.Build, " "))
-		if err := adapter.BuildAdapter(context.Background(), m, os.Stdout, os.Stderr); err != nil {
-			ui.Fatal("build %s failed: %v", m.ID, err)
+		t := targets[0]
+		fmt.Printf("Building adapter %s (%s)...\n", ui.Bold(t.CanonicalID), strings.Join(t.EffectiveBuild(), " "))
+		if err := adapter.BuildTarget(context.Background(), t, os.Stdout, os.Stderr); err != nil {
+			ui.Fatal("build %s failed: %v", t.CanonicalID, err)
 		}
-		fmt.Printf("%s Built %s\n", ui.Cyan("✓"), m.ID)
+		fmt.Printf("%s Built %s\n", ui.Cyan("✓"), t.CanonicalID)
 		return
 
 	case "test":
@@ -642,7 +666,7 @@ func cmdAdapters(args []string) {
 		}
 		wls, _ := cm.Resolve([]string{"micro/tiny-add", "kernels/image-blur"})
 		t := targets[0]
-		if !t.Manifest.IsReady() {
+		if !t.IsReady() {
 			ui.FatalHint(fmt.Sprintf("Run `wasmfyi adapters build %s` first.", t.Manifest.ID), "adapter %s is not built", t.CanonicalID)
 		}
 		rep, _, err := runner.RunEngine(context.Background(), t, wls, cm.SHA256, machine.Probe(-1), runner.Options{Launches: 2, Iterations: 3})
@@ -1504,7 +1528,7 @@ func cmdFeatures(args []string) {
 		}
 	} else {
 		for _, t := range allTargets {
-			if t.Manifest.IsReady() {
+			if t.IsReady() {
 				targets = append(targets, t)
 			}
 		}

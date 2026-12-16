@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wasm.fyi/schemas/manifest.schema.json",
+  "title": "wasm.fyi Engine Manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "language",
+    "license",
+    "repository",
+    "backends"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "name": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri"
+    },
+    "website": {
+      "type": "string",
+      "format": "uri"
+    },
+    "color": {
+      "type": "string"
+    },
+    "webassembly_org_name": {
+      "type": "string"
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "darwin/arm64",
+          "darwin/amd64",
+          "linux/arm64",
+          "linux/amd64",
+          "windows/amd64"
+        ]
+      }
+    },
+    "backends": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Relative paths to per-backend manifests (e.g. './backends/go/backend.json') or inline backend objects.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^\\./.*backend\\.json$"
+          },
+          {
+            "$ref": "./backend.schema.json"
+          }
+        ]
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ecosystem": {
+      "type": "string",
+      "enum": [
+        "JS",
+        "Go",
+        "JVM",
+        "Systems"
+      ],
+      "description": "Runtime ecosystem bucket for filtering (JS, Go, JVM, Systems)."
+    },
+    "bindings": {
+      "type": "array",
+      "description": "Official or well-known host language bindings (e.g. cgo, JNI, ctypes).",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mechanism": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Self-declared core WebAssembly proposal support keyed by feature ID from features-catalog.json.",
+      "additionalProperties": {
+        "$ref": "#/$defs/featureState"
+      }
+    },
+    "interfaces": {
+      "type": "object",
+      "description": "Self-declared system interface support (WASI 0.1/0.2/0.3, Component Model) keyed by interface ID.",
+      "additionalProperties": {
+        "$ref": "#/$defs/featureState"
+      }
+    }
+  },
+  "$defs": {
+    "featureState": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "default",
+            "flag",
+            "plugin",
+            "partial",
+            "in-progress",
+            "unsupported",
+            "not-planned",
+            "na"
+          ]
+        },
+        "flag": {
+          "type": "string"
+        },
+        "plugin": {
+          "type": "string"
+        },
+        "since": {
+          "type": "string"
+        },
+        "tracking": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "v8",
+  "name": "V8",
+  "language": "C++",
+  "license": "BSD-3-Clause",
+  "repository": "https://chromium.googlesource.com/v8/v8",
+  "website": "https://v8.dev",
+  "color": "oklch(0.77 0.11 190)",
+  "webassembly_org_name": "Node.js",
+  "ecosystem": "JS",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "v8go",
+      "mechanism": "cgo",
+      "url": "https://github.com/rogchap/v8go"
+    },
+    {
+      "ecosystem": "Systems",
+      "name": "rusty_v8",
+      "mechanism": "FFI",
+      "url": "https://github.com/denoland/rusty_v8"
+    }
+  ],
+  "backends": [
+    "./backends/default/backend.json",
+    "./backends/liftoff/backend.json",
+    "./backends/turbofan/backend.json"
+  ]
+}

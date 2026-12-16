@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.unmock('../view-data');
 import {
 	allAdapters,
+	declaredFeature,
 	mergeAdapterManifests,
 	resolveEngineMeta,
 	uiEngineIdFor
@@ -10,7 +11,27 @@ import { engineMarker } from './engine-marker';
 import { execOf, langOf, platformOf, runtimeRegistry, syncRuntimeRegistry } from './runtimes';
 import { reproductionCommand } from '../reproduce';
 
-describe('data-driven engines from engines/*/{engine.json,features.json}', () => {
+describe('data-driven engines from engines/*/manifest.json + backends/*.json', () => {
+	it('loads unified features + interfaces, per-backend overrides, and backend toolchains cleanly', () => {
+		expect(declaredFeature('wasmtime', 'wasi-p2')?.status).toBe('default');
+		expect(declaredFeature('wasmtime', 'wasi-p3')?.status).toBe('flag');
+		expect(declaredFeature('wasmtime', 'gc', 'cranelift')?.status).toBe('flag');
+		expect(declaredFeature('wasmtime', 'gc', 'winch')?.status).toBe('unsupported');
+		expect(declaredFeature('wasmer', 'simd', 'cranelift')?.status).toBe('default');
+		expect(declaredFeature('wasmer', 'simd', 'singlepass')?.status).toBe('unsupported');
+
+		const wago = allAdapters().find((a) => a.id === 'wago');
+		expect(wago?.backends?.map((b) => [b.id, b.toolchain])).toEqual([
+			['go', 'go'],
+			['tinygo', 'tinygo']
+		]);
+		const wasm2c = allAdapters().find((a) => a.id === 'wasm2c');
+		expect(wasm2c?.backends?.map((b) => [b.id, b.toolchain])).toEqual([
+			['cc', 'cc'],
+			['clang', 'clang'],
+			['gcc', 'gcc']
+		]);
+	});
 	it('auto-discovers cleverwasm with correct metadata, markers, exec model, language, and CLI command', () => {
 		expect(allAdapters().some((a) => a.id === 'cleverwasm')).toBe(true);
 		const rt = runtimeRegistry.find((r) => r.id === 'cleverwasm');

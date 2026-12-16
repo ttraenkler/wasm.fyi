@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../backend.schema.json",
+  "id": "aot",
+  "name": "LLVM AOT (wamrc)",
+  "kind": "aot",
+  "args": [
+    "--backend=aot"
+  ],
+  "description": "Ahead-of-time LLVM compilation via wamrc",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "notes": [
+    "Bytecode Alliance WebAssembly Micro Runtime embedded via wasm_export.h C API.",
+    "Supports interpreter, Fast JIT, and wamrc AOT compilation."
+  ],
+  "features": {
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_SIMD=1",
+      "note": "Compile-time CMake option (enabled by default in release builds)"
+    },
+    "tail-call": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_TAIL_CALL=1"
+    },
+    "extended-const": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_EXTENDED_CONST_EXPR=1"
+    },
+    "multi-memory": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_MULTI_MEMORY=1"
+    },
+    "relaxed-simd": {
+      "status": "unsupported"
+    },
+    "gc": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_GC=1",
+      "note": "Supported behind CMake build option"
+    },
+    "typed-function-references": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_GC=1"
+    },
+    "memory64": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_MEMORY64=1"
+    },
+    "exceptions": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_EXCE_HANDLING=1"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_SHARED_MEMORY=1 -DWAMR_BUILD_LIB_WASI_THREADS=1"
+    },
+    "wide-arithmetic": {
+      "status": "unsupported"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "flag",
+      "flag": "-DWAMR_BUILD_EXCE_HANDLING=1"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  },
+  "interfaces": {
+    "wasi-p1": {
+      "status": "default"
+    },
+    "wasi-p2": {
+      "status": "unsupported"
+    },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "unsupported"
+    }
+  }
+}

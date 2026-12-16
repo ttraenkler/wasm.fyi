@@ -1,0 +1,112 @@
+{
+  "$schema": "../../../backend.schema.json",
+  "id": "compiler",
+  "name": "Wazevo Compiler",
+  "kind": "jit",
+  "default": true,
+  "args": [
+    "--backend=compiler"
+  ],
+  "description": "Zero-cgo native optimizing compiler (Wazevo)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "notes": [
+    "Zero external dependencies, pure Go with no cgo.",
+    "CoreFeaturesV2 is enabled by default; experimental features require api.CoreFeatures flags."
+  ],
+  "features": {
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default"
+    },
+    "tail-call": {
+      "status": "unsupported"
+    },
+    "extended-const": {
+      "status": "unsupported"
+    },
+    "multi-memory": {
+      "status": "unsupported"
+    },
+    "relaxed-simd": {
+      "status": "unsupported"
+    },
+    "gc": {
+      "status": "unsupported"
+    },
+    "typed-function-references": {
+      "status": "unsupported"
+    },
+    "memory64": {
+      "status": "unsupported"
+    },
+    "exceptions": {
+      "status": "unsupported"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "experimental.CoreFeaturesThreads",
+      "note": "Experimental threads proposal behind experimental package flag"
+    },
+    "wide-arithmetic": {
+      "status": "unsupported"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "unsupported"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  },
+  "interfaces": {
+    "wasi-p1": {
+      "status": "default",
+      "note": "Via imports/wasi_snapshot_preview1 package"
+    },
+    "wasi-p2": {
+      "status": "unsupported"
+    },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "unsupported"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "graalwasm",
+  "enabled": false,
+  "name": "GraalWasm",
+  "language": "Java",
+  "license": "UPL-1.0",
+  "repository": "https://github.com/oracle/graal",
+  "website": "https://www.graalvm.org/webassembly/",
+  "color": "oklch(0.70 0.14 35)",
+  "webassembly_org_name": "GraalWasm",
+  "ecosystem": "JVM",
+  "backends": [
+    "./backends/truffle-jit/backend.json"
+  ]
+}

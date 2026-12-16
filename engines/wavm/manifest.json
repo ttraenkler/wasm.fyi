@@ -1,0 +1,15 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "wavm",
+  "name": "WAVM",
+  "language": "C++",
+  "license": "BSD-3-Clause",
+  "repository": "https://github.com/WAVM/WAVM",
+  "website": "https://wavm.github.io",
+  "color": "oklch(0.72 0.14 285)",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/llvm-jit/backend.json"
+  ]
+}

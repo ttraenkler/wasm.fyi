@@ -1,0 +1,16 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "libwasm",
+  "name": "LibWasm",
+  "language": "C++ / Rust",
+  "license": "BSD-2-Clause",
+  "repository": "https://github.com/LadybirdBrowser/ladybird",
+  "website": "https://ladybird.org",
+  "color": "oklch(0.70 0.16 15)",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/interpreter/backend.json",
+    "./backends/jit/backend.json"
+  ]
+}

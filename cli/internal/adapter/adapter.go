@@ -30,18 +30,37 @@ type FeatureState struct {
 }
 
 // Backend describes one selectable backend configuration of a runtime adapter.
+// Backends live at engines/<id>/backends/<backend>/backend.json and are linked from
+// engines/<id>/manifest.json. An optional sibling adapter/ directory under the backend
+// folder overrides the engine's default engines/<id>/adapter/.
 type Backend struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Kind        string   `json:"kind"` // jit | baseline-jit | tiered-jit | aot | interpreter
-	Default     bool     `json:"default,omitempty"`
-	Args        []string `json:"args,omitempty"`
-	NodeFlags   []string `json:"node_flags,omitempty"`
-	ShellFlags  []string `json:"shell_flags,omitempty"`
-	Description string   `json:"description,omitempty"`
+	ID          string                  `json:"id"`
+	Name        string                  `json:"name"`
+	Kind        string                  `json:"kind"`                // jit | baseline-jit | tiered-jit | aot | interpreter
+	Toolchain   string                  `json:"toolchain,omitempty"` // go | tinygo | gcc | clang | cc | llvm | rustc | zig
+	Default     bool                    `json:"default,omitempty"`
+	Args        []string                `json:"args,omitempty"`
+	NodeFlags   []string                `json:"node_flags,omitempty"`
+	ShellFlags  []string                `json:"shell_flags,omitempty"`
+	Build       []string                `json:"build,omitempty"`
+	Run         []string                `json:"run,omitempty"`
+	Description string                  `json:"description,omitempty"`
+	Platforms   []string                `json:"platforms,omitempty"`
+	Features    map[string]FeatureState `json:"features,omitempty"`
+	Interfaces  map[string]FeatureState `json:"interfaces,omitempty"`
+	Notes       []string                `json:"notes,omitempty"`
+	Dir         string                  `json:"-"` // non-empty when backend has its own adapter/ override
 }
 
-// Manifest mirrors engines/<id>/{engine.json,features.json,adapter/adapter.json}
+// Binding describes an official or well-known host language binding for an engine.
+type Binding struct {
+	Ecosystem string `json:"ecosystem"`
+	Name      string `json:"name"`
+	Mechanism string `json:"mechanism,omitempty"`
+	URL       string `json:"url,omitempty"`
+}
+
+// Manifest mirrors engines/<id>/{engine.json,adapter/adapter.json}
 // or legacy adapters/<id>/adapter.json.
 type Manifest struct {
 	Schema             int                     `json:"schema"`
@@ -57,16 +76,57 @@ type Manifest struct {
 	Color              string                  `json:"color"`
 	Platforms          []string                `json:"platforms"`
 	Backends           []Backend               `json:"backends"`
+	Bindings           []Binding               `json:"bindings,omitempty"`
 	Build              []string                `json:"build,omitempty"`
 	Run                []string                `json:"run"`
 	Notes              []string                `json:"notes,omitempty"`
 	Features           map[string]FeatureState `json:"features"`
+	Interfaces         map[string]FeatureState `json:"interfaces,omitempty"`
 	Dir                string                  `json:"-"`
 }
 
 // IsEnabled reports whether this adapter is active (defaults to true when omitted).
 func (m *Manifest) IsEnabled() bool {
 	return m.Enabled == nil || *m.Enabled
+}
+
+// EffectiveFeatures returns the merged declared feature + interface map for a specific
+// backend (layering engines/<id>/backends/<backend>.json overrides on top of manifest.json).
+func (m *Manifest) EffectiveFeatures(backendID string) map[string]FeatureState {
+	out := make(map[string]FeatureState, len(m.Features)+len(m.Interfaces))
+	for k, v := range m.Features {
+		out[k] = v
+	}
+	for k, v := range m.Interfaces {
+		out[k] = v
+	}
+	if backendID != "" {
+		for _, b := range m.Backends {
+			if b.ID == backendID {
+				for k, v := range b.Features {
+					out[k] = v
+				}
+				for k, v := range b.Interfaces {
+					out[k] = v
+				}
+				break
+			}
+		}
+	}
+	return out
+}
+
+// EffectivePlatforms returns the supported platforms for a specific backend,
+// falling back to manifest.json platforms when the backend does not override them.
+func (m *Manifest) EffectivePlatforms(backendID string) []string {
+	if backendID != "" {
+		for _, b := range m.Backends {
+			if b.ID == backendID && len(b.Platforms) > 0 {
+				return b.Platforms
+			}
+		}
+	}
+	return m.Platforms
 }
 
 // Target is a resolved (adapter, backend) pair identified by canonical ID (e.g. "wasmtime-cranelift").
@@ -76,9 +136,112 @@ type Target struct {
 	Backend     Backend
 }
 
+// loadBackendFile parses engines/<id>/backends/<be>/backend.json and detects
+// any per-backend adapter/ override directory next to it.
+func loadBackendFile(bp, defaultID string) (Backend, error) {
+	braw, err := os.ReadFile(bp)
+	if err != nil {
+		return Backend{}, err
+	}
+	var b Backend
+	if err := json.Unmarshal(braw, &b); err != nil {
+		return Backend{}, fmt.Errorf("parse %s: %w", bp, err)
+	}
+	if b.ID == "" {
+		b.ID = defaultID
+	}
+	// Check for optional per-backend adapter override: engines/<id>/backends/<be>/adapter/
+	beAdapterDir := filepath.Join(filepath.Dir(bp), "adapter")
+	if st, serr := os.Stat(beAdapterDir); serr == nil && st.IsDir() {
+		b.Dir = beAdapterDir
+		adJSON := filepath.Join(beAdapterDir, "adapter.json")
+		if araw, aerr := os.ReadFile(adJSON); aerr == nil {
+			var am struct {
+				Build []string `json:"build,omitempty"`
+				Run   []string `json:"run,omitempty"`
+			}
+			if uerr := json.Unmarshal(araw, &am); uerr != nil {
+				return Backend{}, fmt.Errorf("parse %s: %w", adJSON, uerr)
+			}
+			if len(b.Build) == 0 {
+				b.Build = am.Build
+			}
+			if len(b.Run) == 0 {
+				b.Run = am.Run
+			}
+		} else {
+			if len(b.Build) == 0 {
+				if _, err := os.Stat(filepath.Join(beAdapterDir, "build.sh")); err == nil {
+					b.Build = []string{"./build.sh"}
+				}
+			}
+			if len(b.Run) == 0 {
+				if _, err := os.Stat(filepath.Join(beAdapterDir, "run.sh")); err == nil {
+					b.Run = []string{"./run.sh"}
+				}
+			}
+		}
+	}
+	return b, nil
+}
+
+func mergeBackendInto(list []Backend, ov Backend) []Backend {
+	for i := range list {
+		if list[i].ID == ov.ID {
+			if ov.Name != "" {
+				list[i].Name = ov.Name
+			}
+			if ov.Kind != "" {
+				list[i].Kind = ov.Kind
+			}
+			if ov.Toolchain != "" {
+				list[i].Toolchain = ov.Toolchain
+			}
+			if ov.Default {
+				list[i].Default = true
+			}
+			if ov.Description != "" {
+				list[i].Description = ov.Description
+			}
+			if len(ov.Args) > 0 {
+				list[i].Args = ov.Args
+			}
+			if len(ov.NodeFlags) > 0 {
+				list[i].NodeFlags = ov.NodeFlags
+			}
+			if len(ov.ShellFlags) > 0 {
+				list[i].ShellFlags = ov.ShellFlags
+			}
+			if len(ov.Build) > 0 {
+				list[i].Build = ov.Build
+			}
+			if len(ov.Run) > 0 {
+				list[i].Run = ov.Run
+			}
+			if ov.Dir != "" {
+				list[i].Dir = ov.Dir
+			}
+			if len(ov.Platforms) > 0 {
+				list[i].Platforms = ov.Platforms
+			}
+			if len(ov.Features) > 0 {
+				list[i].Features = ov.Features
+			}
+			if len(ov.Interfaces) > 0 {
+				list[i].Interfaces = ov.Interfaces
+			}
+			if len(ov.Notes) > 0 {
+				list[i].Notes = ov.Notes
+			}
+			return list
+		}
+	}
+	return append(list, ov)
+}
+
 // Discover loads every engine/adapter manifest under root, sorted by ID.
-// Supports both the engines/<id>/{engine.json,features.json,adapter/adapter.json}
-// layout and the legacy adapters/<id>/adapter.json layout.
+// Supports engines/<id>/manifest.json (with linked backend.json paths or inline backends)
+// and legacy engine.json / adapters/<id>/adapter.json layouts.
 func Discover(adaptersRoot string) ([]*Manifest, error) {
 	if abs, err := filepath.Abs(adaptersRoot); err == nil {
 		adaptersRoot = abs
@@ -93,16 +256,56 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 			continue
 		}
 		subDir := filepath.Join(adaptersRoot, e.Name())
-		engineJSON := filepath.Join(subDir, "engine.json")
-		if raw, err := os.ReadFile(engineJSON); err == nil {
-			var m Manifest
-			if err := json.Unmarshal(raw, &m); err != nil {
-				return nil, fmt.Errorf("parse %s: %w", engineJSON, err)
+		manifestPath := filepath.Join(subDir, "manifest.json")
+		raw, err := os.ReadFile(manifestPath)
+		if err != nil {
+			// Legacy fallback for historical temp build dirs still using engine.json.
+			manifestPath = filepath.Join(subDir, "engine.json")
+			raw, err = os.ReadFile(manifestPath)
+		}
+		if err == nil {
+			// Decode with flexible Backends (either string file paths or inline Backend objects).
+			type manifestAlias Manifest
+			var aux struct {
+				manifestAlias
+				RawBackends []json.RawMessage `json:"backends"`
 			}
+			if err := json.Unmarshal(raw, &aux); err != nil {
+				return nil, fmt.Errorf("parse %s: %w", manifestPath, err)
+			}
+			m := Manifest(aux.manifestAlias)
 			if !m.IsEnabled() {
 				continue
 			}
-			// Load engines/<id>/features.json if present.
+			m.Backends = nil
+			explicitOrder := false
+			for _, rb := range aux.RawBackends {
+				trimmed := strings.TrimSpace(string(rb))
+				if strings.HasPrefix(trimmed, "\"") {
+					var rel string
+					if err := json.Unmarshal(rb, &rel); err != nil {
+						return nil, fmt.Errorf("parse backend path in %s: %w", manifestPath, err)
+					}
+					bp := filepath.Clean(filepath.Join(subDir, rel))
+					defID := filepath.Base(filepath.Dir(bp))
+					if defID == "backends" || defID == "." {
+						defID = strings.TrimSuffix(filepath.Base(bp), ".json")
+					}
+					b, berr := loadBackendFile(bp, defID)
+					if berr != nil {
+						return nil, berr
+					}
+					m.Backends = mergeBackendInto(m.Backends, b)
+					explicitOrder = true
+				} else if strings.HasPrefix(trimmed, "{") {
+					var b Backend
+					if err := json.Unmarshal(rb, &b); err != nil {
+						return nil, fmt.Errorf("parse inline backend in %s: %w", manifestPath, err)
+					}
+					m.Backends = mergeBackendInto(m.Backends, b)
+				}
+			}
+			// Load legacy engines/<id>/features.json if still present.
 			featJSON := filepath.Join(subDir, "features.json")
 			if fraw, ferr := os.ReadFile(featJSON); ferr == nil {
 				var doc struct {
@@ -111,11 +314,81 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 				if err := json.Unmarshal(fraw, &doc); err != nil {
 					return nil, fmt.Errorf("parse %s: %w", featJSON, err)
 				}
-				if len(doc.Features) > 0 {
+				if len(doc.Features) > 0 && len(m.Features) == 0 {
 					m.Features = doc.Features
 				}
 			}
-			// Load engines/<id>/adapter/adapter.json for build/run commands if present.
+			// Auto-discover any unlinked backends in engines/<id>/backends/<be>/backend.json.
+			beDir := filepath.Join(subDir, "backends")
+			if beEntries, berr := os.ReadDir(beDir); berr == nil {
+				for _, be := range beEntries {
+					var bp, defaultID string
+					if be.IsDir() {
+						bp = filepath.Join(beDir, be.Name(), "backend.json")
+						defaultID = be.Name()
+					} else if strings.HasSuffix(be.Name(), ".json") {
+						bp = filepath.Join(beDir, be.Name())
+						defaultID = strings.TrimSuffix(be.Name(), ".json")
+					} else {
+						continue
+					}
+					b, rerr := loadBackendFile(bp, defaultID)
+					if rerr != nil {
+						if os.IsNotExist(rerr) {
+							continue
+						}
+						return nil, rerr
+					}
+					m.Backends = mergeBackendInto(m.Backends, b)
+				}
+				if !explicitOrder {
+					sort.Slice(m.Backends, func(i, j int) bool {
+						if m.Backends[i].Default != m.Backends[j].Default {
+							return m.Backends[i].Default
+						}
+						return m.Backends[i].ID < m.Backends[j].ID
+					})
+				}
+			}
+			// Derive engine-level defaults from the default backend when manifest.json delegates them to backend.json.
+			if len(m.Backends) > 0 {
+				def := m.Backends[0]
+				for _, b := range m.Backends {
+					if b.Default {
+						def = b
+						break
+					}
+				}
+				if len(m.Platforms) == 0 && len(def.Platforms) > 0 {
+					m.Platforms = append([]string(nil), def.Platforms...)
+				}
+				if len(m.Notes) == 0 && len(def.Notes) > 0 {
+					m.Notes = append([]string(nil), def.Notes...)
+				}
+				if len(m.Features) == 0 && len(def.Features) > 0 {
+					m.Features = make(map[string]FeatureState, len(def.Features))
+					for k, v := range def.Features {
+						m.Features[k] = v
+					}
+				}
+				if len(m.Interfaces) == 0 && len(def.Interfaces) > 0 {
+					m.Interfaces = make(map[string]FeatureState, len(def.Interfaces))
+					for k, v := range def.Interfaces {
+						m.Interfaces[k] = v
+					}
+				}
+			}
+			// Merge declared interfaces (WASI, Component Model) into Features map so
+			// unified feature API consumers (/api/v1/features.json, /api/summary) see both.
+			if len(m.Interfaces) > 0 {
+				if m.Features == nil {
+					m.Features = make(map[string]FeatureState, len(m.Interfaces))
+				}
+				for k, v := range m.Interfaces {
+					m.Features[k] = v
+				}
+			}
+			// Load engines/<id>/adapter/adapter.json for default build/run commands if present.
 			adDir := filepath.Join(subDir, "adapter")
 			adJSON := filepath.Join(adDir, "adapter.json")
 			if araw, aerr := os.ReadFile(adJSON); aerr == nil {
@@ -145,7 +418,7 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 
 		// Legacy adapters/<id>/adapter.json fallback.
 		p := filepath.Join(subDir, "adapter.json")
-		raw, err := os.ReadFile(p)
+		raw, err = os.ReadFile(p)
 		if err != nil {
 			continue
 		}
@@ -181,8 +454,11 @@ func AllTargets(manifests []*Manifest) []Target {
 	return out
 }
 
-// ResolveSelectors maps selectors like "v8", "wasmtime-winch", "wago-railshot" to Targets.
+// ResolveSelectors maps selectors like "v8", "wasmtime-winch", "wago-go" to Targets.
 func ResolveSelectors(manifests []*Manifest, selectors []string) ([]Target, error) {
+	legacySelectorAlias := map[string]string{
+		"wago-railshot": "wago-go",
+	}
 	byCanonical := map[string]Target{}
 	byAdapter := map[string]*Manifest{}
 	for _, m := range manifests {
@@ -198,6 +474,11 @@ func ResolveSelectors(manifests []*Manifest, selectors []string) ([]Target, erro
 		sel := strings.TrimSpace(strings.ToLower(raw))
 		if sel == "" {
 			continue
+		}
+		if _, ok := byCanonical[sel]; !ok {
+			if aliased, hasAlias := legacySelectorAlias[sel]; hasAlias {
+				sel = aliased
+			}
 		}
 		if sel == "all" {
 			for _, t := range AllTargets(manifests) {
@@ -243,16 +524,15 @@ func ResolveSelectors(manifests []*Manifest, selectors []string) ([]Target, erro
 	return resolved, nil
 }
 
-// IsReady reports whether the adapter's runnable binary/script exists locally.
-func (m *Manifest) IsReady() bool {
-	if len(m.Run) == 0 {
+func isRunReady(dir string, run []string) bool {
+	if len(run) == 0 {
 		return false
 	}
-	cmd := m.Run[0]
+	cmd := run[0]
 	if strings.HasPrefix(cmd, "./") || strings.HasPrefix(cmd, "/") {
 		p := cmd
 		if !filepath.IsAbs(p) {
-			p = filepath.Join(m.Dir, p)
+			p = filepath.Join(dir, p)
 		}
 		st, err := os.Stat(p)
 		return err == nil && !st.IsDir()
@@ -260,13 +540,48 @@ func (m *Manifest) IsReady() bool {
 	if _, err := exec.LookPath(cmd); err != nil {
 		return false
 	}
-	if len(m.Run) > 1 && !strings.HasPrefix(m.Run[1], "-") {
-		script := filepath.Join(m.Dir, m.Run[1])
+	if len(run) > 1 && !strings.HasPrefix(run[1], "-") {
+		script := filepath.Join(dir, run[1])
 		if _, err := os.Stat(script); err == nil {
 			return true
 		}
 	}
 	return true
+}
+
+// EffectiveDir returns the backend's override adapter directory when present,
+// otherwise falling back to the engine's default adapter directory.
+func (t Target) EffectiveDir() string {
+	if t.Backend.Dir != "" {
+		return t.Backend.Dir
+	}
+	return t.Manifest.Dir
+}
+
+// EffectiveBuild returns the backend's build command when overridden, else the engine's default.
+func (t Target) EffectiveBuild() []string {
+	if len(t.Backend.Build) > 0 {
+		return t.Backend.Build
+	}
+	return t.Manifest.Build
+}
+
+// EffectiveRun returns the backend's run command when overridden, else the engine's default.
+func (t Target) EffectiveRun() []string {
+	if len(t.Backend.Run) > 0 {
+		return t.Backend.Run
+	}
+	return t.Manifest.Run
+}
+
+// IsReady reports whether this target's effective adapter binary/script exists locally.
+func (t Target) IsReady() bool {
+	return isRunReady(t.EffectiveDir(), t.EffectiveRun())
+}
+
+// IsReady reports whether the adapter's runnable binary/script exists locally.
+func (m *Manifest) IsReady() bool {
+	return isRunReady(m.Dir, m.Run)
 }
 
 // BuildAdapter runs the adapter's declared build command inside its directory.
@@ -281,15 +596,29 @@ func BuildAdapter(ctx context.Context, m *Manifest, stdout, stderr io.Writer) er
 	return cmd.Run()
 }
 
+// BuildTarget runs the target's effective build command (per-backend adapter override if present).
+func BuildTarget(ctx context.Context, t Target, stdout, stderr io.Writer) error {
+	build := t.EffectiveBuild()
+	if len(build) == 0 {
+		return nil
+	}
+	cmd := exec.CommandContext(ctx, build[0], build[1:]...)
+	cmd.Dir = t.EffectiveDir()
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	return cmd.Run()
+}
+
 // CommandLine builds the full executable + arguments for a Target.
 func (t Target) CommandLine() (string, []string) {
-	run := t.Manifest.Run
+	run := t.EffectiveRun()
 	if len(run) == 0 {
 		return "", nil
 	}
+	dir := t.EffectiveDir()
 	bin := run[0]
 	if strings.HasPrefix(bin, "./") {
-		bin = filepath.Join(t.Manifest.Dir, bin)
+		bin = filepath.Join(dir, bin)
 	}
 	var args []string
 	// For Node / JS shells, runtime flags go BEFORE the script path.
@@ -350,7 +679,7 @@ func Start(ctx context.Context, t Target, pinCPU int) (*Session, error) {
 	if cmd == nil {
 		cmd = exec.CommandContext(ctx, bin, args...)
 	}
-	cmd.Dir = t.Manifest.Dir
+	cmd.Dir = t.EffectiveDir()
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -509,7 +838,7 @@ func Scaffold(adaptersRoot, name, lang string) (string, error) {
 	}
 
 	engineDoc := map[string]any{
-		"$schema":    "../engine.schema.json",
+		"$schema":    "../manifest.schema.json",
 		"schema":     1,
 		"id":         id,
 		"name":       strings.ToUpper(id[:1]) + id[1:],
@@ -518,25 +847,32 @@ func Scaffold(adaptersRoot, name, lang string) (string, error) {
 		"repository": "https://github.com/example/" + id,
 		"color":      "oklch(0.74 0.13 210)",
 		"platforms":  []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"},
-		"backends": []Backend{
-			{ID: "default", Name: "Default", Kind: "interpreter", Default: true, Description: "Default backend"},
-		},
-	}
-	rawEngine, _ := json.MarshalIndent(engineDoc, "", "  ")
-	if err := os.WriteFile(filepath.Join(dir, "engine.json"), append(rawEngine, '\n'), 0o644); err != nil {
-		return "", err
-	}
-
-	featuresDoc := map[string]any{
-		"$schema": "../features.schema.json",
-		"schema":  1,
-		"engine":  id,
 		"features": map[string]FeatureState{
 			"simd": {Status: "unsupported"},
 		},
+		"interfaces": map[string]FeatureState{
+			"wasi-p1": {Status: "unsupported"},
+		},
 	}
-	rawFeatures, _ := json.MarshalIndent(featuresDoc, "", "  ")
-	if err := os.WriteFile(filepath.Join(dir, "features.json"), append(rawFeatures, '\n'), 0o644); err != nil {
+	rawEngine, _ := json.MarshalIndent(engineDoc, "", "  ")
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), append(rawEngine, '\n'), 0o644); err != nil {
+		return "", err
+	}
+
+	beDir := filepath.Join(dir, "backends", "default")
+	if err := os.MkdirAll(beDir, 0o755); err != nil {
+		return "", err
+	}
+	beDoc := map[string]any{
+		"$schema":     "../../../backend.schema.json",
+		"id":          "default",
+		"name":        "Default",
+		"kind":        "interpreter",
+		"default":     true,
+		"description": "Default backend",
+	}
+	rawBe, _ := json.MarshalIndent(beDoc, "", "  ")
+	if err := os.WriteFile(filepath.Join(beDir, "backend.json"), append(rawBe, '\n'), 0o644); err != nil {
 		return "", err
 	}
 

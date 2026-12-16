@@ -30,7 +30,7 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 		.join('\n');
 	switch (st) {
 		case 'default':
-			return { glyph: '✓', short: 'supported', label: 'Supported (declared)', color: 'var(--fg)', bg: heatPassRate(1, 1), detail: extra || 'Declared supported by default in engines/<id>/features.json.' };
+			return { glyph: '✓', short: 'supported', label: 'Supported (declared)', color: 'var(--fg)', bg: heatPassRate(1, 1), detail: extra || 'Declared supported by default in engines/<id>/manifest.json.' };
 		case 'flag':
 			return { glyph: '⚐', short: 'flag', label: 'Behind a flag', color: 'var(--fg)', bg: heatPassRate(1, 1), detail: extra || 'Declared available behind an explicit CLI or API flag.' };
 		case 'plugin':

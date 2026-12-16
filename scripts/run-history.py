@@ -791,7 +791,7 @@ BASE_ADAPTER_DIR = {
 
 def adapter_enabled(adapters_dir, eng):
     base = BASE_ADAPTER_DIR.get(eng, eng)
-    for name in ("engine.json", "adapter.json"):
+    for name in ("manifest.json", "engine.json", "adapter.json"):
         p = os.path.join(adapters_dir, base, name)
         if os.path.exists(p):
             try:

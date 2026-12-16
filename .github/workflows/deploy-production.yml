@@ -41,13 +41,13 @@ jobs:
           cp engines/features-catalog.json release/engines/
           for d in engines/*/; do
             id=$(basename "$d")
-            [ -f "$d/engine.json" ] || continue
+            [ -f "$d/manifest.json" ] || continue
             mkdir -p "release/engines/$id" "release/adapters/$id"
-            cp "$d/engine.json" "release/engines/$id/engine.json"
-            cp "$d/engine.json" "release/adapters/$id/engine.json"
-            if [ -f "$d/features.json" ]; then
-              cp "$d/features.json" "release/engines/$id/features.json"
-              cp "$d/features.json" "release/adapters/$id/features.json"
+            cp "$d/manifest.json" "release/engines/$id/manifest.json"
+            cp "$d/manifest.json" "release/adapters/$id/manifest.json"
+            if [ -d "$d/backends" ]; then
+              cp -a "$d/backends" "release/engines/$id/backends"
+              cp -a "$d/backends" "release/adapters/$id/backends"
             fi
             if [ -f "$d/adapter/adapter.json" ]; then
               mkdir -p "release/engines/$id/adapter" "release/adapters/$id/adapter"

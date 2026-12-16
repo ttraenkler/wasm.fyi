@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wasm.fyi/schemas/backend.schema.json",
+  "title": "wasm.fyi Engine Backend Manifest",
+  "description": "Per-backend details and optional overrides (platforms, features, interfaces, args, build/run, notes) living at engines/<engine>/backends/<backend>/backend.json.",
+  "type": "object",
+  "required": ["id", "name", "kind"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string" },
+    "kind": {
+      "type": "string",
+      "enum": ["jit", "baseline-jit", "tiered-jit", "aot", "interpreter"]
+    },
+    "toolchain": {
+      "type": "string",
+      "description": "Compiler or host toolchain behind this backend (e.g. 'go', 'tinygo', 'gcc', 'clang', 'cc', 'llvm', 'rustc', 'zig')."
+    },
+    "default": { "type": "boolean" },
+    "description": { "type": "string" },
+    "args": { "type": "array", "items": { "type": "string" } },
+    "node_flags": { "type": "array", "items": { "type": "string" } },
+    "shell_flags": { "type": "array", "items": { "type": "string" } },
+    "build": { "type": "array", "items": { "type": "string" } },
+    "run": { "type": "array", "items": { "type": "string" } },
+    "platforms": {
+      "type": "array",
+      "description": "Overrides manifest.json platforms when this backend supports a different platform subset.",
+      "items": {
+        "type": "string",
+        "enum": ["darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64", "windows/amd64"]
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Per-backend core Wasm proposal overrides (merged over manifest.json features).",
+      "additionalProperties": { "$ref": "./manifest.schema.json#/$defs/featureState" }
+    },
+    "interfaces": {
+      "type": "object",
+      "description": "Per-backend system interface overrides (merged over manifest.json interfaces).",
+      "additionalProperties": { "$ref": "./manifest.schema.json#/$defs/featureState" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

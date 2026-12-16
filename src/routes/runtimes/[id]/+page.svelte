@@ -235,7 +235,7 @@
 		<h2>Adapter &amp; configuration notes</h2>
 		<ul class="notes small fg2">
 			{#each adapter.backends ?? [] as b (b.id)}
-				{#if b.description}<li><strong class="fg">{b.name || b.id}:</strong> {b.description}</li>{/if}
+				{#if b.description}<li><strong class="fg">{b.name || b.id}{#if b.toolchain} <span class="mono micro fg3">({b.toolchain})</span>{/if}:</strong> {b.description}</li>{/if}
 			{/each}
 			{#each adapter.notes ?? [] as n (n)}
 				<li>{n}</li>

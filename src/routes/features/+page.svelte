@@ -59,7 +59,7 @@
 	type CompatView = { text: string; bg: string; color: string; full: boolean; score: number; isPlugin?: boolean; isFlag?: boolean; tip: string; href?: string; open?: () => void };
 
 	function declaredView(f: (typeof FEATURE_ROWS)[number], e: Engine): CompatView | null {
-		const decl = declaredFeature(e.rt, f.id);
+		const decl = declaredFeature(e.rt, f.id, e.be);
 		if (!decl) return null;
 		const d = declaredSupportCell(decl);
 		const stats: [string, string][] = [];
@@ -295,7 +295,7 @@
 
 <PageHead title="Features">
 	{#snippet sub()}
-		Latest-runtime spec conformance tests and declared support from <code>engines/*/features.json</code>, cross-referenced with webassembly.org/features.
+		Latest-runtime spec conformance tests and declared support from <code>engines/*/manifest.json</code> (with optional per-backend overrides), cross-referenced with webassembly.org/features.
 	{/snippet}
 </PageHead>
 
@@ -377,7 +377,7 @@
 </div>
 
 <div class="note">
-	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/features.json</code>. See <a href="/api/v1/features.json">/api/v1/features.json</a>.
+	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/manifest.json</code> (and per-backend overrides in <code>backends/&lt;backend&gt;.json</code>). See <a href="/api/v1/features.json">/api/v1/features.json</a>.
 </div>
 
 <style>

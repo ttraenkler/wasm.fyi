@@ -1,0 +1,16 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "cleverwasm",
+  "name": "cleverWASM",
+  "language": "CleverLang",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/cleverlang/clever-wasm",
+  "website": "https://github.com/cleverlang/clever-wasm",
+  "color": "oklch(0.76 0.14 175)",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/jit/backend.json",
+    "./backends/interpreter/backend.json"
+  ]
+}

@@ -597,7 +597,7 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 			"{\"op\":\"compile\",\"path\":%q}\n{\"op\":\"instantiate\",\"module_id\":\"m1\",\"imports\":%q}\n{\"op\":\"call\",\"instance_id\":\"i1\",\"export\":%q,\"args\":%s,\"samples\":1,\"repeat\":%d}\n{\"op\":\"quit\"}\n",
 			w.AbsPath, w.Imports, w.Export, marshalArgs(w.Args), repeat,
 		)
-		if pc, err := machine.MeasurePerf(ctx, opts.PinCPU, bin, args, t.Manifest.Dir, []byte(stdinPayload)); err == nil && pc != nil {
+		if pc, err := machine.MeasurePerf(ctx, opts.PinCPU, bin, args, t.EffectiveDir(), []byte(stdinPayload)); err == nil && pc != nil {
 			res.Perf = pc
 		}
 	}

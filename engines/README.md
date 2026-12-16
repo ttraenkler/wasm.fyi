@@ -1,23 +1,26 @@
 # `engines/`
 
-Each WebAssembly runtime lives in `engines/<engine-name>/` with three cleanly separated pieces:
+Each WebAssembly runtime lives in `engines/<engine-name>/` with clean, data-driven manifests:
 
 ```text
 engines/
   features-catalog.json        # Canonical feature list cross-referenced with webassembly.org/features
-  engine.schema.json           # JSON Schema for engine.json
-  features.schema.json         # JSON Schema for features.json
+  manifest.schema.json         # JSON Schema for engines/<engine>/manifest.json
+  backend.schema.json          # JSON Schema for engines/<engine>/backends/<backend>/backend.json
   <engine-name>/
-    engine.json                # Runtime metadata, backends, platforms, license, repository, notes
-    features.json              # Self-declared proposal/feature support
-    adapter/                   # Local NDJSON-over-stdio adapter source, build & run scripts
+    manifest.json              # General engine info: metadata, bindings, and "backends": ["./backends/<be>/backend.json"]
+    backends/
+      <backend-id>/
+        backend.json           # Self-contained backend details (name, kind, toolchain, args, platforms, notes, features, interfaces)
+        adapter/               # Optional per-backend adapter override (falls back to engines/<engine>/adapter/)
+    adapter/                   # Default NDJSON-over-stdio adapter source, build & run scripts
       adapter.json             # Build/run execution contract
       ...
 ```
 
-## Declaring Feature Support (`features.json`)
+## Declaring Feature & Interface Support (`manifest.json` + `backends/<be>/backend.json`)
 
-Every feature ID from `engines/features-catalog.json` can declare one of:
+`manifest.json` holds general engine metadata and links its backends via relative paths (`"backends": ["./backends/go/backend.json", "./backends/tinygo/backend.json"]`). Each `backend.json` declares its own `platforms`, `notes`, core WebAssembly proposals under `"features"`, and system interfaces (`wasi-p1`, `wasi-p2`, `wasi-p3`, `component-model`) under `"interfaces"`, plus an optional `"toolchain"` (`go`, `tinygo`, `gcc`, `clang`, `cc`, etc.). If a backend folder includes an `adapter/` directory (e.g. `engines/wago/backends/tinygo/adapter/`), the CLI automatically uses it instead of the engine's default `engines/<engine>/adapter/`. Every ID from `engines/features-catalog.json` can declare one of:
 
 | Status | Meaning | Optional Fields |
 | --- | --- | --- |

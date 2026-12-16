@@ -4,9 +4,14 @@ export interface AdapterBackendManifest {
 	id: string;
 	name: string;
 	kind?: string;
+	toolchain?: string;
 	default?: boolean;
 	args?: string[];
 	description?: string;
+	platforms?: string[];
+	features?: Record<string, AdapterFeatureManifest>;
+	interfaces?: Record<string, AdapterFeatureManifest>;
+	notes?: string[];
 }
 
 export type DeclaredFeatureStatus =
@@ -55,20 +60,15 @@ export interface AdapterManifest {
 	bindings?: AdapterBindingManifest[];
 	notes?: string[];
 	features?: Record<string, AdapterFeatureManifest>;
+	interfaces?: Record<string, AdapterFeatureManifest>;
 }
 
-interface EngineFeaturesDoc {
-	schema?: number;
-	engine?: string;
-	features?: Record<string, AdapterFeatureManifest>;
-}
-
-const rawEngineManifests = import.meta.glob<AdapterManifest>('../../../engines/*/engine.json', {
+const rawEngineManifests = import.meta.glob<AdapterManifest>('../../../engines/*/manifest.json', {
 	eager: true,
 	import: 'default'
 });
 
-const rawEngineFeatures = import.meta.glob<EngineFeaturesDoc>('../../../engines/*/features.json', {
+const rawBackendManifests = import.meta.glob<Partial<AdapterBackendManifest>>('../../../engines/*/backends/*/backend.json', {
 	eager: true,
 	import: 'default'
 });
@@ -92,6 +92,7 @@ const CSS_VAR_COLORS: Record<string, string> = {
 const CANONICAL_TO_UI: Record<string, string> = {
 	'wasmtime-cranelift': 'wasmtime',
 	'wazero-compiler': 'wazero',
+	'wago-go': 'wago-go',
 	'wago-railshot': 'wago-go',
 	'v8-turbofan': 'v8',
 	'v8-default': 'v8',
@@ -178,23 +179,111 @@ function normalizeManifest(raw: AdapterManifest): AdapterManifest {
 	};
 }
 
-// Load engine manifests from engines/*/engine.json + engines/*/features.json.
-const engineFeatureById = new Map<string, Record<string, AdapterFeatureManifest>>();
-for (const [path, doc] of Object.entries(rawEngineFeatures)) {
-	const m = path.match(/engines\/([^/]+)\/features\.json$/);
-	const eid = doc?.engine || m?.[1];
-	if (eid && doc?.features) engineFeatureById.set(eid, doc.features);
-}
-for (const manifest of Object.values(rawEngineManifests)) {
-	if (!manifest?.id) continue;
-	const feats = engineFeatureById.get(manifest.id) ?? manifest.features;
-	adapterMap.set(manifest.id, normalizeManifest({ ...manifest, features: feats }));
+// Collect per-backend definitions from engines/<id>/backends/<be>/backend.json.
+const backendByRelPath = new Map<string, Partial<AdapterBackendManifest>>();
+const backendOverridesByEngine = new Map<string, Map<string, Partial<AdapterBackendManifest>>>();
+for (const [path, ov] of Object.entries(rawBackendManifests)) {
+	const m = path.match(/engines\/([^/]+)\/(.+)$/);
+	if (!m || !ov) continue;
+	const [, engId, relPath] = m;
+	const dirMatch = relPath.match(/^backends\/([^/]+)\/backend\.json$/);
+	const beId = ov.id || dirMatch?.[1] || relPath.replace(/\.json$/, '');
+	const normalizedOv = { ...ov, id: beId };
+	backendByRelPath.set(`${engId}/${relPath}`, normalizedOv);
+	let map = backendOverridesByEngine.get(engId);
+	if (!map) {
+		map = new Map();
+		backendOverridesByEngine.set(engId, map);
+	}
+	map.set(beId, normalizedOv);
 }
 
-export function declaredFeature(rt: string, featureId: string): AdapterFeatureManifest | undefined {
+// Load engine manifests from engines/*/manifest.json + linked engines/*/backends/*/backend.json.
+for (const manifest of Object.values(rawEngineManifests)) {
+	if (!manifest?.id) continue;
+	const ovMap = backendOverridesByEngine.get(manifest.id);
+	const rawBackends = (manifest.backends ?? []) as unknown as Array<string | AdapterBackendManifest>;
+	const backends: AdapterBackendManifest[] = [];
+	let explicitOrder = false;
+
+	for (const entry of rawBackends) {
+		if (typeof entry === 'string') {
+			const cleanRel = entry.replace(/^\.\//, '');
+			const linked = backendByRelPath.get(`${manifest.id}/${cleanRel}`);
+			if (linked?.id && !backends.some((b) => b.id === linked.id)) {
+				backends.push({ id: linked.id, name: linked.name || linked.id, ...linked });
+				explicitOrder = true;
+			}
+		} else if (entry && typeof entry === 'object' && entry.id) {
+			const ov = ovMap?.get(entry.id);
+			backends.push(
+				ov
+					? {
+							...entry,
+							...ov,
+							name: ov.name || entry.name,
+							kind: ov.kind || entry.kind,
+							toolchain: ov.toolchain || entry.toolchain,
+							description: ov.description || entry.description,
+							platforms: ov.platforms?.length ? ov.platforms : entry.platforms,
+							features: ov.features ? { ...(entry.features ?? {}), ...ov.features } : entry.features,
+							interfaces: ov.interfaces ? { ...(entry.interfaces ?? {}), ...ov.interfaces } : entry.interfaces,
+							notes: ov.notes?.length ? ov.notes : entry.notes
+						}
+					: entry
+			);
+		}
+	}
+	if (ovMap) {
+		for (const [beId, ov] of ovMap) {
+			if (!backends.some((b) => b.id === beId)) {
+				backends.push({ id: beId, name: ov.name || beId, ...ov });
+			}
+		}
+	}
+	if (!explicitOrder) {
+		backends.sort((a, b) => Number(Boolean(b.default)) - Number(Boolean(a.default)) || a.id.localeCompare(b.id));
+	}
+
+	// Derive engine-level defaults from the default backend when manifest.json delegates them to backend.json.
+	const defBe = backends.find((b) => b.default) ?? backends[0];
+	const platforms = manifest.platforms?.length ? manifest.platforms : defBe?.platforms ?? [];
+	const notes = manifest.notes?.length ? manifest.notes : defBe?.notes ?? [];
+	const interfaces =
+		manifest.interfaces && Object.keys(manifest.interfaces).length
+			? manifest.interfaces
+			: defBe?.interfaces ?? {};
+	const baseFeatures =
+		manifest.features && Object.keys(manifest.features).length
+			? manifest.features
+			: defBe?.features ?? {};
+	const mergedFeats = { ...baseFeatures, ...interfaces };
+
+	adapterMap.set(
+		manifest.id,
+		normalizeManifest({
+			...manifest,
+			platforms,
+			notes,
+			backends,
+			interfaces,
+			features: mergedFeats
+		})
+	);
+}
+
+export function declaredFeature(rt: string, featureId: string, backendId?: string): AdapterFeatureManifest | undefined {
 	const ad = adapterMap.get(rt);
-	if (!ad?.features) return undefined;
-	return ad.features[featureId];
+	if (!ad) return undefined;
+	if (backendId) {
+		const beNorm = backendId.toLowerCase();
+		const be = (ad.backends ?? []).find(
+			(b) => b.id.toLowerCase() === beNorm || beNorm.startsWith(b.id.toLowerCase() + '-')
+		);
+		const beDecl = be?.features?.[featureId] ?? be?.interfaces?.[featureId];
+		if (beDecl) return beDecl;
+	}
+	return ad.features?.[featureId] ?? ad.interfaces?.[featureId];
 }
 
 function deterministicColor(key: string): string {
@@ -300,11 +389,32 @@ export function mergeAdapterManifests(manifests: readonly AdapterManifest[]): Ad
 	for (const raw of manifests) {
 		if (!raw?.id) continue;
 		const prev = adapterMap.get(raw.id);
+		const prevBackends = new Map((prev?.backends ?? []).map((b) => [b.id, b]));
+		const mergedBackends = (raw.backends?.length ? raw.backends : prev?.backends ?? []).map((b) => {
+			const pb = prevBackends.get(b.id);
+			if (!pb) return b;
+			return {
+				...pb,
+				...b,
+				toolchain: b.toolchain || pb.toolchain,
+				platforms: b.platforms?.length ? b.platforms : pb.platforms,
+				features: b.features && Object.keys(b.features).length ? b.features : pb.features,
+				interfaces: b.interfaces && Object.keys(b.interfaces).length ? b.interfaces : pb.interfaces,
+				notes: b.notes?.length ? b.notes : pb.notes
+			};
+		});
 		const normalized = normalizeManifest({
 			...prev,
 			...raw,
+			backends: mergedBackends,
 			bindings: raw.bindings?.length ? raw.bindings : prev?.bindings,
-			features: raw.features && Object.keys(raw.features).length ? raw.features : prev?.features
+			interfaces: raw.interfaces && Object.keys(raw.interfaces).length ? raw.interfaces : prev?.interfaces,
+			features: {
+				...(prev?.features ?? {}),
+				...(prev?.interfaces ?? {}),
+				...(raw.features ?? {}),
+				...(raw.interfaces ?? {})
+			}
 		});
 		adapterMap.set(normalized.id, normalized);
 		if (!prev) added.push(normalized);

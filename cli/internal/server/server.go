@@ -964,7 +964,7 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	}
 
 	if len(ds.Adapters) > 0 {
-		fullBuf.WriteString("## Active Engines, Backends & Declared Feature Support (`engines/*/{engine.json,features.json}`)\n\n")
+		fullBuf.WriteString("## Active Engines, Backends & Declared Feature Support (`engines/*/manifest.json` + `backends/*.json`)\n\n")
 		fullBuf.WriteString("| Adapter | Runtime | Language | License | Platforms | Backends | Features (default / flag / partial) | Repository |\n")
 		fullBuf.WriteString("| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 		for _, a := range ds.Adapters {

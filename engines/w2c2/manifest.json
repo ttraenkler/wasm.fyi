@@ -1,0 +1,17 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "w2c2",
+  "name": "w2c2",
+  "language": "C",
+  "license": "MIT",
+  "repository": "https://github.com/turbolent/w2c2",
+  "website": "https://github.com/turbolent/w2c2",
+  "color": "oklch(0.75 0.13 45)",
+  "webassembly_org_name": "w2c2",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/cc/backend.json",
+    "./backends/gcc/backend.json"
+  ]
+}

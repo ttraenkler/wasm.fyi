@@ -1,0 +1,18 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "endive",
+  "enabled": false,
+  "name": "Endive",
+  "language": "Java",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/endive",
+  "website": "https://github.com/bytecodealliance/endive",
+  "color": "oklch(0.74 0.12 130)",
+  "webassembly_org_name": "Endive",
+  "ecosystem": "JVM",
+  "backends": [
+    "./backends/interpreter/backend.json",
+    "./backends/jit/backend.json"
+  ]
+}

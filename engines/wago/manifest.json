@@ -1,0 +1,16 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "wago",
+  "name": "Wago",
+  "language": "Go",
+  "license": "MPL-2.0",
+  "repository": "https://github.com/wago-org/wago",
+  "website": "https://wago.sh",
+  "color": "oklch(0.73 0.14 350)",
+  "ecosystem": "Go",
+  "backends": [
+    "./backends/go/backend.json",
+    "./backends/tinygo/backend.json"
+  ]
+}

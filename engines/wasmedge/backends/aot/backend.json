@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../backend.schema.json",
+  "id": "aot",
+  "name": "LLVM AOT",
+  "kind": "aot",
+  "args": [
+    "--backend=aot"
+  ],
+  "description": "WasmEdge LLVM ahead-of-time compiler (wasmedgec)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "notes": [
+    "Links against libwasmedge C API (install via WasmEdge installer or Homebrew).",
+    "Experimental Wasm proposals are toggled via --enable-* flags or WasmEdge_ConfigureAddProposal()."
+  ],
+  "features": {
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default"
+    },
+    "tail-call": {
+      "status": "flag",
+      "flag": "--enable-tail-call"
+    },
+    "extended-const": {
+      "status": "flag",
+      "flag": "--enable-extended-const"
+    },
+    "multi-memory": {
+      "status": "flag",
+      "flag": "--enable-multi-memory"
+    },
+    "relaxed-simd": {
+      "status": "unsupported"
+    },
+    "gc": {
+      "status": "flag",
+      "flag": "--enable-gc"
+    },
+    "typed-function-references": {
+      "status": "flag",
+      "flag": "--enable-function-reference"
+    },
+    "memory64": {
+      "status": "unsupported"
+    },
+    "exceptions": {
+      "status": "flag",
+      "flag": "--enable-exception-handling"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "--enable-threads"
+    },
+    "wide-arithmetic": {
+      "status": "unsupported"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "unsupported"
+    },
+    "esm-integration": {
+      "status": "unsupported"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  },
+  "interfaces": {
+    "wasi-p1": {
+      "status": "default"
+    },
+    "wasi-p2": {
+      "status": "partial",
+      "note": "In progress via wasmedge-wasi-p2 plugin"
+    },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "flag",
+      "flag": "--enable-component"
+    }
+  }
+}

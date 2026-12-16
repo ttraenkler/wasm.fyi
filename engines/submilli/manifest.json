@@ -1,0 +1,15 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "submilli",
+  "name": "Submilli",
+  "language": "Rust",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/submilli/submilli-wasm",
+  "website": "https://github.com/submilli/submilli-wasm",
+  "color": "oklch(0.75 0.11 100)",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/interpreter/backend.json"
+  ]
+}

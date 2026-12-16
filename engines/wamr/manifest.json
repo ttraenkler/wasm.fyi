@@ -1,0 +1,31 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "wamr",
+  "name": "WAMR",
+  "language": "C",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/wasm-micro-runtime",
+  "website": "https://github.com/bytecodealliance/wasm-micro-runtime",
+  "color": "oklch(0.73 0.13 20)",
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "wamr-go",
+      "mechanism": "cgo",
+      "url": "https://github.com/bytecodealliance/wasm-micro-runtime"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "wamr-python",
+      "mechanism": "ctypes",
+      "url": "https://github.com/bytecodealliance/wasm-micro-runtime"
+    }
+  ],
+  "backends": [
+    "./backends/interpreter/backend.json",
+    "./backends/aot/backend.json",
+    "./backends/fast-jit/backend.json"
+  ]
+}

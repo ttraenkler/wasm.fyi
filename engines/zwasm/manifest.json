@@ -1,0 +1,17 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "zwasm",
+  "name": "Zwasm",
+  "language": "Zig",
+  "license": "MIT",
+  "repository": "https://github.com/zwasm/zwasm",
+  "website": "https://github.com/zwasm/zwasm",
+  "color": "oklch(0.78 0.14 65)",
+  "webassembly_org_name": "zwasm",
+  "ecosystem": "Systems",
+  "backends": [
+    "./backends/interpreter/backend.json",
+    "./backends/jit/backend.json"
+  ]
+}

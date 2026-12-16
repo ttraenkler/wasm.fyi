@@ -1,0 +1,18 @@
+{
+  "$schema": "../manifest.schema.json",
+  "schema": 1,
+  "id": "jsc",
+  "name": "JavaScriptCore",
+  "language": "C++",
+  "license": "LGPL-2.1 / BSD-2-Clause",
+  "repository": "https://github.com/WebKit/WebKit",
+  "website": "https://webkit.org",
+  "color": "oklch(0.74 0.12 225)",
+  "webassembly_org_name": "Safari",
+  "ecosystem": "JS",
+  "backends": [
+    "./backends/default/backend.json",
+    "./backends/ipint/backend.json",
+    "./backends/omg/backend.json"
+  ]
+}

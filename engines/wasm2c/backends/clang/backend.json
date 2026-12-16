@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../backend.schema.json",
+  "id": "clang",
+  "name": "C AOT (Clang -O3)",
+  "kind": "aot",
+  "toolchain": "clang",
+  "args": [
+    "--cc=clang"
+  ],
+  "description": "Transpiles Wasm to C with WABT wasm2c, compiles with clang -O3",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "notes": [
+    "Compile time includes wasm2c translation plus native C compilation/linking (-O3).",
+    "Compile peak RSS is max(wasm2c, C compiler/linker).",
+    "Requires wasm2c (from wabt) and wasm-rt-impl.c (set WASM2C_RT_DIR or auto-discovered from wabt)."
+  ],
+  "features": {
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default",
+      "note": "Translated via SIMDe / C vector intrinsics"
+    },
+    "tail-call": {
+      "status": "flag",
+      "flag": "--enable-tail-call"
+    },
+    "extended-const": {
+      "status": "default"
+    },
+    "multi-memory": {
+      "status": "default"
+    },
+    "relaxed-simd": {
+      "status": "flag",
+      "flag": "--enable-relaxed-simd"
+    },
+    "gc": {
+      "status": "unsupported"
+    },
+    "typed-function-references": {
+      "status": "unsupported"
+    },
+    "memory64": {
+      "status": "flag",
+      "flag": "--enable-memory64"
+    },
+    "exceptions": {
+      "status": "flag",
+      "flag": "--enable-exceptions"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "--enable-threads"
+    },
+    "wide-arithmetic": {
+      "status": "unsupported"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "flag",
+      "flag": "--enable-exceptions"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  },
+  "interfaces": {
+    "wasi-p1": {
+      "status": "partial",
+      "note": "Requires external host WASI glue linked against generated C"
+    },
+    "wasi-p2": {
+      "status": "unsupported"
+    },
+    "wasi-p3": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "unsupported"
+    }
+  }
+}
