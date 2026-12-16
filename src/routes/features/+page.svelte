@@ -291,12 +291,12 @@
 									{:else if x.open}
 										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
 											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
-											{#if x.sub}<span class="mono micro fg3 nowrap">{x.sub}</span>{/if}
+											{#if x.sub}<span class="mono micro nowrap" class:fg3={x.sub !== 'flag' && x.sub !== '⚑ flag'}>{x.sub}</span>{/if}
 										</button>
 									{:else}
 										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
 											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
-											{#if x.sub}<span class="mono micro fg3 nowrap">{x.sub}</span>{/if}
+											{#if x.sub}<span class="mono micro nowrap" class:fg3={x.sub !== 'flag' && x.sub !== '⚑ flag'}>{x.sub}</span>{/if}
 										</div>
 									{/if}
 								</td>
