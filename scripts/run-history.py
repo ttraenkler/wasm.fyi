@@ -386,19 +386,18 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         "wago-tinygo": "wago",
         "chicory-compiler": "chicory",
     }.get(engine, engine)
-    dst = os.path.join(tmp_adapters_dir, base_dir)
+    engine_dst = os.path.join(tmp_adapters_dir, base_dir)
     os.makedirs(tmp_adapters_dir, exist_ok=True)
     cat = os.path.join(src_adapters_dir, "features-catalog.json")
     if os.path.exists(cat):
         shutil.copy2(cat, os.path.join(tmp_adapters_dir, "features-catalog.json"))
-    src_base = os.path.join(src_adapters_dir, base_dir, "adapter")
-    if not os.path.isdir(src_base):
-        src_base = os.path.join(src_adapters_dir, base_dir)
+    src_engine = os.path.join(src_adapters_dir, base_dir)
     shutil.copytree(
-        src_base,
-        dst,
+        src_engine,
+        engine_dst,
         ignore=shutil.ignore_patterns("bin", "target", ".src", ".build", "lib"),
     )
+    dst = os.path.join(engine_dst, "adapter") if os.path.isdir(os.path.join(engine_dst, "adapter")) else engine_dst
     env = os.environ.copy()
     extra_paths = []
     if sys_name == "darwin" and os.path.isdir("/opt/homebrew/opt/openjdk@25/bin"):
