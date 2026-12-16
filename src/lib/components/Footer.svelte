@@ -13,6 +13,8 @@
 		<span class="eyebrow">Data</span>
 		<a href={siteHref(`/benchmarks`)}>Benchmarks</a>
 		<a href={siteHref(`/features`)}>Features</a>
+		<a href={siteHref(`/runtimes`)}>Runtimes</a>
+		<a href={siteHref(`/compare`)}>Compare</a>
 	</div>
 	<div class="col">
 		<span class="eyebrow">Proposals</span>

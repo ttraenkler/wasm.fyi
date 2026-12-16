@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { siteHref } from '$lib/links';
 	import PageHead from '$lib/components/PageHead.svelte';
+	import MatrixTable from '$lib/components/MatrixTable.svelte';
+	import FeatureCorpora from '$lib/components/FeatureCorpora.svelte';
 	import { BROWSERS, FEATS, PROPS } from '$lib/data/features';
-	import { RTS } from '$lib/data/runtimes';
+	import { FEATURE_CFG, RTS } from '$lib/data/runtimes';
 	import { declaredFeature } from '$lib/data/adapters';
 	import { featureContracts } from '$lib/model';
 	import type { SupportCode } from '$lib/data/types';
 	import { PROPOSAL_IDS } from '$lib/links';
 	import { ui } from '$lib/state.svelte';
-	import { browserCell, declaredSupportCell, supportCell, supportOf } from '$lib/support';
+	import { browserCell, declaredSupportCell, engineFeatureVersions, supportCell, supportOf } from '$lib/support';
+	import { apiView } from '$lib/api/controller.svelte';
 
 	let { data } = $props();
 
@@ -23,6 +26,26 @@
 	const browsers = $derived(BROWSERS.map((b, i) => ({ name: b, ...browserCell(PF.b[i]) })));
 	const tools = $derived(P.tools.map(([name, c, flag]) => ({ name, flag, ...supportCell(c) })));
 	const tests = $derived(featureContracts(data.id));
+	const channels = ['stable', 'development'] as const;
+	const engines = $derived(
+		FEATURE_CFG.filter((c) => {
+			if (ui.scope.hide[c.id]) return false;
+			const hasMeasured = channels.some((ch) => engineFeatureVersions(c.rt, ui.scope, ch, c.id).length > 0);
+			const isPrimary = FEATURE_CFG.find((x) => x.rt === c.rt)?.id === c.id;
+			return hasMeasured || (isPrimary && Boolean(declaredFeature(c.rt, data.id)));
+		})
+	);
+	const readiness = $derived.by(() => {
+		const counts = { y: 0, f: 0, p: 0, n: 0, total: RTS.length };
+		for (const r of RTS) {
+			const c = supportOf(r.id, PF, ui.scope);
+			if (c === 'y') counts.y++;
+			else if (c === 'f') counts.f++;
+			else if (c === 'p') counts.p++;
+			else if (c === 'n') counts.n++;
+		}
+		return counts;
+	});
 	const groups = $derived(
 		(
 			[
@@ -58,6 +81,20 @@
 		{#each PROPOSAL_IDS as id (id)}
 			<a class="other" class:on={id === data.id} href={siteHref(`/${id}`)} aria-current={id === data.id ? 'page' : undefined}>{PROPS[id].title}</a>
 		{/each}
+	</div>
+</div>
+
+<div class="readiness" aria-label="Proposal ecosystem readiness">
+	<div class="r-stats mono small">
+		<span><strong class="fg">{readiness.y}/{readiness.total}</strong> supported by default</span>
+		{#if readiness.f}<span>· <strong>{readiness.f}</strong> behind flag/plugin</span>{/if}
+		{#if readiness.p}<span>· <strong>{readiness.p}</strong> partial</span>{/if}
+		{#if readiness.n}<span>· {readiness.n} unsupported</span>{/if}
+	</div>
+	<div class="r-bar" aria-hidden="true">
+		<span style:width="{(readiness.y / readiness.total) * 100}%" class="r-yes"></span>
+		<span style:width="{(readiness.f / readiness.total) * 100}%" class="r-flag"></span>
+		<span style:width="{(readiness.p / readiness.total) * 100}%" class="r-part"></span>
 	</div>
 </div>
 
@@ -98,12 +135,8 @@
 				<span class="small fg3">{g.glyph} {g.label}</span>
 				<div class="rts">
 					{#each g.items as { r, decl, meta } (r.id)}
-						{@const tip = decl ? `${r.name}: ${meta?.label}${decl.flag ? ` (${decl.flag})` : ''}${decl.plugin ? ` (${decl.plugin})` : ''}${decl.note ? `\n${decl.note}` : ''}` : `Open ${r.name} runtime profile`}
-						{#if r.cfg}
-							<button class="rt" onclick={() => ui.openProfile(r.id)} data-tip={tip}>{r.name}</button>
-						{:else}
-							<span class="rt" data-tip={tip}>{r.name}</span>
-						{/if}
+						{@const tip = decl ? `${r.name}: ${meta?.label}${decl.flag ? ` (${decl.flag})` : ''}${decl.plugin ? ` (${decl.plugin})` : ''}${decl.note ? `\n${decl.note}` : ''}` : `Open ${r.name} runtime page`}
+						<a class="rt" href={siteHref(`/runtimes/${r.id}`)} data-tip={tip}>{r.name}</a>
 					{/each}
 				</div>
 			</div>
@@ -113,26 +146,18 @@
 </div>
 
 <div class="spec-section">
-	<span class="kicker">Spec test cases</span>
+	<span class="kicker">Spec conformance by test ({tests.length} {tests.length === 1 ? 'test' : 'tests'})</span>
 	{#if tests.length}
-		<div class="test-list">
-			{#each tests as t (t.id)}
-				<div class="test-card">
-					<div class="test-head">
-						<span class="mono s12">{t.id}</span>
-						{#if t.kb != null}<span class="mono micro fg3">{Math.round(t.kb * 1024)} B</span>{/if}
-					</div>
-					{#if t.purpose}<p class="small fg2">{t.purpose}</p>{/if}
-					{#if t.tags?.length}
-						<div class="tags">
-							{#each t.tags as tag (tag)}
-								<span class="tag mono micro">{tag}</span>
-							{/each}
-						</div>
-					{/if}
-				</div>
-			{/each}
-		</div>
+		<MatrixTable
+			label="Spec test"
+			cols={engines}
+			dragGroup="proposal-cols"
+			align="center"
+			labelWidth="240px"
+			skeleton={!apiView.ready}
+		>
+			<FeatureCorpora family={data.id} ids={engines.map((e) => e.id)} />
+		</MatrixTable>
 	{:else}
 		<p class="small fg3">Test cases are loaded dynamically from <code>corpora/features/manifest.json</code>. Open the <a href={siteHref('/features')}>Features matrix</a> to inspect live pass/fail results per engine.</p>
 	{/if}
@@ -225,6 +250,43 @@
 		padding: 1px 7px;
 		font-size: 12px;
 		color: var(--fg);
+		text-decoration: none;
+	}
+	.rt:hover {
+		border-color: var(--fg3);
+		background: var(--hover);
+	}
+	.readiness {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 10px 14px;
+		border: 1px solid var(--line);
+		background: var(--bg2);
+	}
+	.r-stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+		color: var(--fg2);
+	}
+	.fg {
+		color: var(--fg);
+	}
+	.r-bar {
+		display: flex;
+		height: 5px;
+		background: var(--bg3);
+		overflow: hidden;
+	}
+	.r-yes {
+		background: oklch(0.76 0.13 160 / 0.85);
+	}
+	.r-flag {
+		background: oklch(0.76 0.13 160 / 0.45);
+	}
+	.r-part {
+		background: var(--fg3);
 	}
 	.link-quiet {
 		margin-top: auto;
@@ -237,41 +299,10 @@
 		line-height: 1.5;
 	}
 	.spec-section {
-		margin-top: 20px;
+		margin-top: 8px;
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
-	}
-	.test-list {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-		gap: 10px;
-	}
-	.test-card {
-		border: 1px solid var(--line);
-		padding: 12px 14px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	.test-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
 		gap: 8px;
-	}
-	.test-card p {
-		margin: 0;
-	}
-	.tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
-	.tag {
-		border: 1px solid var(--line);
-		padding: 1px 5px;
-		color: var(--fg3);
 	}
 	@media (max-width: 820px) {
 		.adoption {

@@ -7,7 +7,7 @@ import {datasetView,emptyView} from './view.svelte';
 import {apiView,aggregateKey} from './controller.svelte';
 import {ui} from '../state.svelte';
 import {ST} from '../data/status';
-const legend=['✓ correct','⊘ unsupported','○ disabled','✕ failed','‼ crashed','◷ timed out','– not measured','· not applicable','— unavailable'];
+const legend=['✓ correct','⊘ unsupported','○ disabled','✕ failed','‼ crashed','◷ timed out','– not measured','n/a not applicable','— unavailable'];
 afterEach(()=>{datasetView.current=emptyView();datasetView.generation++;apiView.precomputed={};apiView.ready=false;ui.group='lat';ui.hide={}});
 it('renders the exact shared status legend in order',()=>{
  expect(Object.values(ST).map(([g,l])=>g+' '+l)).toEqual(legend);

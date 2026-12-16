@@ -29,6 +29,14 @@ export interface AdapterFeatureManifest {
 }
 
 export type EngineEcosystem = 'JS' | 'Go' | 'JVM' | 'Systems';
+export type BindingEcosystem = EngineEcosystem | 'Python' | '.NET';
+
+export interface AdapterBindingManifest {
+	ecosystem: BindingEcosystem;
+	name: string;
+	mechanism?: string;
+	url?: string;
+}
 
 export interface AdapterManifest {
 	schema?: number;
@@ -44,6 +52,7 @@ export interface AdapterManifest {
 	color?: string;
 	platforms?: string[];
 	backends?: AdapterBackendManifest[];
+	bindings?: AdapterBindingManifest[];
 	notes?: string[];
 	features?: Record<string, AdapterFeatureManifest>;
 }
@@ -290,10 +299,15 @@ export function mergeAdapterManifests(manifests: readonly AdapterManifest[]): Ad
 	const added: AdapterManifest[] = [];
 	for (const raw of manifests) {
 		if (!raw?.id) continue;
-		const existed = adapterMap.has(raw.id);
-		const normalized = normalizeManifest(raw);
+		const prev = adapterMap.get(raw.id);
+		const normalized = normalizeManifest({
+			...prev,
+			...raw,
+			bindings: raw.bindings?.length ? raw.bindings : prev?.bindings,
+			features: raw.features && Object.keys(raw.features).length ? raw.features : prev?.features
+		});
 		adapterMap.set(normalized.id, normalized);
-		if (!existed) added.push(normalized);
+		if (!prev) added.push(normalized);
 	}
 	return added;
 }

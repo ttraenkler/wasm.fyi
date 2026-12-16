@@ -48,5 +48,19 @@
     "Bytecode Alliance WebAssembly Micro Runtime embedded via wasm_export.h C API.",
     "Supports interpreter, Fast JIT, and wamrc AOT compilation."
   ],
-  "ecosystem": "Systems"
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "wamr-go",
+      "mechanism": "cgo",
+      "url": "https://github.com/bytecodealliance/wasm-micro-runtime"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "wamr-python",
+      "mechanism": "ctypes",
+      "url": "https://github.com/bytecodealliance/wasm-micro-runtime"
+    }
+  ]
 }

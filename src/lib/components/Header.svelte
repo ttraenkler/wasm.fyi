@@ -9,8 +9,10 @@
 	import { tick } from 'svelte';
 
 	const NAV = [
-		['/benchmarks', 'Benchmarks', ['/benchmarks', '/bench/[...id]', '/compare']],
-		['/features', 'Features', ['/features', '/[proposal=proposal]']]
+		['/benchmarks', 'Benchmarks', ['/benchmarks', '/bench/[...id]']],
+		['/features', 'Features', ['/features', '/[proposal=proposal]']],
+		['/runtimes', 'Runtimes', ['/runtimes', '/runtimes/[id]']],
+		['/compare', 'Compare', ['/compare']]
 	] as const;
 
 	const active = (routes: readonly string[]) => routes.includes(page.route.id ?? '');

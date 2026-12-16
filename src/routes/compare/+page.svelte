@@ -1,25 +1,31 @@
 <script lang="ts">
 	import { markerDash } from '$lib/data/engine-marker';
 	import PageHead from '$lib/components/PageHead.svelte';
+	import HeadToHead from '$lib/components/HeadToHead.svelte';
 	import RtLabel from '$lib/components/RtLabel.svelte';
 	import Seg from '$lib/components/Seg.svelte';
-	import { CFG } from '$lib/data/runtimes';
-	import { ALLB } from '$lib/data/snapshot';
- import { viewCell } from '$lib/view-data';
-	import type { Cfg } from '$lib/data/types';
-	import { fmtU, n0, pc, workloadName } from '$lib/format';
-	import { isOff } from '$lib/model';
+	import { CFG, execOf } from '$lib/data/runtimes';
+	import type { Cfg, CfgId } from '$lib/data/types';
+	import { fmtU, n0, pc } from '$lib/format';
+	import { absOf, isOff, isVisible } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
 
 	// Phase vector per config: [compile, instantiate, first call, steady per call, cached load, tier-up calls?, pre-tier per call?]
 	type Phases = (number | null)[];
 
 	const W = 520;
-	const HC = 250;
+	const HC = 340;
 	const pl = 50;
 	const pr = 10;
-	const pt = 12;
+	const pt = 14;
 	const pb = 28;
+	const MAX_BARS = 16;
+
+	let showAllBars = $state(false);
+	const hovered = $derived(ui.hoveredEngine);
+	const setHover = (id: CfgId | null) => {
+		ui.hoveredEngine = id;
+	};
 
 	const n = $derived(Math.max(1, Math.round(Math.pow(10, ui.xLog))));
 	const stead = (a: Phases, k: number) => {
@@ -33,34 +39,36 @@
 		return comp + k * (inst + first);
 	};
 
-	const publicWorkloads = $derived(
-		ALLB.filter((b) => !b.id.startsWith('features/') && !b.id.startsWith('scorp/') && !b.id.startsWith('calls/') && !b.id.startsWith('mechanisms/'))
-	);
-	const presetWorkloads = $derived.by(() => {
-		const sized = publicWorkloads.filter((b) => b.kb != null).sort((a, b) => (a.kb ?? 0) - (b.kb ?? 0));
-		const list = sized.length ? sized : publicWorkloads;
-		if (!list.length) return [];
-		const picks = [list[0], list[Math.floor(list.length / 2)], list[list.length - 1]];
-		const seen = new Set<string>();
-		return picks.filter((w) => w && !seen.has(w.id) && (seen.add(w.id), true));
-	});
-	const activeWorkload = $derived(
-		publicWorkloads.find((b) => b.id === ui.xWork) ?? presetWorkloads[0] ?? publicWorkloads[0]
-	);
-
 	const model = $derived.by(() => {
-		const workload = activeWorkload;
-    const W0=Object.fromEntries(CFG.map(c=>{
-      const cells=['compile','inst','first','steady'].map(metric=>viewCell(ui.machine,ui.snap,workload?.id||'',c.id,metric));
-      const sameReport=cells.every(x=>x.report===cells[0].report);
-      return [c.id,sameReport && cells.every(x=>x.st==='ok' && x.v!=null)?[...cells.map(x=>x.v!),null]:null];
-    }));
+		const s = ui.scope;
+		const W0 = Object.fromEntries(
+			CFG.map((c) => {
+				const comp = absOf(s, 'lat', c.id, 0)?.v ?? (execOf(c) === 'interpreter' ? 0 : null);
+				const inst = absOf(s, 'lat', c.id, 1)?.v ?? null;
+				const first = absOf(s, 'lat', c.id, 2)?.v ?? null;
+				const steady = absOf(s, 'lat', c.id, 3)?.v ?? null;
+				const ok =
+					comp != null &&
+					inst != null &&
+					first != null &&
+					steady != null &&
+					Number.isFinite(comp) &&
+					Number.isFinite(inst) &&
+					Number.isFinite(first) &&
+					Number.isFinite(steady) &&
+					inst > 0 &&
+					first > 0 &&
+					steady > 0;
+				return [c.id, ok ? [comp, inst, first, steady, null] : null];
+			})
+		);
 		const excluded: { c: Cfg; why: string }[] = [];
 		const live: { c: Cfg; a: Phases }[] = [];
 		for (const c of CFG) {
+			if (!isVisible(s, c)) continue;
 			const a = W0[c.id];
-			if (isOff(ui.scope, c.id)) excluded.push({ c, why: 'unavailable on this machine' });
-			else if (!a) excluded.push({ c, why: 'missing, unsupported or failed phase measurement in the selected snapshot' });
+			if (isOff(s, c.id)) excluded.push({ c, why: 'unavailable on this machine' });
+			else if (!a) excluded.push({ c, why: 'missing aggregate phase measurement in the selected scope' });
 			else if (total(a, 1) == null) excluded.push({ c, why: 'cached-artifact loading was not measured' });
 			else live.push({ c, a });
 		}
@@ -79,7 +87,11 @@
 		const hi = Math.log10(Math.max(...(allT.length?allT:[10])));
 		const X = (k: number) => pl + (Math.log10(k) / 6) * (W - pl - pr);
 		const Y = (t: number) => pt + (1 - (Math.log10(t) - lo) / (hi - lo || 1)) * (HC - pt - pb);
-		const lines = live.map((x) => ({ c: x.c, p: grid.map((k) => X(k).toFixed(1) + ',' + Y(total(x.a, k)!).toFixed(1)).join(' ') }));
+		const lines = live.map((x) => ({
+			c: x.c,
+			t: total(x.a, n)!,
+			p: grid.map((k) => X(k).toFixed(1) + ',' + Y(total(x.a, k)!).toFixed(1)).join(' ')
+		}));
 		const yTicks = [];
 		for (let e = Math.ceil(lo); e <= hi; e++) yTicks.push({ y: Y(10 ** e).toFixed(1), t: pc(Y(10 ** e), HC), label: fmtU(10 ** e, 'ms') });
 		const xTicks = [0, 1, 2, 3, 4, 5, 6].map((e) => ({ l: pc(X(10 ** e), W), label: e === 0 ? '1' : '10' + '⁰¹²³⁴⁵⁶'[e] }));
@@ -96,6 +108,11 @@
 		return { bars, lines, yTicks, xTicks, curX: X(n).toFixed(1), cross, excluded };
 	});
 
+	const visibleBars = $derived(showAllBars ? model.bars : model.bars.slice(0, MAX_BARS));
+	const orderedLines = $derived(
+		hovered ? [...model.lines.filter((l) => l.c.id !== hovered), ...model.lines.filter((l) => l.c.id === hovered)] : model.lines
+	);
+
 	const formula = $derived(
 		ui.xReuse === 'single'
 			? 'total = compile + instantiate + first call + Σ per-call time (calls 2…n)'
@@ -106,24 +123,21 @@
 </script>
 
 <svelte:head>
-	<title>Compare — startup vs throughput · wasm.fyi</title>
+	<title>Compare · wasm.fyi</title>
 </svelte:head>
 
-<PageHead title="Compare — startup vs throughput">
+<PageHead title="Compare">
 	{#snippet sub()}
-		<span class="badge mono">MODEL · estimated from measured phases, not a measured end-to-end result</span>
+		Head-to-head runtime comparison and startup-vs-throughput scaling model.
 	{/snippet}
 </PageHead>
+
+<HeadToHead />
+
+<div class="sec-head">
+	<h2>Startup vs. throughput scaling</h2>
+</div>
 <div class="row">
-	{#if presetWorkloads.length}
-		<Seg
-			options={presetWorkloads.map((w) => [w.id, workloadName(w.id)] as [string, string])}
-			value={activeWorkload?.id ?? ''}
-			onselect={(v) => (ui.xWork = v)}
-			mono
-			label="Workload"
-		/>
-	{/if}
 	<Seg
 		options={[
 			['single', 'One instance, many calls'],
@@ -143,30 +157,59 @@
 	</label>
 	<code class="mono formula">{formula}</code>
 </div>
-<div class="cards">
-	<div class="card">
+<div class="cards scale-cards">
+	<div class="card bar-card">
 		<div><div class="card-title">Estimated total at {n0(n)} calls</div><div class="note">ranked · bar length on log scale</div></div>
-		{#each model.bars as b (b.c.id)}
-			<div class="brow">
-				<span class="mono small fg3">{b.rank}</span>
-				<RtLabel c={b.c} />
-				<span class="bar" style:width={b.w} style:background={b.c.col}></span>
-				<span class="mono r">{b.text}</span>
-			</div>
-		{/each}
+		<div class="bars-list">
+			{#each visibleBars as b (b.c.id)}
+				<div
+					class="brow"
+					class:hi={hovered === b.c.id}
+					class:dim={hovered != null && hovered !== b.c.id}
+					role="presentation"
+					onpointerenter={() => setHover(b.c.id)}
+					onpointerleave={() => { if (hovered === b.c.id) setHover(null); }}
+				>
+					<span class="mono small fg3">{b.rank}</span>
+					<RtLabel c={b.c} />
+					<span class="bar" style:width={b.w} style:background={b.c.col}></span>
+					<span class="mono r">{b.text}</span>
+				</div>
+			{/each}
+		</div>
+		{#if model.bars.length > MAX_BARS}
+			<button class="expand-btn mono" onclick={() => (showAllBars = !showAllBars)}>
+				{showAllBars ? `Show top ${MAX_BARS} ▴` : `Show all ${model.bars.length} runtimes ▾`}
+			</button>
+		{/if}
 	</div>
 	<div class="card g6 chart-card">
-		<div><div class="card-title">Total vs invocations</div><div class="note">log–log · vertical line = current setting</div></div>
+		<div><div class="card-title">Total vs invocations</div><div class="note">log–log · vertical line = current setting · hover any line or runtime</div></div>
 		<div class="chart">
 			<svg viewBox="0 0 {W} {HC}">
 				{#each model.yTicks as t (t.y)}<line x1="50" x2="510" y1={t.y} y2={t.y} style="stroke:var(--line)" />{/each}
-				<line x1={model.curX} x2={model.curX} y1="12" y2="222" style="stroke:var(--fg2);stroke-dasharray:3 3" />
-				{#each model.lines as l (l.c.id)}
-					<polyline points={l.p} style:stroke={l.c.col} style:stroke-dasharray={markerDash(l.c)} class="ln" />
+				<line x1={model.curX} x2={model.curX} y1={pt} y2={HC - pb} style="stroke:var(--fg2);stroke-dasharray:3 3" />
+				{#each orderedLines as l (l.c.id)}
+					<polyline
+						points={l.p}
+						style:stroke={l.c.col}
+						style:stroke-dasharray={markerDash(l.c)}
+						class="ln"
+						class:hi={hovered === l.c.id}
+						class:dim={hovered != null && hovered !== l.c.id}
+					/>
+					<polyline
+						points={l.p}
+						class="ln-hit"
+						role="presentation"
+						data-tip="{l.c.rt} {l.c.be} · {fmtU(l.t, 'ms')} at {n0(n)} calls"
+						onpointerenter={() => setHover(l.c.id)}
+						onpointerleave={() => { if (hovered === l.c.id) setHover(null); }}
+					/>
 				{/each}
 			</svg>
 			{#each model.yTicks as t (t.y)}<span class="axis-label" style:left="8.5%" style:top={t.t} style:transform="translate(-100%,-50%)">{t.label}</span>{/each}
-			{#each model.xTicks as t (t.l)}<span class="axis-label" style:left={t.l} style:top="93%" style:transform="translateX(-50%)">{t.label}</span>{/each}
+			{#each model.xTicks as t (t.l)}<span class="axis-label" style:left={t.l} style:top="94%" style:transform="translateX(-50%)">{t.label}</span>{/each}
 		</div>
 	</div>
 </div>
@@ -189,19 +232,48 @@
 </div>
 
 <style>
-	/* The ranked list runs long; keep the chart in view beside it. */
-	@media (min-width: 820px) {
-		.chart-card {
-			align-self: start;
-			position: sticky;
-			top: 12px;
-		}
+	.scale-cards {
+		align-items: stretch;
 	}
-	.badge {
+	.bar-card,
+	.chart-card {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		box-sizing: border-box;
+	}
+	.bars-list {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+	.expand-btn {
+		margin-top: 8px;
+		padding: 5px 10px;
 		font-size: 11px;
-		color: var(--st-warn);
-		border: 1px solid var(--st-warn);
-		padding: 0 6px;
+		color: var(--fg2);
+		background: var(--bg);
+		border: 1px solid var(--line);
+		text-align: center;
+		cursor: pointer;
+	}
+	.expand-btn:hover {
+		color: var(--fg);
+		border-color: var(--fg3);
+	}
+	.sec-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 6px 12px;
+		border-top: 1px solid var(--line);
+		padding-top: 16px;
+		margin-top: 6px;
+	}
+	.sec-head h2 {
+		font-size: 14px;
+		font-weight: 600;
 	}
 	.ctl {
 		display: flex;
@@ -236,6 +308,18 @@
 		gap: 8px;
 		align-items: center;
 		font-size: 12px;
+		padding: 2px 4px;
+		margin: 0 -4px;
+		transition: opacity 0.12s ease, background-color 0.12s ease;
+	}
+	.brow.hi {
+		background: var(--hover);
+	}
+	.brow.hi .bar {
+		opacity: 1;
+	}
+	.brow.dim {
+		opacity: 0.3;
 	}
 	/* long backend names are cut short instead of running into the bars */
 	.brow > :global(.label) {
@@ -256,6 +340,10 @@
 	}
 	.chart {
 		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 	}
 	svg {
 		width: 100%;
@@ -265,6 +353,21 @@
 	.ln {
 		fill: none;
 		stroke-width: 1.6;
+		transition: opacity 0.12s ease, stroke-width 0.12s ease;
+		pointer-events: none;
+	}
+	.ln.hi {
+		stroke-width: 3;
+		opacity: 1;
+	}
+	.ln.dim {
+		opacity: 0.14;
+	}
+	.ln-hit {
+		fill: none;
+		stroke: transparent;
+		stroke-width: 11;
+		cursor: pointer;
 	}
 	.narrow {
 		grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));

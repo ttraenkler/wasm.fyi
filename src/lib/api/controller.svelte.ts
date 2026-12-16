@@ -224,13 +224,15 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
   const pathname=pagePath.replace(/\/$/,'');
   // Workload pages of the main corpus open from the Benchmarks snapshot.
   const mainWorkload=pathname.startsWith('/bench/')&&!pathname.startsWith('/bench/features/');
-  const corpus=pathname==='/benchmarks'||mainWorkload||buildPath!==undefined&&pathname==='/compare'?'main':pathname==='/features'?'features':'';
+  const isProposalPage=['/simd','/gc','/memory64','/threads'].includes(pathname);
+  const needsBoth=pathname==='/runtimes'||pathname.startsWith('/runtimes/')||pathname==='/compare';
+  const corpus=pathname==='/benchmarks'||mainWorkload?'main':pathname==='/features'||isProposalPage?'features':needsBoth?'both':'';
   const captureRevision=selectedRevision+'|'+corpus;
   if(bakedMachines.has(ui.machine)&&ui.drawer&&ui.drawer.type!=='cell'){loadedMachines.delete(ui.machine);metadataMachines.delete(ui.machine)}
   datasetView.current.statistics.timingSamples=fresh.platforms.reduce((n,p)=>n+(p.latestTimingSamples||0),0);
   datasetView.current.statistics.allTimingSamples=fresh.platforms.reduce((n,p)=>n+(p.allTimingSamples||0),0);
   for(const target of platformTargets){const p=fresh.platforms.find(p=>p.id===target.platforms[0]);if(p){const host=datasetView.current.hosts[target.machine];host.capturedAt=p.capturedAt;host.importedAt=p.importedAt;host.latestRows=p.latestRows}}
-  const startupPage=pathname==='/benchmarks'||mainWorkload?'benchmarks':pathname==='/features'?'features':pathname==='/history'?'history':null;
+  const startupPage=pathname==='/benchmarks'||mainWorkload?'benchmarks':pathname==='/features'||isProposalPage?'features':pathname==='/history'?'history':null;
   const needsStartup=startupPage==='features'||startupPage==='benchmarks'?loadedMachines.get(ui.machine)!==captureRevision:metadataMachines.get(ui.machine)!==selectedRevision||!apiView.historyLoaded[ui.machine];
   if(buildPath===undefined&&startupPage&&needsStartup&&!ui.drawer&&await loadStartupSnapshot(startupPage,ui.machine,signal))return;
   if(light){
@@ -267,7 +269,12 @@ export async function connectSite(_origin='',_revision?:string,retry=0){
    const normalize=(row:ScalarResult):ScalarResult=>isLegacyWagoAlias(row.engine)?{...row,engine:'wago'}:row;
    const current=await Promise.all(group.map(async platform=>{
     const delta=reuse&&corpus==='main';
-    const table=await rows(platform.id,'*',signal,false,corpus,missing,delta);
+    const fetchCorpus=corpus==='both'?'main':corpus;
+    const table=await rows(platform.id,'*',signal,false,fetchCorpus,missing,delta);
+    if(corpus==='both'){
+     const featTable=await rows(platform.id,'*',signal,false,'features',[],false);
+     for(const row of featTable)table.push(row);
+    }
     // Production prerender can run against the API from the previous release,
     // whose unfiltered table groups the two Wago engines into one.
     if(buildPath!==undefined){

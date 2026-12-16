@@ -29,5 +29,19 @@
     "build.sh fetches wasm3 v0.5.0 source into .src/ if not already cached and compiles a single static C binary."
   ],
   "webassembly_org_name": "Wasm3",
-  "ecosystem": "Systems"
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "go-wasm3",
+      "mechanism": "cgo",
+      "url": "https://github.com/matiasinsaurralde/go-wasm3"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "pywasm3",
+      "mechanism": "C ext",
+      "url": "https://github.com/wasm3/pywasm3"
+    }
+  ]
 }

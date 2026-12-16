@@ -49,5 +49,31 @@
     "Reports serialized compiled artifact size when available."
   ],
   "webassembly_org_name": "Wasmer",
-  "ecosystem": "Systems"
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "wasmer-go",
+      "mechanism": "cgo",
+      "url": "https://github.com/wasmerio/wasmer-go"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "wasmer-python",
+      "mechanism": "FFI",
+      "url": "https://github.com/wasmerio/wasmer-python"
+    },
+    {
+      "ecosystem": "JVM",
+      "name": "wasmer-java",
+      "mechanism": "JNI",
+      "url": "https://github.com/wasmerio/wasmer-java"
+    },
+    {
+      "ecosystem": "JS",
+      "name": "@wasmer/sdk",
+      "mechanism": "JS SDK",
+      "url": "https://github.com/wasmerio/wasmer-js"
+    }
+  ]
 }

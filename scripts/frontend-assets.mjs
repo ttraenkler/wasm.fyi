@@ -72,7 +72,7 @@ await writeFile(
 await writeFile(
 	resolve(output, 'sitemap.xml'),
 	'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-		['', 'benchmarks/', 'features/', 'compare/', 'health/', ...proposalIds.map((id) => `${id}/`)]
+		['', 'benchmarks/', 'features/', 'runtimes/', 'compare/', 'health/', ...proposalIds.map((id) => `${id}/`)]
 			.map((p) => `<url><loc>${publicRoot}${p}</loc></url>`)
 			.join('') +
 		'</urlset>',

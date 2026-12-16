@@ -24,7 +24,7 @@ export interface OgCard {
 	path: string;
 }
 
-export type StaticOgSlug = 'home' | 'benchmarks' | 'features' | 'compare' | 'health';
+export type StaticOgSlug = 'home' | 'benchmarks' | 'features' | 'runtimes' | 'compare' | 'health';
 export type OgSlug = StaticOgSlug | 'workload' | ProposalId;
 
 /** Static pages, keyed by image slug. */
@@ -44,10 +44,15 @@ export const OG_PAGES: Record<StaticOgSlug, OgPage & { card: OgCard }> = {
 		description: 'Latest runtime spec conformance tests and declared WebAssembly proposal support across engines.',
 		card: { kicker: 'Features', headline: 'Feature support', subtitle: 'Latest runtime spec conformance tests and declared proposal support.', path: '/features' }
 	},
+	runtimes: {
+		title: 'Runtimes · wasm.fyi',
+		description: 'Compare WebAssembly runtimes by host ecosystem, execution model, performance, memory, and proposal support.',
+		card: { kicker: 'Runtimes', headline: 'WebAssembly\nruntimes', subtitle: 'Filter by ecosystem, execution model, required features, and use case.', path: '/runtimes' }
+	},
 	compare: {
-		title: 'Startup vs throughput · wasm.fyi',
-		description: 'When does a slow-starting fast runtime win? Estimated total cost as invocations grow.',
-		card: { kicker: 'Compare', headline: 'Startup vs\nthroughput', subtitle: 'When does a fast runtime that starts slowly win?', path: '/compare' }
+		title: 'Compare · wasm.fyi',
+		description: 'Head-to-head WebAssembly runtime comparisons, feature diffs, and startup vs throughput break-even scaling.',
+		card: { kicker: 'Compare', headline: 'Head-to-head\n& scaling', subtitle: 'Side-by-side runtime speedups, feature diffs, and break-even curves.', path: '/compare' }
 	},
 	health: {
 		title: 'Health · wasm.fyi',
@@ -96,6 +101,13 @@ export function ogFor(routeId: string | null, params: Record<string, string>): O
 	if (routeId === '/bench/[...id]' && params.id) {
 		const name = workloadName(params.id.replace(/\/$/, ''));
 		return { slug: 'workload', title: fill(OG_WORKLOAD.title, name), description: fill(OG_WORKLOAD.description, name) };
+	}
+	if (routeId === '/runtimes/[id]' && params.id) {
+		return {
+			slug: 'runtimes',
+			title: `${params.id} · Runtimes · wasm.fyi`,
+			description: `Benchmarks, feature conformance, and configuration details for ${params.id} on wasm.fyi.`
+		};
 	}
 	const key = (routeId === '/' || !routeId ? 'home' : routeId.slice(1)) as keyof typeof OG_PAGES;
 	const page = OG_PAGES[key] ?? OG_PAGES.home;

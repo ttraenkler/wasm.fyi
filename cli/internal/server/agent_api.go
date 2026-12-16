@@ -1062,10 +1062,16 @@ func buildSitemapXML(ds *data.Dataset, adaptersDir string) []byte {
 		{"/", "1.0"},
 		{"/benchmarks/", "0.9"},
 		{"/features/", "0.9"},
-		{"/compare/", "0.7"},
+		{"/runtimes/", "0.9"},
+		{"/compare/", "0.8"},
 		{"/health/", "0.5"},
 	} {
 		writeURL(p.path, p.prio)
+	}
+	for _, ad := range ds.Adapters {
+		if ad != nil && ad.ID != "" {
+			writeURL("/runtimes/"+ad.ID+"/", "0.8")
+		}
 	}
 	for _, pid := range loadProposalPageIDs(adaptersDir) {
 		writeURL("/"+pid+"/", "0.8")

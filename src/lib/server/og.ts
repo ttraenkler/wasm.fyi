@@ -157,6 +157,18 @@ const ART: Record<OgSlug, () => Grid> = {
 		}
 		for (const x of [5, 11]) for (let y = 0; y < 7; y++) if (g[y][x] === -2) g[y][x] = FG;
 		return g;
+	},
+	runtimes: () => {
+		const g: Grid = Array.from({ length: 10 }, () => Array(10).fill(-1));
+		for (let i = 0; i < 6; i++) {
+			const y = 1 + Math.floor(i / 3) * 4;
+			const x = 1 + (i % 3) * 3;
+			g[y][x] = i % 5;
+			g[y][x + 1] = i % 5;
+			g[y + 1][x] = i % 5;
+			g[y + 1][x + 1] = (i % 5) + DIM;
+		}
+		return g;
 	}
 };
 
@@ -217,7 +229,7 @@ const PAD = 72;
 const ART_BOX = 400;
 
 function cardEl(card: OgCard, slug: OgSlug): El {
-	const grid = ART[slug]();
+	const grid = (ART[slug] ?? ART.home)();
 	const pitch = Math.floor(Math.min(ART_BOX / grid[0].length, ART_BOX / grid.length, 46));
 	const art = gridImage(grid, pitch);
 	const lines = card.headline.split('\n');

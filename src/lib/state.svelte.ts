@@ -199,6 +199,8 @@ class UiState {
 	set passRate(v: number) { if (this.filterFeatures) this.featurePassRate = v; else this.mainPassRate = v; }
 	filterFeatures = $state(false);
 	filterOpen = $state(false);
+	/** Ephemeral cross-component hover highlight for a runtime config (e.g. ScopeBar ↔ Compare). */
+	hoveredEngine = $state<CfgId | null>(null);
 	filterRows = $derived(cachedFilterRows(this.machine,this.filterFeatures,this.average,this.corpusScope));
 	baseHide: Partial<Record<CfgId,boolean>> = $derived({
 		...this.hide,

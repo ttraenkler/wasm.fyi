@@ -284,6 +284,8 @@
 				aria-pressed={on}
 				onclick={() => toggleRuntime(c.id)}
 				ondblclick={(e) => { e.preventDefault(); soloRuntime(c.id); }}
+				onpointerenter={() => (ui.hoveredEngine = c.id)}
+				onpointerleave={() => { if (ui.hoveredEngine === c.id) ui.hoveredEngine = null; }}
 				data-tip={on ? `${c.rt} ${c.label ?? c.be} · click to hide · double-click for only this · drag to reorder` : `${c.rt} ${c.label ?? c.be} · excluded: ${w?.text} · click to show · drag to reorder`}
 			>
 				<Swatch marker={c} />{c.rt}<span class="ebe">{c.label ?? c.be}</span>

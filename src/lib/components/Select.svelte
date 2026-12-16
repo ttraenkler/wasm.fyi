@@ -3,6 +3,7 @@
 	 * Site-styled dropdown: square, hairline-bordered, matching Seg. A listbox pops below the
 	 * trigger; arrows move, Enter/Space picks, Escape closes, typing jumps to a matching option.
 	 */
+	import type { Snippet } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 
@@ -12,6 +13,7 @@
 		onselect,
 		label,
 		mono = false,
+		icon,
 		class: cls = ''
 	}: {
 		options: [T, string][];
@@ -19,6 +21,7 @@
 		onselect: (v: T) => void;
 		label: string;
 		mono?: boolean;
+		icon?: Snippet<[T]>;
 		class?: string;
 	} = $props();
 
@@ -82,7 +85,7 @@
 		onclick={() => (open ? (open = false) : show())}
 		onkeydown={key}
 	>
-		<span class="cur">{current}</span>
+		<span class="cur">{#if icon}<span class="ico">{@render icon(value)}</span>{/if}{current}</span>
 		<svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>
 	</button>
 	{#if open}
@@ -97,7 +100,7 @@
 					onclick={() => pick(i)}
 					onkeydown={key}
 				>
-					<span class="tick" aria-hidden="true">{v === value ? '✓' : ''}</span>{text}
+					<span class="tick" aria-hidden="true">{v === value ? '✓' : ''}</span>{#if icon}<span class="ico">{@render icon(v)}</span>{/if}{text}
 				</li>
 			{/each}
 		</ul>
@@ -129,9 +132,17 @@
 		border-color: var(--fg3);
 	}
 	.cur {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.ico {
+		display: inline-flex;
+		align-items: center;
+		flex: none;
 	}
 	.caret {
 		width: 9px;

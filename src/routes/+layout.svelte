@@ -58,7 +58,7 @@
 		]
 	});
 
-	const SCOPED = ['/benchmarks', '/bench/[...id]', '/features', '/[proposal=proposal]'];
+	const SCOPED = ['/benchmarks', '/bench/[...id]', '/features', '/[proposal=proposal]', '/runtimes', '/runtimes/[id]', '/compare'];
 	const showScope = $derived(SCOPED.includes(page.route.id ?? ''));
 
 	// URL ⇄ state. Reading happens after each navigation; writing mirrors state
@@ -103,7 +103,7 @@
  $effect(()=>{
   if(!browser||!apiView.ready||(page.route.id==='/'||page.route.id==='/dashboard'||page.route.id==='/runs/[id]'))return;
   const route=page.route.id,scope={...ui.scope,machine:ui.machine,snapshot:ui.snap,metric:ui.metric};
-  const metrics=route==='/benchmarks'?['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage']:[];
+  const metrics=['/benchmarks','/runtimes','/runtimes/[id]','/compare'].includes(route??'')?['compile','inst','first','steady','rssCompile','rssInst','rss','rssAverage']:[];
   const abort=new AbortController();const timer=setTimeout(()=>{void loadOverviews(scope,metrics as (import('$lib/data/types').MetricKey|'rssAverage')[],abort.signal).catch(error=>{if(!abort.signal.aborted)for(const metric of metrics)apiView.aggregateErrors[aggregateKey(scope,metric)]=String(error)})},80);
   return ()=>{clearTimeout(timer);abort.abort()};
  });

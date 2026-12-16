@@ -40,5 +40,25 @@
     "Experimental Wasm proposals are toggled via --enable-* flags or WasmEdge_ConfigureAddProposal()."
   ],
   "webassembly_org_name": "wasmedge",
-  "ecosystem": "Systems"
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "WasmEdge-go",
+      "mechanism": "cgo",
+      "url": "https://github.com/second-state/WasmEdge-go"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "wasmedge-py",
+      "mechanism": "FFI",
+      "url": "https://github.com/WasmEdge/WasmEdge"
+    },
+    {
+      "ecosystem": "JS",
+      "name": "wasmedge-quickjs",
+      "mechanism": "FFI",
+      "url": "https://github.com/second-state/wasmedge-quickjs"
+    }
+  ]
 }

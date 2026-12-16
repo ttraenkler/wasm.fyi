@@ -40,5 +40,31 @@
     "Experimental proposals are individually toggleable via -W <proposal>=y or Config::wasm_*()."
   ],
   "webassembly_org_name": "Wasmtime",
-  "ecosystem": "Systems"
+  "ecosystem": "Systems",
+  "bindings": [
+    {
+      "ecosystem": "Go",
+      "name": "wasmtime-go",
+      "mechanism": "cgo",
+      "url": "https://github.com/bytecodealliance/wasmtime-go"
+    },
+    {
+      "ecosystem": "Python",
+      "name": "wasmtime-py",
+      "mechanism": "ctypes",
+      "url": "https://github.com/bytecodealliance/wasmtime-py"
+    },
+    {
+      "ecosystem": "JVM",
+      "name": "wasmtime-java",
+      "mechanism": "JNI",
+      "url": "https://github.com/kawamuray/wasmtime-java"
+    },
+    {
+      "ecosystem": ".NET",
+      "name": "wasmtime-dotnet",
+      "mechanism": "P/Invoke",
+      "url": "https://github.com/bytecodealliance/wasmtime-dotnet"
+    }
+  ]
 }
