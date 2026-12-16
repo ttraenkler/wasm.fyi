@@ -8,7 +8,9 @@ import {parseMachineParam} from '$lib/api/machine-label';
 export const load:LayoutServerLoad=async({url,route})=>{
  const origin=env.WASMFYI_PRERENDER_API_ORIGIN;
  // The publication baker re-renders pages outside the build with WASMFYI_STATIC_BAKER.
- if(!(building||env.WASMFYI_STATIC_BAKER==='1')||!origin||route.id==='/'||route.id==='/dashboard'||route.id==='/bench/[...id]')return {pageSeed:null};
+ // Per-runtime pages (/runtimes, /runtimes/[id]) already SSR engine manifests & declared support
+ // without duplicating the 2.9 MB scalar table into 25 static HTML files.
+ if(!(building||env.WASMFYI_STATIC_BAKER==='1')||!origin||route.id==='/'||route.id==='/dashboard'||route.id==='/bench/[...id]'||route.id==='/runtimes'||route.id==='/runtimes/[id]')return {pageSeed:null};
  // The baker also renders each page for every machine (`?m=`); prerendering
  // cannot read the query, so build output is always the default machine.
  const machine=building?'m1':(parseMachineParam(url.searchParams.get('m'))??'m1');
