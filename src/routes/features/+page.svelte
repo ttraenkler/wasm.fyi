@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { apiView } from '$lib/api/controller.svelte';
+	import { engineDrag } from '$lib/engine-drag';
+	import { pinHead } from '$lib/pin-head';
 	import { tipCard } from '$lib/tip';
 	import PlugIcon from '$lib/components/PlugIcon.svelte';
+	import FlagIcon from '$lib/components/FlagIcon.svelte';
 	import FeatureLeaders from '$lib/components/FeatureLeaders.svelte';
 	import FeatureCorpora from '$lib/components/FeatureCorpora.svelte';
 	import { siteHref } from '$lib/links';
@@ -17,6 +20,10 @@
 
 	const corpusCount = (family: string) => new Set(featureContracts(family).map((w) => w.id.split('/')[2])).size;
 	let expandedCorpora = $state<Record<string, boolean>>({});
+	let sortBy = $state<{ id: string; dir: 1 | -1 } | null>(null);
+	const sortClick = (id: string) => {
+		sortBy = sortBy && sortBy.id === id ? (sortBy.dir > 0 ? { id, dir: -1 } : null) : { id, dir: 1 };
+	};
 	const channels = ['stable', 'development'] as const;
 
 	// ── Feature Testing & Support Matrix (testing only, no performance) ────
@@ -47,7 +54,7 @@
 	);
 
 	type Engine = (typeof engines)[number];
-	type CompatView = { text: string; bg: string; color: string; full: boolean; isPlugin?: boolean; tip: string; href?: string; open?: () => void };
+	type CompatView = { text: string; bg: string; color: string; full: boolean; score: number; isPlugin?: boolean; isFlag?: boolean; tip: string; href?: string; open?: () => void };
 
 	function declaredView(f: (typeof FEATURE_ROWS)[number], e: Engine): CompatView | null {
 		const decl = declaredFeature(e.rt, f.id);
@@ -59,12 +66,29 @@
 		if (decl.since) stats.push(['since', decl.since]);
 		if (decl.tracking) stats.push(['tracking', decl.tracking]);
 		const isPlugin = decl.status === 'plugin';
+		const isFlag = decl.status === 'flag';
+		const score =
+			decl.status === 'default'
+				? 4
+				: decl.status === 'flag'
+					? 3.2
+					: decl.status === 'plugin'
+						? 3
+						: decl.status === 'partial'
+							? 2.5
+							: decl.status === 'in-progress'
+								? 1.5
+								: decl.status === 'unsupported'
+									? 1
+									: 0.5;
 		return {
-			text: isPlugin ? '' : d.glyph,
-			bg: 'transparent',
+			text: isPlugin || isFlag ? '' : d.glyph,
+			bg: d.bg,
 			color: d.color,
 			full: false,
+			score,
 			isPlugin,
+			isFlag,
 			tip: tipCard({
 				kicker: `Declared support · engines/${e.rt}/features.json`,
 				title: f.name,
@@ -80,11 +104,13 @@
 		const plugin = e.isPrimary ? pluginSupportEvidence(f.id, ui.scope.machine, e.rt) : undefined;
 		if (plugin) {
 			const allPassed = plugin.official && plugin.total > 0 && plugin.passed === plugin.total;
+			const ratio = plugin.official && plugin.total ? plugin.passed / plugin.total : 0;
 			return {
 				text: '',
 				bg: plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent',
 				color: plugin.official ? 'var(--fg)' : 'var(--fg3)',
 				full: allPassed,
+				score: plugin.official ? 2 + ratio * 2 : 0,
 				isPlugin: true,
 				href: plugin.official ? plugin.evidence : undefined,
 				tip: tipCard({
@@ -106,6 +132,7 @@
 				bg: 'transparent',
 				color: 'var(--fg3)',
 				full: false,
+				score: 0,
 				tip: tipCard({
 					kicker: 'Feature testing',
 					title: f.name,
@@ -130,7 +157,8 @@
 		const nonePassed = track.pass === 0;
 		const claimed = nonePassed && (best?.failed ?? 0) > 0;
 		const declMeta = decl ? declaredSupportCell(decl) : null;
-		const pct = track.expected ? Math.round((track.pass / track.expected) * 100) : 0;
+		const ratio = track.expected ? track.pass / track.expected : 0;
+		const pct = Math.round(ratio * 100);
 		const ratioText = `${track.pass}/${track.expected}`;
 
 		// When all spec tests were rejected in default mode (not a wrong-result failure),
@@ -141,10 +169,10 @@
 			decl &&
 			(decl.status === 'flag' || decl.status === 'plugin' || decl.status === 'in-progress' || decl.status === 'not-planned' || decl.status === 'na');
 
-		// Background color strictly reflects test pass percentage (0% red -> 100% green).
-		// Untested / declared-only cells keep transparent backgrounds.
+		// Background color strictly reflects test pass percentage using the Benchmarks heatmap scale.
 		const bg = measured ? heatPassRate(track.pass, track.expected) : 'transparent';
 		const isPlugin = Boolean((useDeclaredBadge && decl?.status === 'plugin') || (!nonePassed && decl?.status === 'plugin'));
+		const isFlag = Boolean(useDeclaredBadge && decl?.status === 'flag');
 		const reasons = track.detail.split('\n').filter((l) => l && !/ passed, /.test(l)).slice(0, 3);
 		const stats: [string, string][] = [...track.configurations.map((c): [string, string] => [c.backend, `${c.pass}/${c.total}`])];
 		if (decl) {
@@ -166,7 +194,7 @@
 					: claimed
 						? '✕'
 						: useDeclaredBadge
-							? decl?.status === 'plugin'
+							? isPlugin || isFlag
 								? ''
 								: declMeta!.glyph
 							: measured
@@ -181,7 +209,9 @@
 						? 'var(--fg2)'
 						: 'var(--fg3)',
 			full: allPassed,
+			score: allPassed ? 5 : partial ? 3 + ratio : useDeclaredBadge ? 2 : measured ? 1 : 0,
 			isPlugin,
+			isFlag,
 			open: () => (ui.drawer = { type: 'support', fam: f.id, c: e.id, channel: track === rel ? 'stable' : 'development', peers: engines.map((x) => x.id) }),
 			tip: tipCard({
 				kicker: 'Feature testing · latest',
@@ -200,7 +230,7 @@
 
 	const compatGroups = $derived(
 		[...new Set(FEATURE_ROWS.map((f) => f.g))].map((g) => {
-			const rows = FEATURE_ROWS.filter((f) => f.g === g).map((f) => {
+			let rows = FEATURE_ROWS.filter((f) => f.g === g).map((f) => {
 				const contracts = featureContracts(f.id).length;
 				return {
 					f,
@@ -208,6 +238,13 @@
 					cells: engines.map((e) => compatView(f, e, contracts))
 				};
 			});
+			if (sortBy) {
+				const colIdx = engines.findIndex((e) => e.id === sortBy!.id);
+				if (colIdx >= 0) {
+					const dir = sortBy.dir;
+					rows = [...rows].sort((a, b) => (b.cells[colIdx].score - a.cells[colIdx].score) * dir);
+				}
+			}
 			const measuredRows = rows.filter((r) => r.contracts);
 			return {
 				g,
@@ -243,18 +280,20 @@
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
 <div class="phase-note">
-	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="sym-ok">⚑</span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (0% red → 100% green); expand a feature or hover a cell for individual test results.
+	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="plug-inline"><FlagIcon size={11} /></span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (green ↔ red); click headers to sort, drag to reorder.
 </div>
 
-<div class="tbl-wrap scroll">
-	<table class="mx wl-table compat">
+<div class="tbl-wrap scroll" use:pinHead>
+	<table class="mx wl-table compat" style:min-width="calc(var(--wl-w) + {Math.max(engines.length || 8, 6)} * 104px)">
+		<colgroup><col class="wl-col" />{#each engines as e (e.id)}<col />{/each}{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<col />{/each}{/if}</colgroup>
 		<thead>
 			<tr>
 				<th class="stick th-label feat-h">Feature</th>
 				{#each engines as e (e.id)}
-					<th class="colh">
-						<button class="sort" onclick={() => ui.openProfile(e.rt, e.id)} data-tip={`Open the ${e.rt} profile\nlatest ${e.release || e.main || 'declared only'}`}>
-							<span class="rtn"><Swatch marker={e} />{e.rt}</span>
+					{@const mark = sortBy?.id === e.id ? (sortBy.dir > 0 ? '↑' : '↓') : ''}
+					<th class="colh" use:engineDrag={{ id: e.id, group: 'feature-cols' }}>
+						<button class="sort" onclick={() => sortClick(e.id)} aria-label="Sort by {e.rt} {e.be}" data-tip={`Click to sort · drag to move · Alt+←/→\nlatest ${e.release || e.main || 'declared only'}`}>
+							<span class="rtn"><Swatch marker={e} />{e.rt}{#if mark}<span class="small fg3">{mark}</span>{/if}</span>
 							<span class="mono micro fg3 ver">{e.be || '—'}</span>
 						</button>
 					</th>
@@ -285,18 +324,18 @@
 								</div>
 							</td>
 							{#each r.cells as x, k (k)}
-								<td class="p0 mcell" style:background={x.bg}>
+								<td class="p0" style:background={x.bg}>
 									{#if x.href}
 										<a class="cellbtn wcell" href={x.href} style:color={x.color} data-tip-card={x.tip}>
 											<span class="sym nowrap plug-val"><PlugIcon size={13} /></span>
 										</a>
 									{:else if x.open}
 										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
+											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</button>
 									{:else}
 										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
+											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</div>
 									{/if}
 								</td>
@@ -315,7 +354,7 @@
 	<span><strong class="fg">✓</strong> supported</span>
 	<span><strong class="fg">~</strong> partial</span>
 	<span><strong class="fg2">✕</strong> unsupported / failed</span>
-	<span><strong class="fg">⚑</strong> flag</span>
+	<span class="plug-inline"><FlagIcon size={11} /> flag</span>
 	<span class="plug-inline"><PlugIcon size={11} /> plugin</span>
 	<span><strong class="fg3">◌</strong> in progress</span>
 	<span><strong class="fg3">·</strong> not planned</span>
@@ -353,9 +392,8 @@
 		font-weight: 600;
 	}
 	.colh {
-		padding: 6px 8px;
+		padding: 4px 10px;
 		text-align: center;
-		border-left: 1px solid var(--line);
 	}
 	.sort {
 		display: flex;
@@ -363,6 +401,14 @@
 		align-items: center;
 		gap: 1px;
 		margin: 0 auto;
+		max-width: 100%;
+		min-width: 0;
+	}
+	.sort > span {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.rtn {
 		display: flex;
@@ -371,14 +417,14 @@
 		font-size: 12px;
 	}
 	.ver {
-		max-width: 100px;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	td.stick.grp {
 		background: var(--bg3);
-		padding: 5px 12px;
+		padding: 4px 12px;
 	}
 	.grp-btn {
 		display: flex;
@@ -396,16 +442,12 @@
 		width: 10px;
 	}
 	.gcell {
-		padding: 5px 8px;
+		padding: 4px 10px;
 		background: var(--bg3);
 		text-align: center;
-		border-left: 1px solid var(--line);
-	}
-	.mcell {
-		border-left: 1px solid var(--line);
 	}
 	.item {
-		padding: 6px 12px;
+		padding: 5px 12px;
 	}
 	.item-line {
 		display: grid;
@@ -473,14 +515,19 @@
 		max-height: calc(68vh / var(--zoom, 1));
 	}
 	.wl-table {
-		min-width: 980px;
+		--wl-w: 260px;
+		table-layout: fixed;
+		width: 100%;
 	}
-	.feat-h {
-		min-width: 240px;
+	.wl-col {
+		width: var(--wl-w);
+	}
+	.wl-table thead th {
+		top: var(--head-top, 0px);
 	}
 	@media (max-width: 720px) {
 		.wl-table {
-			min-width: 760px;
+			--wl-w: 200px;
 		}
 		.item,
 		td.stick.grp {

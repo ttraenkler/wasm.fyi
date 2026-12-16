@@ -46,7 +46,7 @@
 			{#if item.purpose}<span class="micro fg3">{item.purpose}</span>{/if}
 		</td>
 		{#each item.cells as cell, k (ids[k])}
-			<td class="p0 mcell" style:background={cell.bg}>
+			<td class="p0" style:background={cell.bg}>
 				<button
 					class="cellbtn corpus-cell"
 					data-tip={cell.tip}
@@ -68,9 +68,6 @@
 	}
 	.corpus-name span {
 		display: block;
-	}
-	.mcell {
-		border-left: 1px solid var(--line);
 	}
 	.corpus-cell {
 		display: flex;
