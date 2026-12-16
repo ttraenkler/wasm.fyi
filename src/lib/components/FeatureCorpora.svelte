@@ -30,8 +30,8 @@
 					color: allPassed || partial || failed ? 'var(--fg)' : measured ? 'var(--fg2)' : 'var(--fg3)',
 					channel: version?.channel || ('stable' as const),
 					tip: measured
-						? `${passed}/${results.length} passed${failed ? ` · ${failed} failed` : ''}${results.length - passed - failed ? ` · ${results.length - passed - failed} unsupported` : ''}`
-						: 'Not tested'
+						? `${passed}/${results.length} passed${failed ? ` · ${failed} failed` : ''}${results.length - passed - failed ? ` · ${results.length - passed - failed} unsupported` : ''}${purpose ? `\n${purpose}` : ''}`
+						: purpose ? `Not tested\n${purpose}` : 'Not tested'
 				};
 			});
 			return { name, label: name.replace(/-/g, ' '), purpose, contracts: all.length, cells };
@@ -41,9 +41,8 @@
 
 {#each cases as item (item.name)}
 	<tr class="corpus-row">
-		<td class="stick corpus-name">
+		<td class="stick corpus-name" data-tip={item.purpose || undefined}>
 			<span>{item.label}</span>
-			{#if item.purpose}<span class="micro fg3">{item.purpose}</span>{/if}
 		</td>
 		{#each item.cells as cell, k (ids[k])}
 			<td class="p0" style:background={cell.bg}>
