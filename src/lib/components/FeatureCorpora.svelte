@@ -4,7 +4,7 @@
 	import { viewData } from '$lib/view-data';
 	import { ui } from '$lib/state.svelte';
 	import { ST } from '$lib/data/status';
-	import { heatCorrectness } from '$lib/heat';
+	import { heatPassRate } from '$lib/heat';
 
 	let { family, ids }: { family: string; ids: CfgId[]; mode?: 'support' } = $props();
 
@@ -24,7 +24,7 @@
 				const status = failed ? ST.failed : results.length ? ST.unsupported : ST.nm;
 				return {
 					text: passed === results.length && results.length > 0 ? 'pass' : passed ? `${passed}/${results.length}` : status[0],
-					bg: passed ? heatCorrectness(passed, results.length) : 'transparent',
+					bg: passed > 0 || failed > 0 ? heatPassRate(passed, results.length) : 'transparent',
 					color: passed ? 'var(--fg)' : status[2],
 					channel: version?.channel || ('stable' as const),
 					tip: results.length

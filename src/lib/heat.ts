@@ -64,3 +64,11 @@ export function heatCorrectness(passed:number,total:number):string {
  const severity=Math.min(1,Math.sqrt((missing/total)/0.10));
  return `oklch(0.74 0.14 ${(120-90*severity).toFixed(1)} / 0.300)`;
 }
+
+/** Smooth red (0%) -> amber (50%) -> green (100%) pass-rate ramp for feature test cells. */
+export function heatPassRate(passed: number, total: number): string {
+ if (total <= 0 || !Number.isFinite(passed) || !Number.isFinite(total)) return 'transparent';
+ const ratio = Math.max(0, Math.min(1, passed / total));
+ const hue = 25 + 135 * ratio;
+ return `oklch(0.74 0.13 ${hue.toFixed(1)} / 0.280)`;
+}

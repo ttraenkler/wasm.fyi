@@ -29,15 +29,15 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 		.join('\n');
 	switch (st) {
 		case 'default':
-			return { glyph: '●', short: 'supported', label: 'Supported (declared)', color: 'var(--fg)', bg: 'oklch(0.72 0.14 150 / 0.14)', detail: extra || 'Declared supported by default in engines/<id>/features.json.' };
+			return { glyph: '●', short: 'supported', label: 'Supported (declared)', color: 'var(--fg)', bg: 'transparent', detail: extra || 'Declared supported by default in engines/<id>/features.json.' };
 		case 'flag':
-			return { glyph: '⚑', short: 'flag', label: 'Behind a flag', color: 'oklch(0.80 0.14 75)', bg: 'oklch(0.77 0.14 75 / 0.14)', detail: extra || 'Declared available behind an explicit CLI or API flag.' };
+			return { glyph: '⚑', short: 'flag', label: 'Behind a flag', color: 'var(--fg2)', bg: 'transparent', detail: extra || 'Declared available behind an explicit CLI or API flag.' };
 		case 'plugin':
-			return { glyph: '⚯', short: 'plugin', label: 'Via plugin', color: 'oklch(0.76 0.13 230)', bg: 'oklch(0.72 0.13 230 / 0.14)', detail: extra || 'Declared available through an external plugin or extension.' };
+			return { glyph: '🔌', short: 'plugin', label: 'Via plugin', color: 'var(--fg2)', bg: 'transparent', detail: extra || 'Declared available through an external plugin or extension.' };
 		case 'partial':
-			return { glyph: '◐', short: 'partial', label: 'Partial support', color: 'oklch(0.80 0.14 60)', bg: 'oklch(0.77 0.14 60 / 0.14)', detail: extra || 'Declared partially implemented.' };
+			return { glyph: '◐', short: 'partial', label: 'Partial support', color: 'var(--fg2)', bg: 'transparent', detail: extra || 'Declared partially implemented.' };
 		case 'in-progress':
-			return { glyph: '◌', short: 'in progress', label: 'In progress', color: 'oklch(0.76 0.12 290)', bg: 'oklch(0.72 0.12 290 / 0.14)', detail: extra || 'Actively under development.' };
+			return { glyph: '◌', short: 'in progress', label: 'In progress', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Actively under development.' };
 		case 'not-planned':
 			return { glyph: '·', short: 'not planned', label: 'Not planned', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Explicitly out of scope or not planned for this engine.' };
 		case 'na':

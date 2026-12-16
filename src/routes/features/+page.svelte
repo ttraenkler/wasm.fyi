@@ -10,7 +10,7 @@
 	import { FEATURE_ROWS } from '$lib/data/features';
 	import { FEATURE_CFG } from '$lib/data/runtimes';
 	import { declaredFeature } from '$lib/data/adapters';
-	import { heatCorrectness } from '$lib/heat';
+	import { heatPassRate } from '$lib/heat';
 	import { ST } from '$lib/data/status';
 	import { featureContracts } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
@@ -48,7 +48,7 @@
 	);
 
 	type Engine = (typeof engines)[number];
-	type CompatView = { text: string; sub: string; bg: string; color: string; full: boolean; tip: string; href?: string; open?: () => void };
+	type CompatView = { text: string; sub: string; bg: string; color: string; full: boolean; isPlugin?: boolean; tip: string; href?: string; open?: () => void };
 
 	function declaredView(f: (typeof FEATURE_ROWS)[number], e: Engine): CompatView | null {
 		const decl = declaredFeature(e.rt, f.id);
@@ -59,18 +59,19 @@
 		if (decl.plugin) stats.push(['plugin', decl.plugin]);
 		if (decl.since) stats.push(['since', decl.since]);
 		if (decl.tracking) stats.push(['tracking', decl.tracking]);
+		const isPlugin = decl.status === 'plugin';
 		return {
-			text: decl.status === 'default' ? '●' : decl.status === 'unsupported' ? '—' : decl.status === 'not-planned' || decl.status === 'na' ? '·' : d.glyph,
+			text: isPlugin ? '' : decl.status === 'default' ? '●' : decl.status === 'unsupported' ? '—' : decl.status === 'not-planned' || decl.status === 'na' ? '·' : d.glyph,
 			sub: decl.status === 'default' || decl.status === 'unsupported' ? '' : d.short,
-			bg: d.bg,
+			bg: 'transparent',
 			color: d.color,
 			full: false,
+			isPlugin,
 			tip: tipCard({
 				kicker: `Declared support · engines/${e.rt}/features.json`,
 				title: f.name,
 				who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: e.release },
 				value: d.label,
-				heat: d.bg === 'transparent' ? '' : d.bg,
 				stats,
 				note: decl.note || d.detail
 			})
@@ -83,9 +84,10 @@
 			return {
 				text: plugin.official ? `${plugin.passed}/${plugin.total}` : ST.nm[0],
 				sub: 'plugin',
-				bg: plugin.official && plugin.total ? heatCorrectness(plugin.passed, plugin.total) : 'transparent',
+				bg: plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent',
 				color: plugin.official ? 'var(--fg)' : 'var(--fg3)',
 				full: plugin.official && plugin.total > 0 && plugin.passed === plugin.total,
+				isPlugin: true,
 				href: plugin.official ? plugin.evidence : undefined,
 				tip: tipCard({
 					kicker: 'Feature testing · plugin',
@@ -139,7 +141,10 @@
 			decl &&
 			(decl.status === 'flag' || decl.status === 'plugin' || decl.status === 'in-progress' || decl.status === 'not-planned' || decl.status === 'na');
 
-		const bg = useDeclaredBadge ? declMeta!.bg : nonePassed ? 'transparent' : heatCorrectness(track.pass, track.expected);
+		// Background color reflects ONLY test pass percentage (red 0% -> green 100%).
+		// Declared-only or unsupported/untested cells keep transparent backgrounds.
+		const bg = !nonePassed || claimed ? heatPassRate(track.pass, track.expected) : 'transparent';
+		const isPlugin = Boolean((useDeclaredBadge && decl?.status === 'plugin') || (!nonePassed && decl?.status === 'plugin'));
 		const reasons = track.detail.split('\n').filter((l) => l && !/ passed, /.test(l)).slice(0, 3);
 		const stats: [string, string][] = [...track.configurations.map((c): [string, string] => [c.backend, `${c.pass}/${c.total}`])];
 		if (decl) {
@@ -153,7 +158,9 @@
 			text: claimed
 				? ST.failed[0]
 				: useDeclaredBadge
-					? declMeta!.glyph
+					? decl?.status === 'plugin'
+						? ''
+						: declMeta!.glyph
 					: nonePassed
 						? (best?.skipped || 0) === track.expected
 							? ST.unsupported[0]
@@ -164,11 +171,12 @@
 				: decl?.status === 'flag' && !nonePassed
 					? '⚑ flag'
 					: decl?.status === 'plugin' && !nonePassed
-						? '⚯ plugin'
+						? 'plugin'
 						: '',
 			bg,
 			color: claimed ? ST.failed[2] : useDeclaredBadge ? declMeta!.color : nonePassed ? 'var(--fg3)' : 'var(--fg)',
 			full: frac === 1,
+			isPlugin,
 			open: () => (ui.drawer = { type: 'support', fam: f.id, c: e.id, channel: track === rel ? 'stable' : 'development', peers: engines.map((x) => x.id) }),
 			tip: tipCard({
 				kicker: 'Feature testing · latest',
@@ -232,7 +240,7 @@
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
 <div class="phase-note">
-	Single-shot exact oracle &amp; trap tests (testing only) · <code>n/n</code> = passed / total tests · declared statuses: <code>●</code> supported · <code>⚑</code> flag · <code>⚯</code> plugin · <code>◐</code> partial · <code>◌</code> in progress · <code>—</code> unsupported · <code>·</code> not planned
+	Single-shot exact oracle &amp; trap tests · <code>n/n</code> = passed / total tests (red 0% → green 100%) · declared: <code>●</code> supported · <code>⚑</code> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◐</code> partial · <code>◌</code> in progress · <code>—</code> unsupported · <code>·</code> not planned
 </div>
 
 <div class="tbl-wrap scroll">
@@ -256,7 +264,7 @@
 				<tr class="sec">
 					<td class="stick grp">
 						<button class="grp-btn" aria-expanded={g.open} onclick={() => (ui.collapsed = { ...ui.collapsed, ['feat:' + g.g]: g.open })}>
-							<span class="mono caret">{g.open ? '▾' : '▸'}</span><span class="w6">{g.g}</span><span class="small fg3">{#if apiView.ready}{g.count}{:else}<span class="skel" style:width="9em"></span>{/if}</span>
+							<span class="mono caret">{g.open ? '▾' : '▸'}</span><span class="w6">{g.g}</span>
 						</button>
 					</td>
 					{#each g.cells as cell, k (k)}
@@ -278,16 +286,16 @@
 								<td class="p0" style:background={x.bg}>
 									{#if x.href}
 										<a class="cellbtn wcell" href={x.href} style:color={x.color} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap"><PlugIcon /> {x.text}</span>
+											<span class="mono s12 nowrap plug-val"><PlugIcon size={12} /> {x.text}</span>
 										</a>
 									{:else if x.open}
 										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap">{x.text}</span>
+											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
 											{#if x.sub}<span class="mono micro fg3 nowrap">{x.sub}</span>{/if}
 										</button>
 									{:else}
 										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap">{x.text}</span>
+											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
 											{#if x.sub}<span class="mono micro fg3 nowrap">{x.sub}</span>{/if}
 										</div>
 									{/if}
@@ -303,7 +311,7 @@
 	</table>
 </div>
 
-<StatusLegend note="n/n = passed / total spec tests · ⚑ flag · ⚯ plugin · ◌ in progress · · not planned" />
+<StatusLegend note="n/n = passed / total spec tests · ⚑ flag · plugin · ◌ in progress · · not planned" />
 
 <div class="note">
 	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/features.json</code>. See <a href="/api/v1/features.json">/api/v1/features.json</a>.
@@ -417,6 +425,13 @@
 		color: var(--fg3);
 		text-decoration: none;
 		display: inline-block;
+	}
+	.plug-val,
+	.plug-inline {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		vertical-align: middle;
 	}
 	.scroll {
 		max-height: calc(68vh / var(--zoom, 1));
