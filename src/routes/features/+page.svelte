@@ -1,5 +1,4 @@
 <script lang="ts">
-	import StatusLegend from '$lib/components/StatusLegend.svelte';
 	import { apiView } from '$lib/api/controller.svelte';
 	import { tipCard } from '$lib/tip';
 	import PlugIcon from '$lib/components/PlugIcon.svelte';
@@ -84,7 +83,7 @@
 			return {
 				text: '',
 				bg: plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent',
-				color: allPassed ? 'var(--st-pass)' : plugin.official ? 'var(--fg)' : 'var(--fg3)',
+				color: plugin.official ? 'var(--fg)' : 'var(--fg3)',
 				full: allPassed,
 				isPlugin: true,
 				href: plugin.official ? plugin.evidence : undefined,
@@ -174,17 +173,13 @@
 								? '✕'
 								: ST.nm[0],
 			bg,
-			color: allPassed
-				? 'var(--st-pass)'
-				: partial
-					? 'var(--fg)'
-					: claimed
-						? 'var(--st-fail)'
-						: useDeclaredBadge
-							? declMeta!.color
-							: measured
-								? 'var(--fg2)'
-								: 'var(--fg3)',
+			color: allPassed || partial || claimed
+				? 'var(--fg)'
+				: useDeclaredBadge
+					? declMeta!.color
+					: measured
+						? 'var(--fg2)'
+						: 'var(--fg3)',
 			full: allPassed,
 			isPlugin,
 			open: () => (ui.drawer = { type: 'support', fam: f.id, c: e.id, channel: track === rel ? 'stable' : 'development', peers: engines.map((x) => x.id) }),
@@ -316,7 +311,16 @@
 	</table>
 </div>
 
-<StatusLegend note="✓ all tests passed (or declared default) · ~ partial · ✕ unsupported / failed · ⚑ flag · plugin · ◌ in progress · · not planned" />
+<div class="feat-legend small" aria-label="Feature support legend">
+	<span><strong class="fg">✓</strong> supported</span>
+	<span><strong class="fg">~</strong> partial</span>
+	<span><strong class="fg2">✕</strong> unsupported / failed</span>
+	<span><strong class="fg">⚑</strong> flag</span>
+	<span class="plug-inline"><PlugIcon size={11} /> plugin</span>
+	<span><strong class="fg3">◌</strong> in progress</span>
+	<span><strong class="fg3">·</strong> not planned</span>
+	<span><strong class="fg3">–</strong> not tested</span>
+</div>
 
 <div class="note">
 	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/features.json</code>. See <a href="/api/v1/features.json">/api/v1/features.json</a>.
@@ -436,8 +440,19 @@
 		line-height: 1;
 	}
 	.sym-ok {
-		color: var(--st-pass);
+		color: var(--fg);
 		font-weight: 600;
+	}
+	.feat-legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 14px;
+		font-size: 12px;
+		color: var(--fg2);
+	}
+	.fg {
+		color: var(--fg);
 	}
 	.ext-mark {
 		margin-left: 3px;
