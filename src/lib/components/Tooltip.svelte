@@ -249,6 +249,19 @@
 		align-items: center;
 		gap: 6px;
 		font-size: 12px;
+		min-width: 0;
+	}
+	.tip-who > strong,
+	.tip-who > .fg3 {
+		flex: none;
+		white-space: nowrap;
+	}
+	.tip-who > .chip {
+		min-width: 0;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.tip-who .fg3 {
 		font-size: 11px;
@@ -256,12 +269,15 @@
 	.tip-value {
 		display: flex;
 		align-items: center;
-		gap: 7px;
+		flex-wrap: wrap;
+		gap: 4px 8px;
 		font-size: 11px;
 	}
 	.big {
-		font-size: 16px;
+		font-size: 15px;
+		font-weight: 600;
 		line-height: 1.2;
+		white-space: nowrap;
 	}
 	.heat {
 		width: 12px;
@@ -278,10 +294,14 @@
 	}
 	.tip-stats dt {
 		color: var(--fg3);
+		white-space: nowrap;
 	}
 	.tip-stats dd {
 		margin: 0;
 		text-align: right;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.tip-chips {
 		display: flex;

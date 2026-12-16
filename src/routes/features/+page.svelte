@@ -30,7 +30,8 @@
 	const shortVer = (v?: string) =>
 		v
 			?.replace(/\/source-.*/, '')
-			.replace(/^([a-f0-9]{12})[a-f0-9]{28}$/, '$1')
+			.replace(/^[^@\s]+@([a-f0-9]{7,12})[a-f0-9]*$/i, '$1')
+			.replace(/^([a-f0-9]{10,12})[a-f0-9]{28,}$/, '$1')
 			.replace(/^Node (.*?) \/ V8 .*/, 'Node $1') || '';
 
 	const engines = $derived(
@@ -90,12 +91,13 @@
 			isPlugin,
 			isFlag,
 			tip: tipCard({
-				kicker: `Declared support · engines/${e.rt}/features.json`,
 				title: f.name,
 				who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: e.release },
-				value: d.label,
+				value: d.label.replace(/\s*\(declared\)$/i, ''),
+				heat: d.bg === 'transparent' ? '' : d.bg,
+				sub: 'declared',
 				stats,
-				note: decl.note || d.detail
+				note: decl.note || ''
 			})
 		};
 	}
@@ -105,22 +107,23 @@
 		if (plugin) {
 			const allPassed = plugin.official && plugin.total > 0 && plugin.passed === plugin.total;
 			const ratio = plugin.official && plugin.total ? plugin.passed / plugin.total : 0;
+			const bg = plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent';
+			const issues = [plugin.failed ? `${plugin.failed} failed` : '', plugin.skipped ? `${plugin.skipped} skipped` : ''].filter(Boolean).join(' · ');
 			return {
 				text: '',
-				bg: plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent',
+				bg,
 				color: plugin.official ? 'var(--fg)' : 'var(--fg3)',
 				full: allPassed,
 				score: plugin.official ? 2 + ratio * 2 : 0,
 				isPlugin: true,
 				href: plugin.official ? plugin.evidence : undefined,
 				tip: tipCard({
-					kicker: 'Feature testing · plugin',
 					title: f.name,
-					who: { rt: e.rt, be: 'plugin', col: e.col, hollow: e.hollow, pattern: e.pattern, ver: plugin.version },
-					value: plugin.official ? `${plugin.passed}/${plugin.total} (${Math.round((plugin.passed / plugin.total) * 100)}%)` : 'unmeasured',
-					sub: plugin.official ? `${plugin.failed} failed · ${plugin.skipped} skipped` : '',
-					note: plugin.official ? `${plugin.scope || 'Official upstream suite'}; skips count toward the total.` : 'Official suite not collected for this feature on this host.',
-					action: 'open the suite evidence'
+					who: { rt: e.rt, be: 'plugin', col: e.col, hollow: e.hollow, pattern: e.pattern, ver: shortVer(plugin.version) },
+					value: plugin.official ? `${plugin.passed}/${plugin.total} passed` : 'Unmeasured',
+					heat: bg === 'transparent' ? '' : bg,
+					sub: plugin.official ? (issues || `${Math.round(ratio * 100)}%`) : 'plugin',
+					action: plugin.official ? 'open suite evidence' : ''
 				})
 			};
 		}
@@ -134,11 +137,9 @@
 				full: false,
 				score: 0,
 				tip: tipCard({
-					kicker: 'Feature testing',
 					title: f.name,
 					who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern },
-					value: 'not tested',
-					note: contracts ? 'No feature test snapshot collected for this engine yet.' : 'Self-declared only (no black-box spec test).'
+					value: 'Not tested'
 				})
 			};
 
@@ -173,14 +174,26 @@
 		const bg = measured ? heatPassRate(track.pass, track.expected) : 'transparent';
 		const isPlugin = Boolean((useDeclaredBadge && decl?.status === 'plugin') || (!nonePassed && decl?.status === 'plugin'));
 		const isFlag = Boolean(useDeclaredBadge && decl?.status === 'flag');
-		const reasons = track.detail.split('\n').filter((l) => l && !/ passed, /.test(l)).slice(0, 3);
-		const stats: [string, string][] = [...track.configurations.map((c): [string, string] => [c.backend, `${c.pass}/${c.total}`])];
+		const reasons = track.detail.split('\n').filter((l) => l && !/ passed, /.test(l)).slice(0, 2);
+		const stats: [string, string][] =
+			track.configurations.length > 1
+				? track.configurations.map((c): [string, string] => [c.backend, `${c.pass}/${c.total}`])
+				: [];
 		if (decl) {
-			stats.push(['declared', declMeta!.label]);
 			if (decl.flag) stats.push(['flag', decl.flag]);
 			if (decl.plugin) stats.push(['plugin', decl.plugin]);
 			if (decl.tracking) stats.push(['tracking', decl.tracking]);
 		}
+		const issueParts = best
+			? [best.failed ? `${best.failed} failed` : '', best.skipped ? `${best.skipped} unsupported` : '', best.missing ? `${best.missing} not run` : ''].filter(Boolean)
+			: [];
+		const tipSub = useDeclaredBadge
+			? `${ratioText} default`
+			: allPassed
+				? '100%'
+				: partial
+					? `${pct}% · ${issueParts.join(' · ')}`
+					: issueParts.join(' · ');
 
 		return {
 			text: allPassed
@@ -214,16 +227,15 @@
 			isFlag,
 			open: () => (ui.drawer = { type: 'support', fam: f.id, c: e.id, channel: track === rel ? 'stable' : 'development', peers: engines.map((x) => x.id) }),
 			tip: tipCard({
-				kicker: 'Feature testing · latest',
 				title: f.name,
 				who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: shortVer(track.version) },
-				value: useDeclaredBadge ? `${declMeta!.label} · ${ratioText} default` : `${ratioText} (${pct}%)`,
+				value: useDeclaredBadge ? declMeta!.label : `${ratioText} passed`,
 				heat: bg === 'transparent' ? '' : bg,
-				sub: best ? `${best.failed} failed · ${best.skipped} unsupported${best.missing ? ` · ${best.missing} not run` : ''}` : '',
+				sub: tipSub,
 				stats,
 				points: reasons,
 				note: decl?.note || '',
-				action: 'spec test cases & details'
+				action: 'view spec tests'
 			})
 		};
 	}
@@ -255,11 +267,10 @@
 					return {
 						text: measuredRows.length ? `${full}/${measuredRows.length}` : '—',
 						tip: tipCard({
-							kicker: 'Fully passed feature families',
 							title: g,
 							who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: e.release },
-							value: `${full} of ${measuredRows.length}`,
-							note: 'Feature families in this group where every spec test passed.'
+							value: `${full}/${measuredRows.length} passed`,
+							sub: 'feature families'
 						})
 					};
 				})
