@@ -94,7 +94,7 @@ const memSelCodec: Codec<CfgId[]> = {
 	ser: (v) => v.join(',')
 };
 
-const OT_KEYS = ['exec', 'callTotal', 'hostWasm', 'wasmHostLoop', 'compile', 'inst', 'mem', 'cov'] as const;
+const OT_KEYS = ['exec', 'e2e', 'compile', 'inst', 'startup', 'first', 'callTotal', 'hostWasm', 'wasmHostLoop', 'mem', 'cov'] as const;
 const METRICS = ['compile', 'rssCompile', 'inst', 'rssInst', 'first', 'steady', 'rss'] as const;
 
 /** Each URL-backed field: its codec and the routes it belongs to (`*` = scope, every route). */

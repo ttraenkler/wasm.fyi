@@ -28,9 +28,12 @@ import MarkerKey from '../MarkerKey.svelte';
 	import RtLabel from '../RtLabel.svelte';
 	import Tabs from '../Tabs.svelte';
 
-	const NOTE = {
+	const NOTE: Record<string, string> = {
 		callTotal: 'Sum of Wasm → host → Wasm and Host → Wasm → host; both directions must be measured.',
 		exec: 'shared non-feature reference cohort · steady execution per invocation',
+		e2e: 'compile + instantiate + first call + one steady invocation',
+		startup: 'compile + instantiate time',
+		first: 'first invocation latency after instantiation',
 		hostWasm: CALL_PATHS[1].note,
 		wasmHostLoop: CALL_PATHS[0].note,
 		compile: 'module compile time',

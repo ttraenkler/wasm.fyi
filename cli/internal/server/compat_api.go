@@ -1934,6 +1934,10 @@ func mapUIMetric(m string) string {
 		return "steady"
 	case "first":
 		return "first"
+	case "startup":
+		return "startup"
+	case "e2e":
+		return "e2e"
 	case "compile":
 		return "compile"
 	case "inst":

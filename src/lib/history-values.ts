@@ -54,8 +54,8 @@ export function historyChange(before:ViewCell,after:ViewCell) {
 	const samples=Array.from({length:1024},()=>median(Array.from({length:b.length},()=>b[Math.floor(random()*b.length)]))/median(Array.from({length:a.length},()=>a[Math.floor(random()*a.length)]))-1).sort((a,b)=>a-b);
 	return {delta,interval:[samples[25],samples[998]] as [number,number],fixed:false};
 }
-const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',cov:'steady'};
-const aggregateOf:Partial<Record<OtMetricKey,[PerfGroup,number]>>={exec:['lat',3],compile:['lat',0],inst:['lat',1],mem:['mem',2]};
+const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',e2e:'steady',startup:'compile',first:'first',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',cov:'steady'};
+const aggregateOf:Partial<Record<OtMetricKey,[PerfGroup,number]>>={exec:['lat',3],first:['lat',2],compile:['lat',0],inst:['lat',1],mem:['mem',2]};
 export const historicalCallWorkloads=(key:OtMetricKey):string[]=>key==='callTotal'?CALL_PATHS.map(p=>p.id):key==='hostWasm'?['mechanisms/host-to-wasm-call']:key==='wasmHostLoop'?[CALL_LOOP_WORKLOAD]:[];
 const valid=(c:ViewCell)=>c.st==='ok' && c.v!=null && Number.isFinite(c.v) && c.v>0;
 export function historyReusesEvidence(machine:MachineId,cid:CfgId,key:OtMetricKey,before:number,after:number) {

@@ -15,11 +15,14 @@ export const OV: Record<OvKey, OvGroup> = {
 export const UNIT: Record<"lat" | "mem", string> = { lat: 'ms', mem: 'MiB' };
 export const OTM: Record<OtMetricKey, OtMetric> = {
   exec: { key: 'exec', l: 'Steady execution', g: 'lat', c: 3, u: 'ms', k: 1 },
+  e2e: { key: 'e2e', l: 'End-to-end', g: 'lat', c: 3, u: 'ms', k: 1 },
+  compile: { key: 'compile', l: 'Compilation', g: 'lat', c: 0, u: 'ms', k: 0.6 },
+  inst: { key: 'inst', l: 'Instantiation', g: 'lat', c: 1, u: 'ms', k: 0.3 },
+  startup: { key: 'startup', l: 'Startup latency', g: 'lat', c: 1, u: 'ms', k: 0.5 },
+  first: { key: 'first', l: 'First call', g: 'lat', c: 2, u: 'ms', k: 0.5 },
   callTotal: {key:'callTotal',l:'Total call latency',g:'lat',c:3,u:'ms',k:1},
   wasmHostLoop: { key: 'wasmHostLoop', l: CALL_PATHS[0].label, g: 'lat', c: 3, u: 'ms', k: 1 },
   hostWasm: { key: 'hostWasm', l: CALL_PATHS[1].label, g: 'lat', c: 3, u: 'ms', k: 1 },
-  compile: { key: 'compile', l: 'Compilation', g: 'lat', c: 0, u: 'ms', k: 0.6 },
-  inst: { key: 'inst', l: 'Instantiation', g: 'lat', c: 1, u: 'ms', k: 0.3 },
   mem: { key: 'mem', l: 'Memory', g: 'mem', c: 2, u: 'MiB', k: 0.4 },
   cov: { key: 'cov', l: 'Correctness', g: 'cov', c: 0, u: 'n', k: 0 },
 };

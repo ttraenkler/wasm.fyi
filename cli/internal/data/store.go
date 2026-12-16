@@ -720,9 +720,17 @@ func ExtractMetric(r runner.WorkloadResult, metric string) (val float64, cell *s
 		if r.FirstCall != nil {
 			return r.FirstCall.Median, r.FirstCall
 		}
+	case "startup":
+		if r.Compile != nil && r.Instantiate != nil && r.Compile.Median > 0 && r.Instantiate.Median > 0 {
+			return r.Compile.Median + r.Instantiate.Median, nil
+		}
 	case "e2e":
-		if r.EndToEnd != nil {
+		if r.EndToEnd != nil && r.EndToEnd.Median > 0 {
 			return r.EndToEnd.Median, r.EndToEnd
+		}
+		if r.Compile != nil && r.Instantiate != nil && r.FirstCall != nil && r.Steady != nil &&
+			r.Compile.Median > 0 && r.Instantiate.Median > 0 && r.FirstCall.Median > 0 && r.Steady.Median > 0 {
+			return r.Compile.Median + r.Instantiate.Median + r.FirstCall.Median + r.Steady.Median, nil
 		}
 	case "rss":
 		if r.PeakRSS > 0 {

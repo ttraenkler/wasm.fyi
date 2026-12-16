@@ -5,7 +5,7 @@ export type SupportCode = 'y' | 'f' | 'p' | 'n' | '?' | '-';
 export type Status = 'ok' | 'unsupported' | 'disabled' | 'failed' | 'crashed' | 'timeout' | 'nm' | 'na' | 'unavail';
 export type MetricKey = 'compile' | 'rssCompile' | 'inst' | 'rssInst' | 'first' | 'steady' | 'rss';
 export type OvKey = 'lat' | 'calls' | 'mem' | 'cov';
-export type OtMetricKey = 'exec' | 'callTotal' | 'hostWasm' | 'wasmHostLoop' | 'compile' | 'inst' | 'mem' | 'cov';
+export type OtMetricKey = 'exec' | 'e2e' | 'compile' | 'inst' | 'startup' | 'first' | 'callTotal' | 'hostWasm' | 'wasmHostLoop' | 'mem' | 'cov';
 
 export type MarkerPattern = 'solid' | 'hollow' | 'diagonal' | 'split';
 
