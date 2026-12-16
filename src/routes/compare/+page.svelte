@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { markerDash } from '$lib/data/engine-marker';
+	import PageHead from '$lib/components/PageHead.svelte';
 	import RtLabel from '$lib/components/RtLabel.svelte';
 	import Seg from '$lib/components/Seg.svelte';
 	import { CFG } from '$lib/data/runtimes';
@@ -108,10 +109,11 @@
 	<title>Compare — startup vs throughput · wasm.fyi</title>
 </svelte:head>
 
-<div class="head">
-	<h1>Compare — startup vs throughput</h1>
-	<span class="badge mono">MODEL · estimated from measured phases, not a measured end-to-end result</span>
-</div>
+<PageHead title="Compare — startup vs throughput">
+	{#snippet sub()}
+		<span class="badge mono">MODEL · estimated from measured phases, not a measured end-to-end result</span>
+	{/snippet}
+</PageHead>
 <div class="row">
 	{#if presetWorkloads.length}
 		<Seg
@@ -194,16 +196,6 @@
 			position: sticky;
 			top: 12px;
 		}
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 6px 16px;
-	}
-	h1 {
-		font-size: 16px;
-		font-weight: 600;
 	}
 	.badge {
 		font-size: 11px;

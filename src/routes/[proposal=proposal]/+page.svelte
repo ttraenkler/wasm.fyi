@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { siteHref } from '$lib/links';
+	import PageHead from '$lib/components/PageHead.svelte';
 	import { BROWSERS, FEATS, PROPS } from '$lib/data/features';
 	import { RTS } from '$lib/data/runtimes';
 	import { declaredFeature } from '$lib/data/adapters';
@@ -50,10 +51,9 @@
 </svelte:head>
 
 <div class="stack6">
-	<div class="title-line">
-		<h1>{P.title}</h1>
-		<span class="fg2 s13">{P.long}</span>
-	</div>
+	<PageHead title={P.title}>
+		{#snippet sub()}{P.long}{/snippet}
+	</PageHead>
 	<div class="others">
 		{#each PROPOSAL_IDS as id (id)}
 			<a class="other" class:on={id === data.id} href={siteHref(`/${id}`)} aria-current={id === data.id ? 'page' : undefined}>{PROPS[id].title}</a>
@@ -143,19 +143,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-	}
-	.title-line {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px 14px;
-		align-items: baseline;
-	}
-	h1 {
-		font-size: 20px;
-		font-weight: 600;
-	}
-	.s13 {
-		font-size: 13px;
 	}
 	.s12 {
 		font-size: 12px;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import PageHead from '$lib/components/PageHead.svelte';
 	import Leaders from '$lib/components/bench/Leaders.svelte';
 	import Matrix from '$lib/components/bench/Matrix.svelte';
 	import OverTime from '$lib/components/bench/OverTime.svelte';
@@ -36,28 +37,13 @@
 	<title>Benchmarks · wasm.fyi</title>
 </svelte:head>
 
-<div class="head">
-	<h1>Benchmarks</h1>
-	<span class="s12 fg3">{ui.average === 'mean' ? 'Mean' : 'Geometric mean'} over {#if apiView.ready}{nShared}{:else}<span class="skel" style:width="3em"></span> application workloads{/if} · lower is better</span>
-</div>
+<PageHead title="Benchmarks">
+	{#snippet sub()}
+		{ui.average === 'mean' ? 'Mean' : 'Geometric mean'} over {#if apiView.ready}{nShared}{:else}<span class="skel" style:width="3em"></span> application workloads{/if} · lower is better
+	{/snippet}
+</PageHead>
 
 <Leaders onmetric={showMetric} onoverview={showOverview} />
 <div id="overview"><Matrix onmetric={showMetric} /></div>
 <OverTime />
 <Workloads />
-
-<style>
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 6px 14px;
-	}
-	h1 {
-		font-size: 18px;
-		font-weight: 600;
-	}
-	.s12 {
-		font-size: 12px;
-	}
-</style>

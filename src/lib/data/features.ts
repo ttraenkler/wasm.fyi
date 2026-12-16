@@ -84,11 +84,11 @@ export const CORPUS_FEATS: FeatureRow[] = [...SYSTEM];
 export const FEATURE_ROWS: FeatureRow[] = [...FEATS, ...SYSTEM];
 
 export const SUPC: Record<SupportCode, [string, string]> = {
-	y: ['●', 'yes'],
+	y: ['✓', 'yes'],
 	f: ['⚐', 'flag'],
 	p: ['~', 'partial'],
-	n: ['—', 'no'],
-	'?': ['?', 'unknown'],
+	n: ['✕', 'no'],
+	'?': ['–', 'unknown'],
 	'-': ['n/a', 'n/a']
 };
 

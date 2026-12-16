@@ -53,12 +53,7 @@ export const supportCell = (code: SupportCode) => ({
 	glyph: SUPC[code][0],
 	text: SUPC[code][1],
 	color: code === 'y' || code === 'f' || code === 'p' ? 'var(--fg)' : 'var(--fg3)',
-	bg:
-		code === 'y'
-			? 'oklch(0.72 0.14 150 / 0.18)'
-			: code === 'f' || code === 'p'
-				? 'oklch(0.77 0.14 60 / 0.16)'
-				: 'transparent'
+	bg: code === 'y' || code === 'f' ? heatPassRate(1, 1) : code === 'p' ? heatPassRate(0.65, 1) : 'transparent'
 });
 
 /** Browser cells hold the first version enabled by default, or a support code. */

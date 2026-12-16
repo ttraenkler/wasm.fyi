@@ -15,6 +15,7 @@
 		return sorted.map((x, i) => ({ x, place: sorted.findIndex((y) => score(y) === score(x)) + 1, index: i }));
 	}
 	const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+	const scrollToMatrix = () => document.getElementById('features-matrix')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 	const cards = $derived.by((): LeaderCard[] => {
 		const s = ui.scope;
@@ -22,12 +23,17 @@
 		const supportCard = (label: string, score: (e: (typeof engines)[number]) => number, value: (e: (typeof engines)[number]) => string, points: string[]): LeaderCard => ({
 			label,
 			points,
-			onselect: () => {},
+			onselect: scrollToMatrix,
 			places: rank(engines, score, true).map(({ x, place }): LeaderPlace => ({
 				place,
 				who: x.c,
 				value: value(x),
-				tip: tipCard({ kicker: `${label} · ${ordinal(place)}`, title: `${x.c.rt} ${x.c.be}`, value: value(x), sub: `${x.passed} / ${x.total} spec tests · release ${x.release || 'not collected'}` })
+				tip: tipCard({
+					title: `${label} · ${ordinal(place)}`,
+					who: { rt: x.c.rt, be: x.c.be, col: x.c.col, hollow: x.c.hollow, pattern: x.c.pattern, ver: x.release || undefined },
+					value: value(x),
+					sub: `${x.passed}/${x.total} spec tests`
+				})
 			})),
 			loading: !apiView.ready,
 			empty: !apiView.ready

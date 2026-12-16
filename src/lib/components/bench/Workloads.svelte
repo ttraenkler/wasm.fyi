@@ -11,8 +11,6 @@
 	import { siteHref } from '$lib/links';
 	import { goto } from '$lib/navigation';
 	import { CFG } from '$lib/data/runtimes';
-	import { engineDrag } from '$lib/engine-drag';
-	import { pinHead } from '$lib/pin-head';
 	import { matchesCorpusScope } from '$lib/model';
 import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	import { ST } from '$lib/data/status';
@@ -22,8 +20,9 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	import { benchHref } from '$lib/links';
 	import { benchVal, compileExcluded, isVisible, totalWorkloads } from '$lib/model';
 	import { ui } from '$lib/state.svelte';
+	import MatrixGroupRow from '../MatrixGroupRow.svelte';
+	import MatrixTable from '../MatrixTable.svelte';
 	import Seg from '../Seg.svelte';
-	import Swatch from '../Swatch.svelte';
 
 	const cols = $derived(CFG.filter((c) => isVisible(ui.scope, c) && !compileExcluded(ui.scope, c, ui.metric)));
 	function more(){
@@ -183,9 +182,10 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 		return { rows, shown };
 	});
 
-	const sortClick = (c: Cfg) => {
+	const sortClick = (c: { id: string }) => {
+		const id = c.id as Cfg['id'];
 		const sb = ui.sortBy;
-		ui.sortBy = sb && sb.id === c.id ? (sb.dir > 0 ? { id: c.id, dir: -1 } : null) : { id: c.id, dir: 1 };
+		ui.sortBy = sb && sb.id === id ? (sb.dir > 0 ? { id, dir: -1 } : null) : { id, dir: 1 };
 	};
 	const tagClick = (t: string) => {
 		if (t === 'simd') goto('/simd');
@@ -224,102 +224,86 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 </div>
 <div class="phase-note">{PHASE_NOTE[ui.metric]}</div>
 {#if apiView.phaseLoading}<p class="small fg3" role="status">Loading selected measurements…</p>{/if}
-<div class="tbl-wrap scroll" use:windowed.observe use:pinHead aria-busy={apiView.phaseLoading}>
-	<table class="mx wl-table" aria-rowcount={view.rows.length+1} style:min-width="calc(var(--wl-w) + {Math.max(cols.length || 8, 6)} * 104px)">
-		<!-- Fixed layout: widths come from the columns, not from whichever rows are rendered, so
-		     scrolling the windowed body never resizes them. -->
-		<colgroup><col class="wl-col" />{#each cols as c (c.id)}<col />{/each}{#if !cols.length && skeleton}{#each { length: 8 } as _, k (k)}<col />{/each}{/if}</colgroup>
-		<thead>
-			<tr>
-				<th class="stick th-label wl">Workload</th>
-				{#each cols as c (c.id)}
-					{@const mark = ui.sortBy?.id === c.id ? (ui.sortBy.dir > 0 ? '↑' : '↓') : ''}
-					<th class="colh" use:engineDrag={{ id: c.id, group: 'workload-cols' }}>
-						<button class="sort" onclick={() => sortClick(c)} aria-label="Sort by {c.rt} {c.be}" data-tip="Click to sort · drag to move · Alt+←/→">
-							<span class="rtn"><Swatch marker={c} />{c.rt}<span class="small fg3">{mark}</span></span>
-							<span class="mono micro fg3">{c.be}</span>
-						</button>
-					</th>
-				{/each}
-				{#if !cols.length && skeleton}
-					{#each { length: 8 } as _, k (k)}<th class="colh" aria-hidden="true"><span class="skel" style:width="{48 + ((k * 13) % 24)}px"></span></th>{/each}
-				{/if}
+<MatrixTable
+	label="Workload"
+	{cols}
+	dragGroup="workload-cols"
+	sortBy={ui.sortBy}
+	onsort={sortClick}
+	{skeleton}
+	busy={apiView.phaseLoading}
+	rowCount={view.rows.length + 1}
+	observe={windowed.observe}
+>
+	{#if skeleton}
+		{#each { length: 12 } as _, ri (ri)}
+			<tr aria-hidden="true">
+				<td class="stick wl"><span class="skel" style:width="{110 + ((ri * 37) % 90)}px"></span></td>
+				{#each { length: cols.length || 8 } as _, k (k)}<td class="r skel-cell"><span class="skel" style:width="{34 + ((ri * 7 + k * 11) % 26)}px"></span></td>{/each}
 			</tr>
-		</thead>
-		<tbody aria-busy={skeleton}>
-			{#if skeleton}
-				{#each { length: 12 } as _, ri (ri)}
-					<tr aria-hidden="true">
-						<td class="stick wl"><span class="skel" style:width="{110 + ((ri * 37) % 90)}px"></span></td>
-						{#each { length: cols.length || 8 } as _, k (k)}<td class="r skel-cell"><span class="skel" style:width="{34 + ((ri * 7 + k * 11) % 26)}px"></span></td>{/each}
-					</tr>
-				{/each}
-			{/if}
-			{#if windowed.range.top>0}<tr class="spacer" aria-hidden="true"><td colspan={cols.length+1} style:height="{windowed.range.top}px"></td></tr>{/if}
-   {#each visibleRows as r, ri (rowKey(r))}
-				{#if r.kind === 'group'}
-     {@const cells=r.cells()}
-					<tr class="sec" use:windowed.measure={rowKey(r)} aria-rowindex={windowed.range.start+ri+2}>
-						<td class="stick grp">
+		{/each}
+	{/if}
+	{#if windowed.range.top>0}<tr class="spacer" aria-hidden="true"><td colspan={cols.length+1} style:height="{windowed.range.top}px"></td></tr>{/if}
+	{#each visibleRows as r, ri (rowKey(r))}
+		{#if r.kind === 'group'}
+			{@const cells = r.cells()}
+			<MatrixGroupRow
+				name={r.name}
+				count={r.count}
+				open={r.open}
+				cells={cells.map((cell, k) => ({
+					text: cell.text,
+					lazyTip: () => ({ kicker: `${MET[ui.metric].l} · group mean`, title: r.name, who: tipWho(cols[k]), value: cell.text, stats: [['workloads', String(cell.count)], ['weighting', 'equal']], note: 'Arithmetic mean of successful measurements.' })
+				}))}
+				rowIndex={windowed.range.start + ri + 2}
+				measure={(node) => windowed.measure(node, rowKey(r))}
+				ontoggle={() => (ui.collapsed = { ...ui.collapsed, [r.name]: r.open })}
+			/>
+		{:else}
+			{@const cells=r.cells()}
+			<tr class:wl-active={ui.drawer?.type === 'workload' && ui.drawer.b === r.b.id} use:windowed.measure={rowKey(r)} aria-rowindex={windowed.range.start+ri+2}>
+				<td class="stick item" style:padding-left={r.indent}>
+					<div class="item-line">
+						{#if r.cases}
 							<button
-								class="grp-btn"
-								aria-expanded={r.open}
-								onclick={() => (ui.collapsed = { ...ui.collapsed, [r.name]: r.open })}
+								class="cases mono"
+								aria-label="Show parameterized cases"
+								onclick={() => (ui.expanded = { ...ui.expanded, [r.b.id]: !r.expanded })}>{r.expanded ? '− ' : '+ '}{r.cases}</button
 							>
-								<span class="mono caret">{r.open ? '▾' : '▸'}</span><span class="w6">{r.name}</span><span class="small fg3">{r.count}</span>
-							</button>
-						</td>
-						{#each cells as cell, k (k)}
-							<td class="mono small fg2 r gcell" use:lazyTipCard={() => ({ kicker: `${MET[ui.metric].l} · group mean`, title: r.name, who: tipWho(cols[k]), value: cell.text, stats: [['workloads', String(cell.count)], ['weighting', 'equal']], note: 'Arithmetic mean of successful measurements.' })}>{cell.text}</td>
+						{/if}
+						<a
+							class="mono name"
+							href={siteHref(benchHref(r.b.id))}
+							onclick={(e) => {
+								if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+									e.preventDefault();
+									ui.openWorkload(r.b.id);
+								}
+							}}
+						>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
+						{#each r.tags as t (t)}
+							<button class="tag" onclick={() => tagClick(t)} data-tip={t === 'simd' ? 'Open the SIMD page' : `Filter benchmarks to #${t}`}>#{t}</button>
 						{/each}
-					</tr>
-				{:else}
-     {@const cells=r.cells()}
-					<tr class:wl-active={ui.drawer?.type === 'workload' && ui.drawer.b === r.b.id} use:windowed.measure={rowKey(r)} aria-rowindex={windowed.range.start+ri+2}>
-						<td class="stick item" style:padding-left={r.indent}>
-							<div class="item-line">
-								{#if r.cases}
-									<button
-										class="cases mono"
-										aria-label="Show parameterized cases"
-										onclick={() => (ui.expanded = { ...ui.expanded, [r.b.id]: !r.expanded })}>{r.expanded ? '− ' : '+ '}{r.cases}</button
-									>
-								{/if}
-								<a
-									class="mono name"
-									href={siteHref(benchHref(r.b.id))}
-									onclick={(e) => {
-										if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-											e.preventDefault();
-											ui.openWorkload(r.b.id);
-										}
-									}}
-								>{#each r.name.split('/') as part, pi (pi)}{#if pi}/<wbr />{/if}{part}{/each}</a>
-								{#each r.tags as t (t)}
-									<button class="tag" onclick={() => tagClick(t)} data-tip={t === 'simd' ? 'Open the SIMD page' : `Filter benchmarks to #${t}`}>#{t}</button>
-								{/each}
-							</div>
-						</td>
-						{#each cells as x, k (k)}
-							<td class="p0" style:background={x.bg}>
-								<button
-									class="cellbtn wcell"
-									style:color={x.color}
-									onclick={x.open}
-									use:lazyTipCard={() => ({ kicker: MET[ui.metric].l, title: r.name, who: tipWho(cols[k]), value: 'label' in x && x.label ? `${x.text} ${x.label}` : x.text, valueColor: x.color === 'var(--fg)' ? '' : x.color, sub: x.sub, heat: x.bg === 'transparent' ? '' : x.bg, stats: x.stats, action: 'distribution & run record' })}
-								>
-									<span class="mono s12 nowrap">{x.text}</span>
-									<span class="mono micro fg3 nowrap">{x.sub}</span>
-								</button>
-							</td>
-						{/each}
-					</tr>
-				{/if}
-			{/each}
-   {#if windowed.range.bottom>0}<tr class="spacer" aria-hidden="true"><td colspan={cols.length+1} style:height="{windowed.range.bottom}px"></td></tr>{/if}
-		</tbody>
-	</table>
-</div>
+					</div>
+				</td>
+				{#each cells as x, k (k)}
+					<td class="p0" style:background={x.bg}>
+						<button
+							class="cellbtn wcell"
+							style:color={x.color}
+							onclick={x.open}
+							use:lazyTipCard={() => ({ kicker: MET[ui.metric].l, title: r.name, who: tipWho(cols[k]), value: 'label' in x && x.label ? `${x.text} ${x.label}` : x.text, valueColor: x.color === 'var(--fg)' ? '' : x.color, sub: x.sub, heat: x.bg === 'transparent' ? '' : x.bg, stats: x.stats, action: 'distribution & run record' })}
+						>
+							<span class="mono s12 nowrap">{x.text}</span>
+							<span class="mono micro fg3 nowrap">{x.sub}</span>
+						</button>
+					</td>
+				{/each}
+			</tr>
+		{/if}
+	{/each}
+	{#if windowed.range.bottom>0}<tr class="spacer" aria-hidden="true"><td colspan={cols.length+1} style:height="{windowed.range.bottom}px"></td></tr>{/if}
+</MatrixTable>
 {#if datasetView.revision}
  <div class="row" aria-label="Workload loading" use:watchMore={apiView.page?.nextCursor}>
   <span class="small fg3">{apiView.page?.items.length||0} / {apiView.page?.total||0} workloads loaded</span>
@@ -346,9 +330,6 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 	.s12 {
 		font-size: 12px;
 	}
-	.w6 {
-		font-weight: 600;
-	}
 	.chip {
 		border: 1px solid var(--line2);
 		background: var(--bg3);
@@ -360,70 +341,6 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 		color: var(--fg2);
 		border-left: 2px solid var(--line2);
 		padding-left: 10px;
-	}
-	.scroll {
-		max-height: calc(68vh / var(--zoom, 1));
-	}
-	.wl-table {
-		--wl-w: 280px;
-		table-layout: fixed;
-		width: 100%;
-	}
-	.wl-col {
-		width: var(--wl-w);
-	}
-	tr.wl-active td.stick.item {
-		background: var(--bg3);
-		box-shadow: inset 2px 0 0 var(--fg);
-	}
-	@media (max-width: 720px) {
-		.wl-table {
-			--wl-w: 200px;
-		}
-	}
-	/* Follows the page's sticky bar while the page scrolls past the table (see pin-head.ts). */
-	.wl-table thead th {
-		top: var(--head-top, 0px);
-	}
-	.colh {
-		padding: 4px 10px;
-		text-align: right;
-	}
-	.sort {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 1px;
-		margin-left: auto;
-		max-width: 100%;
-		min-width: 0;
-	}
-	.sort > span {
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.rtn {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 12px;
-	}
-	td.stick.grp {
-		background: var(--bg3);
-		padding: 4px 12px;
-	}
-	.grp-btn {
-		display: flex;
-		gap: 8px;
-		align-items: baseline;
-	}
-	.caret {
-		width: 10px;
-	}
-	.gcell {
-		padding: 4px 10px;
 	}
 	.item {
 		padding: 3px 12px;
@@ -470,31 +387,9 @@ import { BENCH, MET, PHASE_NOTE } from '$lib/data/snapshot';
 		box-shadow: inset 2px 0 0 var(--fg);
 	}
 	@media (max-width: 720px) {
-		/* Phones: no box-within-the-page vertical scroll; the table scrolls sideways only. */
-		.scroll {
-			max-height: none;
-		}
-		.colh {
-			padding: 6px 8px;
-		}
 		.wcell {
 			padding: 3px 8px;
 			min-height: 30px;
-		}
-		.gcell {
-			padding: 4px 8px;
-		}
-		td.stick.grp {
-			padding: 5px 10px;
-		}
-		.grp-btn {
-			display: grid;
-			grid-template-columns: 10px minmax(0, 1fr);
-			column-gap: 6px;
-			text-align: left;
-		}
-		.grp-btn > :last-child {
-			display: none;
 		}
 		.item {
 			padding-top: 3px;

@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { apiView } from '$lib/api/controller.svelte';
-	import { engineDrag } from '$lib/engine-drag';
-	import { pinHead } from '$lib/pin-head';
 	import { tipCard } from '$lib/tip';
+	import PageHead from '$lib/components/PageHead.svelte';
+	import MatrixTable from '$lib/components/MatrixTable.svelte';
+	import MatrixGroupRow from '$lib/components/MatrixGroupRow.svelte';
 	import PlugIcon from '$lib/components/PlugIcon.svelte';
 	import FlagIcon from '$lib/components/FlagIcon.svelte';
 	import FeatureLeaders from '$lib/components/FeatureLeaders.svelte';
 	import FeatureCorpora from '$lib/components/FeatureCorpora.svelte';
 	import { siteHref } from '$lib/links';
-	import Swatch from '$lib/components/Swatch.svelte';
 	import { FEATURE_ROWS } from '$lib/data/features';
 	import { FEATURE_CFG } from '$lib/data/runtimes';
 	import { declaredFeature } from '$lib/data/adapters';
@@ -50,7 +50,8 @@
 			pattern: c.pattern,
 			isPrimary: FEATURE_CFG.find((x) => x.rt === c.rt)?.id === c.id,
 			release: shortVer(engineFeatureVersions(c.rt, ui.scope, 'stable', c.id)[0]),
-			main: shortVer(engineFeatureVersions(c.rt, ui.scope, 'development', c.id)[0])
+			main: shortVer(engineFeatureVersions(c.rt, ui.scope, 'development', c.id)[0]),
+			tip: `Click to sort · drag to move · Alt+←/→\nlatest ${shortVer(engineFeatureVersions(c.rt, ui.scope, 'stable', c.id)[0]) || shortVer(engineFeatureVersions(c.rt, ui.scope, 'development', c.id)[0]) || 'declared only'}`
 		}))
 	);
 
@@ -240,126 +241,128 @@
 		};
 	}
 
-	const compatGroups = $derived(
-		[...new Set(FEATURE_ROWS.map((f) => f.g))].map((g) => {
-			let rows = FEATURE_ROWS.filter((f) => f.g === g).map((f) => {
-				const contracts = featureContracts(f.id).length;
-				return {
-					f,
-					contracts,
-					cells: engines.map((e) => compatView(f, e, contracts))
-				};
-			});
-			if (sortBy) {
-				const colIdx = engines.findIndex((e) => e.id === sortBy!.id);
-				if (colIdx >= 0) {
-					const dir = sortBy.dir;
-					rows = [...rows].sort((a, b) => (b.cells[colIdx].score - a.cells[colIdx].score) * dir);
-				}
-			}
-			const measuredRows = rows.filter((r) => r.contracts);
-			return {
-				g,
-				rows,
-				open: !ui.collapsed['feat:' + g],
-				cells: engines.map((e, k) => {
-					const full = measuredRows.filter((r) => r.cells[k].full).length;
+	const compatGroups = $derived.by(() => {
+		const q = ui.q.trim().toLowerCase();
+		const matchesQuery = (f: (typeof FEATURE_ROWS)[number]) =>
+			!q ||
+			f.name.toLowerCase().includes(q) ||
+			f.id.toLowerCase().includes(q) ||
+			f.g.toLowerCase().includes(q) ||
+			featureContracts(f.id).some((w) => w.id.toLowerCase().includes(q) || (w.purpose || '').toLowerCase().includes(q));
+		return [...new Set(FEATURE_ROWS.map((f) => f.g))]
+			.map((g) => {
+				let rows = FEATURE_ROWS.filter((f) => f.g === g && matchesQuery(f)).map((f) => {
+					const contracts = featureContracts(f.id).length;
 					return {
-						text: measuredRows.length ? `${full}/${measuredRows.length}` : '—',
-						tip: tipCard({
-							title: g,
-							who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: e.release },
-							value: `${full}/${measuredRows.length} passed`,
-							sub: 'feature families'
-						})
+						f,
+						contracts,
+						cells: engines.map((e) => compatView(f, e, contracts))
 					};
-				})
-			};
-		})
-	);
+				});
+				if (sortBy) {
+					const colIdx = engines.findIndex((e) => e.id === sortBy!.id);
+					if (colIdx >= 0) {
+						const dir = sortBy.dir;
+						rows = [...rows].sort((a, b) => (b.cells[colIdx].score - a.cells[colIdx].score) * dir);
+					}
+				}
+				const measuredRows = rows.filter((r) => r.contracts);
+				return {
+					g,
+					rows,
+					open: !ui.collapsed['feat:' + g],
+					cells: engines.map((e, k) => {
+						const full = measuredRows.filter((r) => r.cells[k].full).length;
+						return {
+							text: measuredRows.length ? `${full}/${measuredRows.length}` : '—',
+							tip: tipCard({
+								title: g,
+								who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: e.release },
+								value: `${full}/${measuredRows.length} passed`,
+								sub: 'feature families'
+							})
+						};
+					})
+				};
+			})
+			.filter((grp) => grp.rows.length > 0);
+	});
 </script>
 
 <svelte:head>
 	<title>Features · wasm.fyi</title>
 </svelte:head>
 
-<div class="head">
-	<h1>Features</h1>
-	<span class="s12 fg3 lim">Latest-runtime spec conformance tests and declared support from <code>engines/*/features.json</code>, cross-referenced with webassembly.org/features.</span>
-</div>
+<PageHead title="Features">
+	{#snippet sub()}
+		Latest-runtime spec conformance tests and declared support from <code>engines/*/features.json</code>, cross-referenced with webassembly.org/features.
+	{/snippet}
+</PageHead>
 
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
-<div class="phase-note">
+{#if ui.q}
+	<div class="row">
+		<button class="chip" onclick={() => (ui.q = '')} data-tip="Clear search">“{ui.q}” ✕</button>
+	</div>
+{/if}
+
+<div class="phase-note" id="features-matrix">
 	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="plug-inline"><FlagIcon size={11} /></span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned · <code>n/a</code> not applicable — cell background reflects test pass rate (green ↔ red); click headers to sort, drag to reorder.
 </div>
 
-<div class="tbl-wrap scroll" use:pinHead>
-	<table class="mx wl-table compat" style:min-width="calc(var(--wl-w) + {Math.max(engines.length || 8, 6)} * 104px)">
-		<colgroup><col class="wl-col" />{#each engines as e (e.id)}<col />{/each}{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<col />{/each}{/if}</colgroup>
-		<thead>
-			<tr>
-				<th class="stick th-label feat-h">Feature</th>
-				{#each engines as e (e.id)}
-					{@const mark = sortBy?.id === e.id ? (sortBy.dir > 0 ? '↑' : '↓') : ''}
-					<th class="colh" use:engineDrag={{ id: e.id, group: 'feature-cols' }}>
-						<button class="sort" onclick={() => sortClick(e.id)} aria-label="Sort by {e.rt} {e.be}" data-tip={`Click to sort · drag to move · Alt+←/→\nlatest ${e.release || e.main || 'declared only'}`}>
-							<span class="rtn"><Swatch marker={e} />{e.rt}{#if mark}<span class="small fg3">{mark}</span>{/if}</span>
-							<span class="mono micro fg3 ver">{e.be || '—'}</span>
-						</button>
-					</th>
-				{/each}
-				{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<th class="colh" aria-hidden="true"><span class="skel" style:width="{46 + ((k * 13) % 22)}px"></span></th>{/each}{/if}
-			</tr>
-		</thead>
-		<tbody>
-			{#each compatGroups as g (g.g)}
-				<tr class="sec">
-					<td class="stick grp">
-						<button class="grp-btn" aria-expanded={g.open} onclick={() => (ui.collapsed = { ...ui.collapsed, ['feat:' + g.g]: g.open })}>
-							<span class="mono caret">{g.open ? '▾' : '▸'}</span><span class="w6">{g.g}</span>
-						</button>
+<MatrixTable
+	label="Feature"
+	cols={engines}
+	dragGroup="feature-cols"
+	{sortBy}
+	onsort={(c) => sortClick(c.id)}
+	align="center"
+	labelWidth="260px"
+	skeleton={!apiView.ready}
+>
+	{#each compatGroups as g (g.g)}
+		<MatrixGroupRow
+			name={g.g}
+			open={g.open}
+			cells={g.cells}
+			align="center"
+			skeletonCols={!apiView.ready ? 8 : 0}
+			ontoggle={() => (ui.collapsed = { ...ui.collapsed, ['feat:' + g.g]: g.open })}
+		/>
+		{#if g.open}
+			{#each g.rows as r (r.f.id)}
+				<tr>
+					<td class="stick item">
+						<div class="item-line">
+							{#if corpusCount(r.f.id) >= 1}<button class="corpus-toggle mono" aria-label={`${expandedCorpora[r.f.id] ? 'Hide' : 'Show'} tests for ${r.f.name}`} aria-expanded={!!expandedCorpora[r.f.id]} onclick={() => (expandedCorpora[r.f.id] = !expandedCorpora[r.f.id])}>{expandedCorpora[r.f.id] ? '▾' : '▸'}</button>{/if}
+							{#if r.f.page}<a class="name" href={siteHref(`/${r.f.page}`)} data-tip="Open the {r.f.name} page: status, toolchains and spec tests">{r.f.name}</a>{:else if r.f.url}<a class="name" href={r.f.url} target="_blank" rel="noopener" data-tip="Open the official {r.f.name} specification">{r.f.name}<span class="ext-mark" aria-label="(opens in a new tab)">↗</span></a>{:else}<span class="name">{r.f.name}</span>{/if}
+						</div>
 					</td>
-					{#each g.cells as cell, k (k)}
-						<td class="mono small fg2 c gcell" data-tip-card={cell.tip}>{cell.text}</td>
-					{/each}
-					{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<td class="gcell"></td>{/each}{/if}
-				</tr>
-				{#if g.open}
-					{#each g.rows as r (r.f.id)}
-						<tr>
-							<td class="stick item">
-								<div class="item-line">
-									{#if corpusCount(r.f.id) >= 1}<button class="corpus-toggle mono" aria-label={`${expandedCorpora[r.f.id] ? 'Hide' : 'Show'} tests for ${r.f.name}`} aria-expanded={!!expandedCorpora[r.f.id]} onclick={() => (expandedCorpora[r.f.id] = !expandedCorpora[r.f.id])}>{expandedCorpora[r.f.id] ? '▾' : '▸'}</button>{/if}
-									{#if r.f.page}<a class="name" href={siteHref(`/${r.f.page}`)} data-tip="Open the {r.f.name} page: status, toolchains and spec tests">{r.f.name}</a>{:else if r.f.url}<a class="name" href={r.f.url} target="_blank" rel="noopener" data-tip="Open the official {r.f.name} specification">{r.f.name}<span class="ext-mark" aria-label="(opens in a new tab)">↗</span></a>{:else}<span class="name">{r.f.name}</span>{/if}
+					{#each r.cells as x, k (k)}
+						<td class="p0" style:background={x.bg}>
+							{#if x.href}
+								<a class="cellbtn wcell" href={x.href} style:color={x.color} data-tip-card={x.tip}>
+									<span class="sym nowrap plug-val"><PlugIcon size={13} /></span>
+								</a>
+							{:else if x.open}
+								<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
+									<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
+								</button>
+							{:else}
+								<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
+									<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 								</div>
-							</td>
-							{#each r.cells as x, k (k)}
-								<td class="p0" style:background={x.bg}>
-									{#if x.href}
-										<a class="cellbtn wcell" href={x.href} style:color={x.color} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val"><PlugIcon size={13} /></span>
-										</a>
-									{:else if x.open}
-										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
-										</button>
-									{:else}
-										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
-										</div>
-									{/if}
-								</td>
-							{/each}
-							{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<td class="skel-cell" aria-hidden="true"><span class="skel" style:width="{26 + ((k * 7) % 16)}px"></span></td>{/each}{/if}
-						</tr>
-						{#if expandedCorpora[r.f.id]}<FeatureCorpora family={r.f.id} ids={engines.map((e) => e.id)} />{/if}
+							{/if}
+						</td>
 					{/each}
-				{/if}
+					{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<td class="skel-cell" aria-hidden="true"><span class="skel" style:width="{26 + ((k * 7) % 16)}px"></span></td>{/each}{/if}
+				</tr>
+				{#if expandedCorpora[r.f.id]}<FeatureCorpora family={r.f.id} ids={engines.map((e) => e.id)} />{/if}
 			{/each}
-		</tbody>
-	</table>
-</div>
+		{/if}
+	{/each}
+</MatrixTable>
 
 <div class="feat-legend small" aria-label="Feature support legend">
 	<span><strong class="fg">✓</strong> supported</span>
@@ -378,21 +381,11 @@
 </div>
 
 <style>
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 6px 16px;
-	}
-	h1 {
-		font-size: 18px;
-		font-weight: 600;
-	}
-	.s12 {
+	.chip {
+		border: 1px solid var(--line2);
+		background: var(--bg3);
+		padding: 2px 8px;
 		font-size: 12px;
-	}
-	.lim {
-		max-width: 820px;
 	}
 	.phase-note {
 		font-size: 12px;
@@ -400,63 +393,11 @@
 		border-left: 2px solid var(--line2);
 		padding-left: 10px;
 	}
-	.w6 {
-		font-weight: 600;
-	}
-	.colh {
-		padding: 4px 10px;
-		text-align: center;
-	}
-	.sort {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1px;
-		margin: 0 auto;
-		max-width: 100%;
-		min-width: 0;
-	}
-	.sort > span {
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.rtn {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-size: 12px;
-	}
-	.ver {
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	td.stick.grp {
-		background: var(--bg3);
-		padding: 4px 12px;
-	}
-	.grp-btn {
-		display: flex;
-		gap: 8px;
-		align-items: baseline;
-		text-align: left;
-	}
 	.corpus-toggle {
 		font-size: 12px;
 		width: 14px;
 		flex-shrink: 0;
 		color: var(--fg2);
-	}
-	.caret {
-		width: 10px;
-	}
-	.gcell {
-		padding: 4px 10px;
-		background: var(--bg3);
-		text-align: center;
 	}
 	.item {
 		padding: 5px 12px;
@@ -528,49 +469,14 @@
 		gap: 4px;
 		vertical-align: middle;
 	}
-	.scroll {
-		max-height: calc(68vh / var(--zoom, 1));
-	}
-	.wl-table {
-		--wl-w: 260px;
-		table-layout: fixed;
-		width: 100%;
-	}
-	.wl-col {
-		width: var(--wl-w);
-	}
-	table.wl-table thead th {
-		position: sticky;
-		top: var(--head-top, 0px);
-	}
 	@media (max-width: 720px) {
-		.wl-table {
-			--wl-w: 200px;
-		}
-		.item,
-		td.stick.grp {
+		.item {
 			padding: 5px 10px;
-		}
-		.colh {
-			padding: 6px 6px;
+			line-height: 1.3;
 		}
 		.wcell {
 			padding: 4px 6px;
 			min-height: 30px;
-		}
-		.grp-btn {
-			display: grid;
-			grid-template-columns: 10px minmax(0, 1fr);
-			column-gap: 6px;
-			text-align: left;
-		}
-		.gcell {
-			padding: 4px 6px;
-		}
-		.item {
-			padding-top: 5px;
-			padding-bottom: 5px;
-			line-height: 1.3;
 		}
 	}
 	.skel-cell {
