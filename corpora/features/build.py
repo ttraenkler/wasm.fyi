@@ -17,207 +17,6 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 # Each entry: (feature_id, case_id, title, validate_features, expect_trap, spec_ops, wat_source)
 TESTS = [
-    # ── Core Wasm 1.0 MVP ─────────────────────────────────────────────────
-    ("core-num", "int-ops", "MVP i32/i64 arithmetic, bitwise, shifts, rotates, bitcounts, comparisons & conversions", "mvp", False,
-     ["i32/i64 add/sub/mul/div/rem", "and/or/xor/shl/shr/rotl/rotr", "clz/ctz/popcnt", "wrap/extend", "comparisons"],
-     r"""(module
-  (func (export "test") (result i32)
-    (local $a i32) (local $b i64) (local $acc i32)
-    ;; i32 arithmetic & bitops
-    (local.set $a (i32.add (i32.mul (i32.const 17) (i32.const 23)) (i32.sub (i32.const 100) (i32.const 37))))
-    (local.set $acc (i32.xor (local.get $acc) (local.get $a)))
-    (local.set $acc (i32.add (local.get $acc) (i32.div_s (i32.const -100) (i32.const 7))))
-    (local.set $acc (i32.add (local.get $acc) (i32.rem_s (i32.const -100) (i32.const 7))))
-    (local.set $acc (i32.add (local.get $acc) (i32.div_u (i32.const 0xfffffff0) (i32.const 16))))
-    (local.set $acc (i32.add (local.get $acc) (i32.rem_u (i32.const 0xfffffff3) (i32.const 16))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.rotl (i32.const 0x12345678) (i32.const 7))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.rotr (i32.const 0x87654321) (i32.const 5))))
-    (local.set $acc (i32.add (local.get $acc) (i32.shl (i32.const 13) (i32.const 4))))
-    (local.set $acc (i32.add (local.get $acc) (i32.shr_s (i32.const -1024) (i32.const 3))))
-    (local.set $acc (i32.add (local.get $acc) (i32.shr_u (i32.const -1024) (i32.const 3))))
-    (local.set $acc (i32.add (local.get $acc) (i32.clz (i32.const 0x00100000))))
-    (local.set $acc (i32.add (local.get $acc) (i32.ctz (i32.const 0x00100000))))
-    (local.set $acc (i32.add (local.get $acc) (i32.popcnt (i32.const 0xdeadbeef))))
-    (local.set $acc (i32.add (local.get $acc) (i32.and (i32.const 0xf0f0) (i32.or (i32.const 0x3333) (i32.const 0x0f0f)))))
-    ;; i64 arithmetic, bitops, wrap/extend
-    (local.set $b (i64.add (i64.mul (i64.extend_i32_s (i32.const -99991)) (i64.extend_i32_u (i32.const 0x9e3779b9))) (i64.const 1234567890123)))
-    (local.set $b (i64.xor (local.get $b) (i64.rotl (local.get $b) (i64.const 13))))
-    (local.set $b (i64.xor (local.get $b) (i64.rotr (local.get $b) (i64.const 9))))
-    (local.set $b (i64.add (local.get $b) (i64.div_s (i64.const -1000000000000) (i64.const 137))))
-    (local.set $b (i64.add (local.get $b) (i64.rem_u (i64.const 0xfffffffffffffff0) (i64.const 97))))
-    (local.set $b (i64.add (local.get $b) (i64.clz (i64.const 0x0000000100000000))))
-    (local.set $b (i64.add (local.get $b) (i64.ctz (i64.const 0x0000000100000000))))
-    (local.set $b (i64.add (local.get $b) (i64.popcnt (i64.const 0x0123456789abcdef))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.wrap_i64 (local.get $b))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.wrap_i64 (i64.shr_u (local.get $b) (i64.const 32)))))
-    ;; comparisons
-    (local.set $acc (i32.add (local.get $acc) (i32.eqz (i32.const 0))))
-    (local.set $acc (i32.add (local.get $acc) (i32.lt_s (i32.const -5) (i32.const 2))))
-    (local.set $acc (i32.add (local.get $acc) (i32.gt_u (i32.const -5) (i32.const 2))))
-    (local.set $acc (i32.add (local.get $acc) (i64.le_s (i64.const -10) (i64.const -10))))
-    (local.get $acc)
-  )
-)"""),
-
-    ("core-num", "float-ops", "MVP f32/f64 arithmetic, rounding, sqrt, min/max, copysign & conversions", "mvp", False,
-     ["f32/f64 add/sub/mul/div/sqrt/min/max/abs/neg/copysign", "ceil/floor/trunc/nearest", "convert/demote/promote/reinterpret"],
-     r"""(module
-  (func (export "test") (result i32)
-    (local $x f32) (local $y f64) (local $acc i32)
-    (local.set $x (f32.add (f32.mul (f32.const 3.5) (f32.const 2.25)) (f32.sqrt (f32.const 16.0))))
-    (local.set $x (f32.sub (local.get $x) (f32.div (f32.const 9.0) (f32.const 4.0))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.reinterpret_f32 (f32.abs (f32.neg (local.get $x))))))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f32_s (f32.ceil (f32.const 2.1)))))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f32_s (f32.floor (f32.const -2.1)))))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f32_s (f32.nearest (f32.const 2.5)))))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f32_u (f32.max (f32.const 7.0) (f32.min (f32.const 12.0) (f32.const 9.0))))))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f32_s (f32.copysign (f32.const 5.0) (f32.const -1.0)))))
-    ;; f64 & promote/demote/convert
-    (local.set $y (f64.add (f64.promote_f32 (local.get $x)) (f64.convert_i64_s (i64.const 1024))))
-    (local.set $y (f64.sqrt (f64.mul (local.get $y) (f64.const 4.0))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.trunc_f64_s (f64.trunc (local.get $y)))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.reinterpret_f32 (f32.demote_f64 (f64.const 1.5)))))
-    (local.set $acc (i32.add (local.get $acc) (f64.lt (f64.const 1.0) (f64.const 2.0))))
-    (local.set $acc (i32.add (local.get $acc) (f32.ne (f32.const nan) (f32.const nan))))
-    (local.get $acc)
-  )
-)"""),
-
-    ("core-mem", "load-store", "MVP linear memory loads/stores (all widths, unaligned), data segment, size & grow", "mvp", False,
-     ["i32/i64/f32/f64 load/store", "8_s/u, 16_s/u, 32_s/u", "unaligned offsets", "memory.size", "memory.grow", "active data"],
-     r"""(module
-  (memory 1 4)
-  (data (i32.const 0) "\ff\7f\01\80\12\34\56\78")
-  (func (export "test") (result i32)
-    (local $acc i32) (local $old i32)
-    (local.set $acc (i32.add (local.get $acc) (i32.load8_s (i32.const 0))))
-    (local.set $acc (i32.add (local.get $acc) (i32.load8_u (i32.const 0))))
-    (local.set $acc (i32.add (local.get $acc) (i32.load16_s (i32.const 2))))
-    (local.set $acc (i32.add (local.get $acc) (i32.load16_u (i32.const 2))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.load offset=1 align=1 (i32.const 0))))
-    (i64.store offset=16 align=1 (i32.const 3) (i64.const 0x1122334455667788))
-    (local.set $acc (i32.xor (local.get $acc) (i32.wrap_i64 (i64.load32_s offset=16 align=1 (i32.const 3)))))
-    (local.set $acc (i32.xor (local.get $acc) (i32.wrap_i64 (i64.load32_u offset=20 align=1 (i32.const 3)))))
-    (i32.store8 (i32.const 64) (i32.const 0xab))
-    (i32.store16 (i32.const 66) (i32.const 0xcdef))
-    (local.set $acc (i32.add (local.get $acc) (i32.load8_u (i32.const 64))))
-    (local.set $acc (i32.add (local.get $acc) (i32.load16_u (i32.const 66))))
-    (f64.store (i32.const 80) (f64.const 42.5))
-    (local.set $acc (i32.add (local.get $acc) (i32.trunc_f64_s (f64.load (i32.const 80)))))
-    ;; memory.size & memory.grow
-    (local.set $old (memory.grow (i32.const 1)))
-    (local.set $acc (i32.add (local.get $acc) (i32.mul (local.get $old) (i32.const 100))))
-    (local.set $acc (i32.add (local.get $acc) (memory.size)))
-    (i32.store (i32.const 65540) (i32.const 777))
-    (i32.add (local.get $acc) (i32.load (i32.const 65540)))
-  )
-)"""),
-
-    ("core-ctl", "structured-flow", "MVP block, loop, if/else, br, br_if, br_table, return, call, select & polymorphism", "mvp", False,
-     ["block", "loop", "if/else", "br", "br_if", "br_table", "return", "call", "select", "unreachable polymorphism"],
-     r"""(module
-  (func $dispatch (param $k i32) (result i32)
-    (block $d
-      (block $c
-        (block $b
-          (block $a
-            (br_table $a $b $c $d (local.get $k))
-          )
-          (return (i32.const 11))
-        )
-        (return (i32.const 22))
-      )
-      (return (i32.const 33))
-    )
-    (i32.const 44)
-  )
-  (func (export "test") (result i32)
-    (local $i i32) (local $sum i32)
-    (loop $L
-      (local.set $sum (i32.add (local.get $sum) (call $dispatch (i32.and (local.get $i) (i32.const 3)))))
-      (local.set $sum (i32.add (local.get $sum)
-        (select (i32.const 5) (i32.const 3) (i32.and (local.get $i) (i32.const 1)))))
-      (local.set $i (i32.add (local.get $i) (i32.const 1)))
-      (br_if $L (i32.lt_u (local.get $i) (i32.const 16)))
-    )
-    ;; Dead code after br tests stack polymorphism
-    (block $done (result i32)
-      (br $done (local.get $sum))
-      (unreachable)
-      (i32.add (i32.const 1))
-    )
-  )
-)"""),
-
-    ("core-tab", "call-indirect", "MVP funcref table, active elem segment & call_indirect dispatch", "mvp", False,
-     ["table", "elem", "call_indirect"],
-     r"""(module
-  (type $binop (func (param i32 i32) (result i32)))
-  (table 4 funcref)
-  (elem (i32.const 0) $add $sub $mul $xor)
-  (func $add (type $binop) (i32.add (local.get 0) (local.get 1)))
-  (func $sub (type $binop) (i32.sub (local.get 0) (local.get 1)))
-  (func $mul (type $binop) (i32.mul (local.get 0) (local.get 1)))
-  (func $xor (type $binop) (i32.xor (local.get 0) (local.get 1)))
-  (func (export "test") (result i32)
-    (local $acc i32) (local $i i32)
-    (local.set $acc (i32.const 7))
-    (loop $L
-      (local.set $acc (call_indirect (type $binop) (local.get $acc) (i32.add (local.get $i) (i32.const 3)) (local.get $i)))
-      (local.set $i (i32.add (local.get $i) (i32.const 1)))
-      (br_if $L (i32.lt_u (local.get $i) (i32.const 4)))
-    )
-    (local.get $acc)
-  )
-)"""),
-
-    ("core-glb", "globals-locals", "MVP mutable & immutable globals, locals & local.tee", "mvp", False,
-     ["global.get", "global.set", "local.get", "local.set", "local.tee"],
-     r"""(module
-  (global $c i32 (i32.const 19))
-  (global $m (mut i32) (i32.const 5))
-  (global $m64 (mut i64) (i64.const 1000))
-  (func (export "test") (result i32)
-    (local $x i32)
-    (global.set $m (i32.add (global.get $m) (global.get $c)))
-    (global.set $m64 (i64.mul (global.get $m64) (i64.extend_i32_s (local.tee $x (global.get $m)))))
-    (i32.add (local.get $x) (i32.wrap_i64 (global.get $m64)))
-  )
-)"""),
-
-    ("core-val", "div-zero-trap", "MVP integer division by zero must trap", "mvp", True,
-     ["i32.div_s trap on zero"],
-     r"""(module
-  (func (export "sanity") (result i32) (i32.const 12345))
-  (func (export "test") (result i32)
-    (i32.div_s (i32.const 42) (i32.const 0))
-  )
-)"""),
-
-    ("core-val", "oob-load-trap", "MVP out-of-bounds linear memory load must trap", "mvp", True,
-     ["out-of-bounds memory load trap"],
-     r"""(module
-  (memory 1)
-  (func (export "sanity") (result i32) (i32.const 12345))
-  (func (export "test") (result i32)
-    (i32.load (i32.const 65536))
-  )
-)"""),
-
-    ("core-val", "indirect-type-trap", "MVP call_indirect signature mismatch must trap", "mvp", True,
-     ["call_indirect type mismatch trap"],
-     r"""(module
-  (type $t0 (func (result i32)))
-  (type $t1 (func (param i32) (result i32)))
-  (table 1 funcref)
-  (elem (i32.const 0) $f0)
-  (func $f0 (type $t0) (i32.const 7))
-  (func (export "sanity") (result i32) (i32.const 12345))
-  (func (export "test") (result i32)
-    (call_indirect (type $t1) (i32.const 1) (i32.const 0))
-  )
-)"""),
-
     # ── Wasm 2.0 Standardized (Phase 5) ───────────────────────────────────
     ("mutable-globals", "export-mut-global", "Exporting and mutating mutable globals (i32/i64/f32/f64)", "mutable-global", False,
      ["export mutable global i32/i64/f32/f64", "global.get", "global.set"],
@@ -619,7 +418,9 @@ TESTS = [
     (type $sub1 (sub final $base (struct (field i32) (field i32))))
     (type $sub2 (sub final $base (struct (field i32) (field i64))))
   )
-  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (struct.get $sub1 1 (struct.new $sub1 (i32.const 7) (i32.const 12345)))
+  )
   (func (export "test") (result i32)
     (local $x anyref)
     (local.set $x (struct.new $sub2 (i32.const 1) (i64.const 2)))
@@ -666,7 +467,10 @@ TESTS = [
      ["i64 out-of-bounds >4GiB trap"],
      r"""(module
   (memory i64 1 2)
-  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (i32.store (i64.const 0) (i32.const 12345))
+    (i32.load (i64.const 0))
+  )
   (func (export "test") (result i32)
     (i32.load (i64.const 0x100000000))
   )
@@ -804,7 +608,10 @@ TESTS = [
      ["(memory 64 64 (pagesize 1)) strict bounds trap"],
      r"""(module
   (memory 64 64 (pagesize 1))
-  (func (export "sanity") (result i32) (i32.const 12345))
+  (func (export "sanity") (result i32)
+    (i32.store (i32.const 0) (i32.const 12345))
+    (i32.load (i32.const 0))
+  )
   (func (export "test") (result i32)
     (i32.load8_u (i32.const 64))
   )
@@ -1005,7 +812,9 @@ for fid, cid, title, vfeats, expect_trap, spec_ops, wat in TESTS:
         assert v8_ok or wt_ok, f"Trap oracle failed on {fid}/{cid}: v8=({ns},{nt}) wt=({ws},{wt})"
         oracle_src = "v8+wasmtime-trap" if (v8_ok and wt_ok) else ("v8-trap" if v8_ok else "wasmtime-trap")
 
-    entries.append({
+    if not expect_trap:
+        assert expected is not None and str(expected).strip() != "", f"Missing validated output for {fid}/{cid}"
+    entry = {
         "id": f"features/{fid}/{cid}",
         "feature": fid,
         "case": cid,
@@ -1021,7 +830,11 @@ for fid, cid, title, vfeats, expect_trap, spec_ops, wat in TESTS:
         "bytes": len(raw),
         "sha256": sha,
         "oracle": oracle_src,
-    })
+    }
+    if expect_trap:
+        entry["sanity_export"] = "sanity"
+        entry["sanity_expected"] = ["12345"]
+    entries.append(entry)
     print(f"  ✓ features/{fid}/{cid:18s} ({len(raw):4d} B) expected={'TRAP' if expect_trap else expected} [{oracle_src}]")
 
 out_manifest = {

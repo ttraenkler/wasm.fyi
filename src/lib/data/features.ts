@@ -34,16 +34,6 @@ const allCatalogFeatures: CatalogFeature[] = catalog.groups.flatMap((g) => g.fea
 
 export const BROWSERS = ['Chrome', 'Firefox', 'Safari'];
 
-const CORE: FeatureRow[] = (catalog.core_suites ?? []).map((c) => ({
-	g: '',
-	id: c.id,
-	name: c.name,
-	phase: c.phase,
-	b: [],
-	r: '',
-	url: c.url
-}));
-
 const SYSTEM: FeatureRow[] = (catalog.groups.find((g) => g.id === 'system')?.features ?? [])
 	.filter((f) => !f.webassembly_org_key)
 	.map((f) => ({
@@ -87,12 +77,11 @@ export const FEATS: FeatureRow[] = PHASE_GROUPS.flatMap(([phase, g]) =>
 		})
 );
 
-/** Measured corpus families outside the proposal list (core MVP, WASI). */
-export const CORPUS_FEATS: FeatureRow[] = [...CORE.map((f) => ({ ...f, g: 'Core' })), ...SYSTEM];
-export const MVP_GROUP = 'Wasm 1.0 · MVP';
+/** Measured interface families outside the proposal list (WASI). */
+export const CORPUS_FEATS: FeatureRow[] = [...SYSTEM];
 
-/** Rows of the Features table: Wasm 1.0 MVP suites first, then proposals by phase, then WASI interfaces. */
-export const FEATURE_ROWS: FeatureRow[] = [...CORE.map((f) => ({ ...f, g: MVP_GROUP })), ...FEATS, ...SYSTEM];
+/** Rows of the Features table: proposals by phase (Wasm 2.0, Wasm 3.0, active proposals), then WASI interfaces. */
+export const FEATURE_ROWS: FeatureRow[] = [...FEATS, ...SYSTEM];
 
 export const SUPC: Record<SupportCode, [string, string]> = {
 	y: ['●', 'yes'],
@@ -112,14 +101,13 @@ export const PROPS: Record<ProposalId, Proposal> = Object.fromEntries(
 
 export const COMPAT: CompatSection[] = liveArray(() => {
 	const sections: CompatSection[] = [
-		{ sec: 'Core instruction corpus', unit: 'tests', suite: 'Original MIT spec tests · independent exact oracles', fams: [] },
 		{ sec: 'Feature and interface corpus', unit: 'tests', suite: 'Original MIT spec tests · independent exact oracles', fams: [] }
 	];
 	const families = [...new Set(viewData.catalogue.filter((w) => w.id.startsWith('features/')).map((w) => w.id.split('/')[1]))];
 	for (const id of families) {
 		const workloads = viewData.catalogue.filter((w) => w.id.startsWith('features/' + id + '/') && !w.baseline);
 		const metadata = [...FEATS, ...CORPUS_FEATS].find((f) => f.id === id);
-		sections[id.startsWith('core-') ? 0 : 1].fams.push({
+		sections[0].fams.push({
 			id,
 			name: metadata?.name || id,
 			total: workloads.length,

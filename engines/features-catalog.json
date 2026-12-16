@@ -3,19 +3,6 @@
   "updated": "2026-12-15",
   "groups": [
     {
-      "id": "core",
-      "name": "Wasm 1.0 \u00b7 Core MVP",
-      "features": [
-        {
-          "id": "mvp",
-          "name": "Core MVP (1.0)",
-          "phase": 5,
-          "spec": "1.0",
-          "url": "https://webassembly.github.io/spec/core/"
-        }
-      ]
-    },
-    {
       "id": "wasm2",
       "name": "Wasm 2.0 \u00b7 Standardized",
       "features": [
@@ -527,44 +514,6 @@
       "id": "na",
       "label": "N/A",
       "description": "Not applicable to this runtime (e.g. JS-only proposals on non-JS hosts)"
-    }
-  ],
-  "core_suites": [
-    {
-      "id": "core-num",
-      "name": "MVP \u00b7 Numeric instructions",
-      "phase": "Core corpus",
-      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#numeric-instructions"
-    },
-    {
-      "id": "core-mem",
-      "name": "MVP \u00b7 Memory instructions",
-      "phase": "Core corpus",
-      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#memory-instructions"
-    },
-    {
-      "id": "core-ctl",
-      "name": "MVP \u00b7 Control flow",
-      "phase": "Core corpus",
-      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#control-instructions"
-    },
-    {
-      "id": "core-tab",
-      "name": "MVP \u00b7 Tables",
-      "phase": "Core corpus",
-      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#table-instructions"
-    },
-    {
-      "id": "core-glb",
-      "name": "MVP \u00b7 Globals",
-      "phase": "Core corpus",
-      "url": "https://webassembly.github.io/spec/core/syntax/instructions.html#variable-instructions"
-    },
-    {
-      "id": "core-val",
-      "name": "MVP \u00b7 Structural validation",
-      "phase": "Runtime trap & validation probes",
-      "url": "https://webassembly.github.io/spec/core/valid/index.html"
     }
   ]
 }

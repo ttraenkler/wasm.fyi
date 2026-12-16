@@ -532,7 +532,7 @@ func Scaffold(adaptersRoot, name, lang string) (string, error) {
 		"schema":  1,
 		"engine":  id,
 		"features": map[string]FeatureState{
-			"mvp": {Status: "default"},
+			"simd": {Status: "unsupported"},
 		},
 	}
 	rawFeatures, _ := json.MarshalIndent(featuresDoc, "", "  ")

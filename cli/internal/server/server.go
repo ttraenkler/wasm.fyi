@@ -747,7 +747,7 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	}
 	var b strings.Builder
 	b.WriteString("# wasm.fyi\n\n")
-	b.WriteString("> Open-source, community-run WebAssembly runtime benchmarks, specification feature tracking (Wasm 1.0 / 2.0 / 3.0), and tooling for Wasm enthusiasts.\n\n")
+	b.WriteString("> Open-source, community-run WebAssembly runtime benchmarks, specification feature tracking (Wasm 2.0 / 3.0 & proposals), and tooling for Wasm enthusiasts.\n\n")
 	b.WriteString("Hey there!\n\n")
 	b.WriteString("`wasm.fyi` is an open-source, community-run collection of resources for WebAssembly enthusiasts. Right now we focus on runtime benchmarks and feature support, and we aim to broaden what lives here over time (hence the general `.fyi` domain).\n\n")
 
@@ -841,7 +841,7 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	b.WriteString("- OpenAPI 3.1 Specification: /openapi.json\n")
 	b.WriteString("- Index: /api/v1/index.json\n")
 	b.WriteString("- Engines & Adapters: /api/v1/engines.json\n")
-	b.WriteString("- Feature Support (Wasm 1.0 / 2.0 / 3.0): /api/v1/features.json\n")
+	b.WriteString("- Feature Support (Wasm 2.0 / 3.0 & proposals): /api/v1/features.json\n")
 	b.WriteString("- Public Corpora Manifest: /api/v1/corpora.json (binaries at /corpora/wasm/...)\n")
 	b.WriteString("- Machine Declarations: /api/v1/machines.json\n")
 	b.WriteString("- Query-Oriented Comparison (filter by engines, machine slug/ID, metric, corpora=public|private|all, aggregation, coverage, lang, exec, category): /api/v1/compare\n")

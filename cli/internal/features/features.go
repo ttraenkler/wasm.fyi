@@ -28,6 +28,8 @@ type TestCase struct {
 	Args             []uint64 `json:"args"`
 	Expected         []string `json:"expected"`
 	ExpectTrap       bool     `json:"expect_trap,omitempty"`
+	SanityExport     string   `json:"sanity_export,omitempty"`
+	SanityExpected   []string `json:"sanity_expected,omitempty"`
 	ValidateFeatures string   `json:"validate_features,omitempty"`
 	SpecOps          []string `json:"spec_ops,omitempty"`
 	Bytes            int      `json:"bytes"`
@@ -196,14 +198,22 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		if args == nil {
 			args = []uint64{}
 		}
-		// For trap tests, first call exported "sanity" == 12345 to prove the module
-		// genuinely compiled, instantiated, and executed in this runtime before
+		// For trap tests, first call tc.SanityExport (default "sanity") and validate tc.SanityExpected
+		// to prove the module genuinely compiled, instantiated, and executed the feature before
 		// asserting that "test" traps. Prevents false passes on unsupported/missing exports.
 		if tc.ExpectTrap {
+			sanityExp := tc.SanityExport
+			if sanityExp == "" {
+				sanityExp = "sanity"
+			}
+			sanityWant := tc.SanityExpected
+			if len(sanityWant) == 0 {
+				sanityWant = []string{"12345"}
+			}
 			sanityResp, serr := sess.Send(map[string]any{
 				"op":          "call",
 				"instance_id": inst.InstanceID,
-				"export":      "sanity",
+				"export":      sanityExp,
 				"args":        []uint64{},
 				"samples":     1,
 				"warmup":      0,
@@ -216,12 +226,13 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 				rep.Unsupported++
 				continue
 			}
-			if !sanityResp.OK || !matchesExpected(sanityResp.Results, []string{"12345"}) {
+			if !sanityResp.OK || !matchesExpected(sanityResp.Results, sanityWant) {
 				_, _ = sess.Send(map[string]any{"op": "drop", "module_id": comp.ModuleID, "instance_id": inst.InstanceID})
 				rep.Cases[tc.ID] = CaseResult{
 					Status:     "unsupported",
 					ExpectTrap: true,
 					Got:        sanityResp.Results,
+					Expected:   sanityWant,
 					Error:      "sanity export failed before trap check: " + trimErr(sanityResp.Error),
 				}
 				rep.Unsupported++

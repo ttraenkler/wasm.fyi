@@ -4,9 +4,6 @@
   "engine": "zwasm",
   "updated": "2026-12-15",
   "features": {
-    "mvp": {
-      "status": "default"
-    },
     "mutable-globals": {
       "status": "default"
     },

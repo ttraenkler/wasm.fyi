@@ -1109,7 +1109,7 @@ func buildOpenAPISpec(ds *data.Dataset) []byte {
 	if scorpCount > 0 {
 		corpusDesc = fmt.Sprintf("%d public pure Wasm 1.0 MVP workloads + %d private blind-holdout scorp workloads = %d workloads total", pubCount, scorpCount, totalWorkloads)
 	}
-	featDesc := "Wasm 1.0/2.0/3.0 feature support matrix"
+	featDesc := "Wasm 2.0 / 3.0 & proposal feature support matrix"
 	if featCount > 0 {
 		featDesc = fmt.Sprintf("%d single-shot Wasm spec conformance tests and declared feature support matrix", featCount)
 	}
@@ -1149,7 +1149,7 @@ func buildOpenAPISpec(ds *data.Dataset) []byte {
 			},
 			"/api/v1/features.json": map[string]any{
 				"get": map[string]any{
-					"summary":     "Wasm 1.0 / 2.0 / 3.0 feature support matrix and required flags",
+					"summary":     "Wasm 2.0 / 3.0 & proposal feature support matrix, spec tests, and required flags",
 					"operationId": "getFeatures",
 					"responses":   map[string]any{"200": map[string]any{"description": "Feature support matrix"}},
 				},
