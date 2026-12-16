@@ -29,7 +29,7 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 		.join('\n');
 	switch (st) {
 		case 'default':
-			return { glyph: '●', short: 'supported', label: 'Supported (declared)', color: 'var(--st-pass)', bg: 'transparent', detail: extra || 'Declared supported by default in engines/<id>/features.json.' };
+			return { glyph: '✓', short: 'supported', label: 'Supported (declared)', color: 'var(--st-pass)', bg: 'transparent', detail: extra || 'Declared supported by default in engines/<id>/features.json.' };
 		case 'flag':
 			return { glyph: '⚑', short: 'flag', label: 'Behind a flag', color: 'var(--st-pass)', bg: 'transparent', detail: extra || 'Declared available behind an explicit CLI or API flag.' };
 		case 'plugin':
@@ -44,7 +44,7 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 			return { glyph: '·', short: 'n/a', label: 'Not applicable', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Not applicable to this runtime (e.g. JS-only proposal on a non-JS host).' };
 		case 'unsupported':
 		default:
-			return { glyph: '—', short: 'unsupported', label: 'Unsupported', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Declared unsupported.' };
+			return { glyph: '✕', short: 'unsupported', label: 'Unsupported', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Declared unsupported.' };
 	}
 }
 

@@ -1,0 +1,12 @@
+(module
+  (tag $e1 (param i32))
+  (func $throw_e1 (param i32) (throw $e1 (local.get 0)))
+  (func (export "test") (result i32)
+    (block $c1 (result i32)
+      (try_table (result i32) (catch $e1 $c1)
+        (call $throw_e1 (i32.const 17))
+        (i32.const 0)
+      )
+    )
+  )
+)

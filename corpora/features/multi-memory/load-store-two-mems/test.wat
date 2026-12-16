@@ -1,0 +1,10 @@
+(module
+  (memory $m0 1 2)
+  (memory $m1 1 2)
+  (data $m0 (i32.const 0) "\0a\00\00\00")
+  (data $m1 (i32.const 0) "\14\00\00\00")
+  (func (export "test") (result i32)
+    (i32.store $m1 (i32.const 8) (i32.const 300))
+    (i32.add (i32.load $m0 (i32.const 0)) (i32.add (i32.load $m1 (i32.const 0)) (i32.load $m1 (i32.const 8))))
+  )
+)

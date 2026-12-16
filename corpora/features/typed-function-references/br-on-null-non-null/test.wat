@@ -1,0 +1,22 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (elem declare func $inc $dbl)
+  (func $inc (type $fn) (i32.add (local.get 0) (i32.const 1)))
+  (func $dbl (type $fn) (i32.mul (local.get 0) (i32.const 2)))
+  (func $maybe_call (param $f (ref null $fn)) (param $x i32) (result i32)
+    (block $is_null
+      (return (call_ref $fn (local.get $x) (br_on_null $is_null (local.get $f))))
+    )
+    (i32.const 100)
+  )
+  (func (export "test") (result i32)
+    (i32.add
+      (call $maybe_call (ref.null $fn) (i32.const 5))
+      (call_ref $fn (i32.const 7)
+        (block $non_null (result (ref $fn))
+          (br_on_non_null $non_null (block (result (ref null $fn)) (ref.func $dbl)))
+          (ref.func $inc)
+        )
+      ))
+  )
+)

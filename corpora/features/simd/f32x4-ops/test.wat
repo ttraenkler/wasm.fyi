@@ -1,0 +1,11 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $c v128)
+    (local.set $a (v128.const f32x4 1.5 -2.25 4.0 9.0))
+    (local.set $b (v128.const f32x4 2.0 3.0 0.5 1.5))
+    (local.set $c (f32x4.add (f32x4.mul (local.get $a) (local.get $b)) (f32x4.sqrt (f32x4.abs (local.get $a)))))
+    (local.set $c (f32x4.pmin (f32x4.ceil (local.get $c)) (v128.const f32x4 10.0 10.0 10.0 10.0)))
+    (local.set $c (i32x4.trunc_sat_f32x4_s (local.get $c)))
+    (i32.xor (i32x4.extract_lane 0 (local.get $c)) (i32x4.extract_lane 2 (local.get $c)))
+  )
+)

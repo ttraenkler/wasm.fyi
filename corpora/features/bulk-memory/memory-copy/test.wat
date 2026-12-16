@@ -1,0 +1,11 @@
+(module
+  (memory 1)
+  (data (i32.const 0) "\01\02\03\04\05\06\07\08")
+  (func (export "test") (result i32)
+    ;; Overlapping forward copy (dst > src)
+    (memory.copy (i32.const 2) (i32.const 0) (i32.const 6))
+    ;; Overlapping backward copy (dst < src)
+    (memory.copy (i32.const 1) (i32.const 3) (i32.const 5))
+    (i32.xor (i32.load (i32.const 0)) (i32.load (i32.const 4)))
+  )
+)

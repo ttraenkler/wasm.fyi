@@ -1,0 +1,12 @@
+(module
+  (func (export "test") (result i32)
+    (local $v v128) (local $acc i32)
+    (local.set $v (f32x4.relaxed_madd (v128.const f32x4 2.0 3.0 4.0 5.0) (v128.const f32x4 4.0 5.0 6.0 7.0) (v128.const f32x4 1.0 1.0 1.0 1.0)))
+    (local.set $v (f32x4.relaxed_nmadd (v128.const f32x4 1.0 1.0 1.0 1.0) (v128.const f32x4 2.0 2.0 2.0 2.0) (local.get $v)))
+    (local.set $acc (i32x4.extract_lane 0 (i32x4.relaxed_trunc_f32x4_u (local.get $v))))
+    (local.set $v (f64x2.relaxed_madd (v128.const f64x2 3.0 5.0) (v128.const f64x2 4.0 6.0) (v128.const f64x2 2.0 2.0)))
+    (local.set $acc (i32.add (local.get $acc) (i32x4.extract_lane 0 (i32x4.relaxed_trunc_f64x2_s_zero (local.get $v)))))
+    (local.set $v (f32x4.relaxed_min (v128.const f32x4 5.0 2.0 8.0 1.0) (v128.const f32x4 3.0 4.0 6.0 9.0)))
+    (i32.add (local.get $acc) (i32x4.extract_lane 0 (i32x4.relaxed_trunc_f32x4_s (local.get $v))))
+  )
+)

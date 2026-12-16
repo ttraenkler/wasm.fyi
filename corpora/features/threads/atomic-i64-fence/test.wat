@@ -1,0 +1,10 @@
+(module
+  (memory 1 2 shared)
+  (func (export "test") (result i32)
+    (local $v64 i64)
+    (i64.atomic.store (i32.const 32) (i64.const 1000))
+    (local.set $v64 (i64.atomic.rmw.add (i32.const 32) (i64.const 234)))
+    (atomic.fence)
+    (i32.wrap_i64 (i64.add (local.get $v64) (i64.atomic.load (i32.const 32))))
+  )
+)

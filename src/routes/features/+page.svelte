@@ -48,7 +48,7 @@
 	);
 
 	type Engine = (typeof engines)[number];
-	type CompatView = { text: string; sub: string; bg: string; color: string; full: boolean; isPlugin?: boolean; tip: string; href?: string; open?: () => void };
+	type CompatView = { text: string; bg: string; color: string; full: boolean; isPlugin?: boolean; tip: string; href?: string; open?: () => void };
 
 	function declaredView(f: (typeof FEATURE_ROWS)[number], e: Engine): CompatView | null {
 		const decl = declaredFeature(e.rt, f.id);
@@ -61,8 +61,7 @@
 		if (decl.tracking) stats.push(['tracking', decl.tracking]);
 		const isPlugin = decl.status === 'plugin';
 		return {
-			text: isPlugin ? '' : decl.status === 'default' ? '●' : decl.status === 'unsupported' ? '—' : decl.status === 'not-planned' || decl.status === 'na' ? '·' : d.glyph,
-			sub: decl.status === 'default' || decl.status === 'unsupported' ? '' : d.short,
+			text: isPlugin ? '' : d.glyph,
 			bg: 'transparent',
 			color: d.color,
 			full: false,
@@ -81,19 +80,19 @@
 	function compatView(f: (typeof FEATURE_ROWS)[number], e: Engine, contracts: number): CompatView {
 		const plugin = e.isPrimary ? pluginSupportEvidence(f.id, ui.scope.machine, e.rt) : undefined;
 		if (plugin) {
+			const allPassed = plugin.official && plugin.total > 0 && plugin.passed === plugin.total;
 			return {
-				text: plugin.official ? `${plugin.passed}/${plugin.total}` : ST.nm[0],
-				sub: 'plugin',
+				text: '',
 				bg: plugin.official && plugin.total ? heatPassRate(plugin.passed, plugin.total) : 'transparent',
-				color: plugin.official ? 'var(--fg)' : 'var(--fg3)',
-				full: plugin.official && plugin.total > 0 && plugin.passed === plugin.total,
+				color: allPassed ? 'var(--st-pass)' : plugin.official ? 'var(--fg)' : 'var(--fg3)',
+				full: allPassed,
 				isPlugin: true,
 				href: plugin.official ? plugin.evidence : undefined,
 				tip: tipCard({
 					kicker: 'Feature testing · plugin',
 					title: f.name,
 					who: { rt: e.rt, be: 'plugin', col: e.col, hollow: e.hollow, pattern: e.pattern, ver: plugin.version },
-					value: plugin.official ? `${plugin.passed}/${plugin.total}` : 'unmeasured',
+					value: plugin.official ? `${plugin.passed}/${plugin.total} (${Math.round((plugin.passed / plugin.total) * 100)}%)` : 'unmeasured',
 					sub: plugin.official ? `${plugin.failed} failed · ${plugin.skipped} skipped` : '',
 					note: plugin.official ? `${plugin.scope || 'Official upstream suite'}; skips count toward the total.` : 'Official suite not collected for this feature on this host.',
 					action: 'open the suite evidence'
@@ -105,7 +104,6 @@
 		const fallbackDeclared = () =>
 			declaredView(f, e) ?? {
 				text: ST.nm[0],
-				sub: '',
 				bg: 'transparent',
 				color: 'var(--fg3)',
 				full: false,
@@ -114,7 +112,7 @@
 					title: f.name,
 					who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern },
 					value: 'not tested',
-					note: contracts ? 'No feature test snapshot collected for this engine yet.' : 'No automated spec test case for this proposal yet.'
+					note: contracts ? 'No feature test snapshot collected for this engine yet.' : 'Self-declared only (no black-box spec test).'
 				})
 			};
 
@@ -127,13 +125,16 @@
 		if (!track) return fallbackDeclared();
 
 		const best = track.configurations.filter((c) => c.pass === track.pass).sort((a, b) => a.failed - b.failed)[0];
-		const frac = track.expected ? track.pass / track.expected : 0;
-		const text = `${track.pass}/${track.expected}`;
+		const measured = track.expected > 0 && (best?.missing ?? 0) < track.expected;
+		const allPassed = track.expected > 0 && track.pass === track.expected;
+		const partial = track.pass > 0 && track.pass < track.expected;
 		const nonePassed = track.pass === 0;
 		const claimed = nonePassed && (best?.failed ?? 0) > 0;
 		const declMeta = decl ? declaredSupportCell(decl) : null;
+		const pct = track.expected ? Math.round((track.pass / track.expected) * 100) : 0;
+		const ratioText = `${track.pass}/${track.expected}`;
 
-		// When all spec tests failed to compile/instantiate (unsupported in default config),
+		// When all spec tests were rejected in default mode (not a wrong-result failure),
 		// surface rich declared statuses (flag, plugin, in-progress, not-planned) if declared.
 		const useDeclaredBadge =
 			nonePassed &&
@@ -141,9 +142,9 @@
 			decl &&
 			(decl.status === 'flag' || decl.status === 'plugin' || decl.status === 'in-progress' || decl.status === 'not-planned' || decl.status === 'na');
 
-		// Background color reflects ONLY test pass percentage (red 0% -> green 100%).
-		// Declared-only or unsupported/untested cells keep transparent backgrounds.
-		const bg = !nonePassed || claimed ? heatPassRate(track.pass, track.expected) : 'transparent';
+		// Background color strictly reflects test pass percentage (0% red -> 100% green).
+		// Untested / declared-only cells keep transparent backgrounds.
+		const bg = measured ? heatPassRate(track.pass, track.expected) : 'transparent';
 		const isPlugin = Boolean((useDeclaredBadge && decl?.status === 'plugin') || (!nonePassed && decl?.status === 'plugin'));
 		const reasons = track.detail.split('\n').filter((l) => l && !/ passed, /.test(l)).slice(0, 3);
 		const stats: [string, string][] = [...track.configurations.map((c): [string, string] => [c.backend, `${c.pass}/${c.total}`])];
@@ -155,34 +156,43 @@
 		}
 
 		return {
-			text: claimed
-				? ST.failed[0]
-				: useDeclaredBadge
-					? decl?.status === 'plugin'
+			text: allPassed
+				? isPlugin
+					? ''
+					: '✓'
+				: partial
+					? isPlugin
 						? ''
-						: declMeta!.glyph
-					: nonePassed
-						? (best?.skipped || 0) === track.expected
-							? ST.unsupported[0]
-							: ST.nm[0]
-						: text,
-			sub: useDeclaredBadge
-				? declMeta!.short
-				: decl?.status === 'flag' && !nonePassed
-					? '⚑ flag'
-					: decl?.status === 'plugin' && !nonePassed
-						? 'plugin'
-						: '',
+						: '◐'
+					: claimed
+						? '✕'
+						: useDeclaredBadge
+							? decl?.status === 'plugin'
+								? ''
+								: declMeta!.glyph
+							: measured
+								? '✕'
+								: ST.nm[0],
 			bg,
-			color: claimed ? ST.failed[2] : useDeclaredBadge ? declMeta!.color : nonePassed ? 'var(--fg3)' : 'var(--fg)',
-			full: frac === 1,
+			color: allPassed
+				? 'var(--st-pass)'
+				: partial
+					? 'var(--fg)'
+					: claimed
+						? 'var(--st-fail)'
+						: useDeclaredBadge
+							? declMeta!.color
+							: measured
+								? 'var(--fg2)'
+								: 'var(--fg3)',
+			full: allPassed,
 			isPlugin,
 			open: () => (ui.drawer = { type: 'support', fam: f.id, c: e.id, channel: track === rel ? 'stable' : 'development', peers: engines.map((x) => x.id) }),
 			tip: tipCard({
 				kicker: 'Feature testing · latest',
 				title: f.name,
 				who: { rt: e.rt, be: e.be, col: e.col, hollow: e.hollow, pattern: e.pattern, ver: shortVer(track.version) },
-				value: useDeclaredBadge ? `${declMeta!.label} (${text} default)` : text,
+				value: useDeclaredBadge ? `${declMeta!.label} · ${ratioText} default` : `${ratioText} (${pct}%)`,
 				heat: bg === 'transparent' ? '' : bg,
 				sub: best ? `${best.failed} failed · ${best.skipped} unsupported${best.missing ? ` · ${best.missing} not run` : ''}` : '',
 				stats,
@@ -200,7 +210,6 @@
 				return {
 					f,
 					contracts,
-					count: contracts ? `${contracts} spec test${contracts === 1 ? '' : 's'}` : f.phase,
 					cells: engines.map((e) => compatView(f, e, contracts))
 				};
 			});
@@ -209,7 +218,6 @@
 				g,
 				rows,
 				open: !ui.collapsed['feat:' + g],
-				count: `${rows.length} features · ${measuredRows.length} tested`,
 				cells: engines.map((e, k) => {
 					const full = measuredRows.filter((r) => r.cells[k].full).length;
 					return {
@@ -240,7 +248,7 @@
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
 <div class="phase-note">
-	Single-shot exact oracle &amp; trap tests · <code>n/n</code> = passed / total tests (red 0% → green 100%) · declared: <code>●</code> supported · <code>⚑</code> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◐</code> partial · <code>◌</code> in progress · <code>—</code> unsupported · <code>·</code> not planned
+	<span class="sym-ok">✓</span> supported · <code>◐</code> partial · <code>✕</code> unsupported / failed · <span class="sym-ok">⚑</span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (0% red → 100% green); expand a feature or hover a cell for individual test results.
 </div>
 
 <div class="tbl-wrap scroll">
@@ -268,7 +276,7 @@
 						</button>
 					</td>
 					{#each g.cells as cell, k (k)}
-						<td class="mono small fg2 r gcell" data-tip-card={cell.tip}>{cell.text}</td>
+						<td class="mono small fg2 c gcell" data-tip-card={cell.tip}>{cell.text}</td>
 					{/each}
 					{#if !apiView.ready}{#each { length: 8 } as _, k (k)}<td class="gcell"></td>{/each}{/if}
 				</tr>
@@ -279,24 +287,21 @@
 								<div class="item-line">
 									{#if corpusCount(r.f.id) >= 1}<button class="corpus-toggle mono" aria-label={`${expandedCorpora[r.f.id] ? 'Hide' : 'Show'} tests for ${r.f.name}`} aria-expanded={!!expandedCorpora[r.f.id]} onclick={() => (expandedCorpora[r.f.id] = !expandedCorpora[r.f.id])}>{expandedCorpora[r.f.id] ? '▾' : '▸'}</button>{/if}
 									{#if r.f.page}<a class="name" href={siteHref(`/${r.f.page}`)} data-tip="Open the {r.f.name} page: status, toolchains and spec tests">{r.f.name}</a>{:else if r.f.url}<a class="name" href={r.f.url} target="_blank" rel="noopener" data-tip="Open the official {r.f.name} specification">{r.f.name}<span class="ext-mark" aria-label="(opens in a new tab)">↗</span></a>{:else}<span class="name">{r.f.name}</span>{/if}
-									<span class="mono micro fg3">{#if apiView.ready}{r.count}{:else}<span class="skel" style:width="5em"></span>{/if}</span>
 								</div>
 							</td>
 							{#each r.cells as x, k (k)}
-								<td class="p0" style:background={x.bg}>
+								<td class="p0 mcell" style:background={x.bg}>
 									{#if x.href}
 										<a class="cellbtn wcell" href={x.href} style:color={x.color} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap plug-val"><PlugIcon size={12} /> {x.text}</span>
+											<span class="sym nowrap plug-val"><PlugIcon size={13} /></span>
 										</a>
 									{:else if x.open}
 										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
-											{#if x.sub}<span class="mono micro nowrap" class:fg3={x.sub !== 'flag' && x.sub !== '⚑ flag'}>{x.sub}</span>{/if}
+											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</button>
 									{:else}
 										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
-											<span class="mono s12 nowrap plug-val">{#if x.isPlugin}<PlugIcon size={12} />{/if}{#if x.text}{x.text}{/if}</span>
-											{#if x.sub}<span class="mono micro nowrap" class:fg3={x.sub !== 'flag' && x.sub !== '⚑ flag'}>{x.sub}</span>{/if}
+											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</div>
 									{/if}
 								</td>
@@ -311,7 +316,7 @@
 	</table>
 </div>
 
-<StatusLegend note="n/n = passed / total spec tests · ⚑ flag · plugin · ◌ in progress · · not planned" />
+<StatusLegend note="✓ all tests passed (or declared default) · ◐ partial · ✕ unsupported / failed · ⚑ flag · plugin · ◌ in progress · · not planned" />
 
 <div class="note">
 	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/features.json</code>. See <a href="/api/v1/features.json">/api/v1/features.json</a>.
@@ -344,15 +349,16 @@
 		font-weight: 600;
 	}
 	.colh {
-		padding: 4px 10px;
-		text-align: right;
+		padding: 6px 8px;
+		text-align: center;
+		border-left: 1px solid var(--line);
 	}
 	.sort {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-end;
+		align-items: center;
 		gap: 1px;
-		margin-left: auto;
+		margin: 0 auto;
 	}
 	.rtn {
 		display: flex;
@@ -361,14 +367,14 @@
 		font-size: 12px;
 	}
 	.ver {
-		max-width: 110px;
+		max-width: 100px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	td.stick.grp {
 		background: var(--bg3);
-		padding: 4px 12px;
+		padding: 5px 12px;
 	}
 	.grp-btn {
 		display: flex;
@@ -386,11 +392,16 @@
 		width: 10px;
 	}
 	.gcell {
-		padding: 4px 10px;
+		padding: 5px 8px;
 		background: var(--bg3);
+		text-align: center;
+		border-left: 1px solid var(--line);
+	}
+	.mcell {
+		border-left: 1px solid var(--line);
 	}
 	.item {
-		padding: 3px 12px;
+		padding: 6px 12px;
 	}
 	.item-line {
 		display: grid;
@@ -402,7 +413,7 @@
 		grid-column: 2;
 	}
 	.name {
-		font-size: 12px;
+		font-size: 12.5px;
 		color: var(--fg);
 		text-decoration: none;
 	}
@@ -411,13 +422,22 @@
 	}
 	.wcell {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
+		align-items: center;
 		justify-content: center;
-		padding: 3px 10px;
-		min-height: 28px;
+		padding: 4px 8px;
+		min-height: 32px;
+		width: 100%;
 		box-sizing: border-box;
 		text-decoration: none;
+	}
+	.sym {
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 1;
+	}
+	.sym-ok {
+		color: var(--st-pass);
+		font-weight: 600;
 	}
 	.ext-mark {
 		margin-left: 3px;
@@ -430,6 +450,7 @@
 	.plug-inline {
 		display: inline-flex;
 		align-items: center;
+		justify-content: center;
 		gap: 4px;
 		vertical-align: middle;
 	}
@@ -440,7 +461,7 @@
 		min-width: 980px;
 	}
 	.feat-h {
-		min-width: 260px;
+		min-width: 240px;
 	}
 	@media (max-width: 720px) {
 		.wl-table {
@@ -451,10 +472,10 @@
 			padding: 5px 10px;
 		}
 		.colh {
-			padding: 6px 8px;
+			padding: 6px 6px;
 		}
 		.wcell {
-			padding: 3px 8px;
+			padding: 4px 6px;
 			min-height: 30px;
 		}
 		.grp-btn {
@@ -464,15 +485,12 @@
 			text-align: left;
 		}
 		.gcell {
-			padding: 4px 8px;
+			padding: 4px 6px;
 		}
 		.item {
-			padding-top: 3px;
-			padding-bottom: 3px;
+			padding-top: 5px;
+			padding-bottom: 5px;
 			line-height: 1.3;
-		}
-		.grp-btn > :last-child {
-			display: none;
 		}
 	}
 	.skel-cell {

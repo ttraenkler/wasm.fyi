@@ -1,0 +1,12 @@
+(module
+  (func $divmod (param $a i32) (param $b i32) (result i32 i64)
+    (i32.div_s (local.get $a) (local.get $b))
+    (i64.extend_i32_s (i32.rem_s (local.get $a) (local.get $b)))
+  )
+  (func (export "test") (result i32)
+    (local $q i32) (local $r i64)
+    (call $divmod (i32.const 100) (i32.const 7))
+    (local.set $r) (local.set $q)
+    (i32.add (i32.mul (local.get $q) (i32.const 10)) (i32.wrap_i64 (local.get $r)))
+  )
+)

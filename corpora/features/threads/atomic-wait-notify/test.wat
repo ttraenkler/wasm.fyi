@@ -1,0 +1,11 @@
+(module
+  (memory 1 2 shared)
+  (func (export "test") (result i32)
+    (local $acc i32)
+    (i32.atomic.store (i32.const 0) (i32.const 99))
+    (i64.atomic.store (i32.const 32) (i64.const 1234))
+    (local.set $acc (memory.atomic.notify (i32.const 0) (i32.const 1)))
+    (local.set $acc (i32.add (local.get $acc) (i32.mul (memory.atomic.wait32 (i32.const 0) (i32.const 123) (i64.const 0)) (i32.const 10))))
+    (i32.add (local.get $acc) (memory.atomic.wait64 (i32.const 32) (i64.const 1234) (i64.const 0)))
+  )
+)

@@ -1,0 +1,15 @@
+(module
+  (memory 1)
+  (data (i32.const 0) "\01\02\03\04\05\06\07\08\09\0a\0b\0c\0d\0e\0f\10")
+  (func (export "test") (result i32)
+    (local $v v128)
+    (local.set $v (v128.load64_zero (i32.const 0)))
+    (local.set $v (v128.load32_lane 2 (i32.const 4) (local.get $v)))
+    (local.set $v (i32x4.replace_lane 3 (local.get $v) (i32.const 99)))
+    (v128.store (i32.const 64) (local.get $v))
+    (v128.store16_lane 1 (i32.const 80) (v128.load8_splat (i32.const 5)))
+    (i32.xor
+      (i32.add (i32.load (i32.const 64)) (i32.load (i32.const 76)))
+      (i32.load16_u (i32.const 80)))
+  )
+)

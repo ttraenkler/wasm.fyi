@@ -1,0 +1,16 @@
+(module
+  (type $fn (func (result i32)))
+  (table $t0 2 10 funcref)
+  (elem declare func $f1 $f2)
+  (func $f1 (type $fn) (i32.const 19))
+  (func $f2 (type $fn) (i32.const 29))
+  (func (export "test") (result i32)
+    (local $old i32)
+    (local.set $old (table.grow $t0 (ref.func $f1) (i32.const 3)))
+    (table.set $t0 (i32.const 4) (ref.func $f2))
+    (table.fill $t0 (i32.const 0) (table.get $t0 (i32.const 4)) (i32.const 2))
+    (i32.add
+      (i32.add (i32.mul (local.get $old) (i32.const 10)) (table.size $t0))
+      (i32.add (call_indirect $t0 (type $fn) (i32.const 0)) (call_indirect $t0 (type $fn) (i32.const 2))))
+  )
+)

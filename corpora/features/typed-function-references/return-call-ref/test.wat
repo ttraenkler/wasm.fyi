@@ -1,0 +1,11 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (elem declare func $dbl)
+  (func $dbl (type $fn) (i32.mul (local.get 0) (i32.const 2)))
+  (func $apply (param $f (ref $fn)) (param $x i32) (result i32)
+    (return_call_ref $fn (local.get $x) (local.get $f))
+  )
+  (func (export "test") (result i32)
+    (call $apply (ref.func $dbl) (i32.const 27))
+  )
+)

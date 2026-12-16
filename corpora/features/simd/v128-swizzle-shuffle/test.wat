@@ -1,0 +1,12 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $c v128)
+    (local.set $a (v128.const i8x16 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16))
+    (local.set $b (v128.const i8x16 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1))
+    (local.set $c (i8x16.swizzle (local.get $a) (v128.const i8x16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0)))
+    (local.set $c (i8x16.shuffle 0 16 1 17 2 18 3 19 4 20 5 21 6 22 7 23 (local.get $c) (local.get $b)))
+    (local.set $c (v128.bitselect (local.get $c) (v128.not (local.get $a)) (v128.const i32x4 0x0f0f 0xf0f0 0x00ff 0xff00)))
+    (local.set $c (v128.andnot (local.get $c) (i32x4.splat (i32.const 1))))
+    (i32.add (i32x4.extract_lane 0 (local.get $c)) (v128.any_true (local.get $c)))
+  )
+)
