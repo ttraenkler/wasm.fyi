@@ -34,7 +34,7 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 		case 'flag':
 			return { glyph: '⚐', short: 'flag', label: 'Behind a flag', color: 'var(--fg)', bg: heatPassRate(1, 1), detail: extra || 'Declared available behind an explicit CLI or API flag.' };
 		case 'plugin':
-			return { glyph: '🔌', short: 'plugin', label: 'Via plugin', color: 'var(--fg2)', bg: 'transparent', detail: extra || 'Declared available through an external plugin or extension.' };
+			return { glyph: '🔌', short: 'plugin', label: 'Via plugin', color: 'var(--fg)', bg: heatPassRate(1, 1), detail: extra || 'Declared available through an external plugin or extension.' };
 		case 'partial':
 			return { glyph: '~', short: 'partial', label: 'Partial support', color: 'var(--fg2)', bg: 'transparent', detail: extra || 'Declared partially implemented.' };
 		case 'in-progress':
