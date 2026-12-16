@@ -89,7 +89,7 @@ export const SUPC: Record<SupportCode, [string, string]> = {
 	p: ['~', 'partial'],
 	n: ['—', 'no'],
 	'?': ['?', 'unknown'],
-	'-': ['·', 'n/a']
+	'-': ['n/a', 'n/a']
 };
 
 /** Proposal landing pages derived directly from engines/features-catalog.json (`page: true`). */

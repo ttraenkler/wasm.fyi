@@ -280,7 +280,7 @@
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
 <div class="phase-note">
-	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="plug-inline"><FlagIcon size={11} /></span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (green ↔ red); click headers to sort, drag to reorder.
+	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="plug-inline"><FlagIcon size={11} /></span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned · <code>n/a</code> not applicable — cell background reflects test pass rate (green ↔ red); click headers to sort, drag to reorder.
 </div>
 
 <div class="tbl-wrap scroll" use:pinHead>
@@ -331,11 +331,11 @@
 										</a>
 									{:else if x.open}
 										<button class="cellbtn wcell" style:color={x.color} onclick={x.open} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
+											<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</button>
 									{:else}
 										<div class="wcell" style:color={x.color} data-tip-card={x.tip}>
-											<span class="sym nowrap plug-val">{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
+											<span class="sym nowrap plug-val" class:sym-na={x.text === 'n/a'}>{#if x.isPlugin}<PlugIcon size={13} />{:else if x.isFlag}<FlagIcon size={13} />{/if}{#if x.text}{x.text}{/if}</span>
 										</div>
 									{/if}
 								</td>
@@ -358,6 +358,7 @@
 	<span class="plug-inline"><PlugIcon size={11} /> plugin</span>
 	<span><strong class="fg3">◌</strong> in progress</span>
 	<span><strong class="fg3">·</strong> not planned</span>
+	<span><span class="mono fg3">n/a</span> not applicable</span>
 	<span><strong class="fg3">–</strong> not tested</span>
 </div>
 
@@ -480,6 +481,11 @@
 		font-size: 14px;
 		font-weight: 600;
 		line-height: 1;
+	}
+	.sym-na {
+		font-size: 11px;
+		font-weight: 500;
+		font-family: var(--mono);
 	}
 	.sym-ok {
 		color: var(--fg);

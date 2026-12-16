@@ -42,7 +42,7 @@ export function declaredSupportCell(decl: AdapterFeatureManifest): DeclaredCellV
 		case 'not-planned':
 			return { glyph: '·', short: 'not planned', label: 'Not planned', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Explicitly out of scope or not planned for this engine.' };
 		case 'na':
-			return { glyph: '·', short: 'n/a', label: 'Not applicable', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Not applicable to this runtime (e.g. JS-only proposal on a non-JS host).' };
+			return { glyph: 'n/a', short: 'n/a', label: 'Not applicable', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Not applicable to this runtime (e.g. JS-only proposal on a non-JS host).' };
 		case 'unsupported':
 		default:
 			return { glyph: '✕', short: 'unsupported', label: 'Unsupported', color: 'var(--fg3)', bg: 'transparent', detail: extra || 'Declared unsupported.' };

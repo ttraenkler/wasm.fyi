@@ -1,7 +1,7 @@
 // Result status vocabulary. Missing data states stay distinct — never zero.
 import type { Status } from './types';
 
-export const ST: Record<Status, [glyph: string, label: string, color: string]> = { ok: ['✓', 'correct', 'var(--st-pass)'], unsupported: ['⊘', 'unsupported', 'var(--fg3)'], disabled: ['○', 'disabled', 'var(--fg3)'], failed: ['✕', 'failed', 'var(--st-fail)'], crashed: ['‼', 'crashed', 'var(--st-crash)'], timeout: ['◷', 'timed out', 'var(--st-warn)'], nm: ['–', 'not measured', 'var(--fg3)'], na: ['·', 'not applicable', 'var(--fg3)'], unavail: ['—', 'unavailable', 'var(--fg3)'] };
+export const ST: Record<Status, [glyph: string, label: string, color: string]> = { ok: ['✓', 'correct', 'var(--st-pass)'], unsupported: ['⊘', 'unsupported', 'var(--fg3)'], disabled: ['○', 'disabled', 'var(--fg3)'], failed: ['✕', 'failed', 'var(--st-fail)'], crashed: ['‼', 'crashed', 'var(--st-crash)'], timeout: ['◷', 'timed out', 'var(--st-warn)'], nm: ['–', 'not measured', 'var(--fg3)'], na: ['n/a', 'not applicable', 'var(--fg3)'], unavail: ['—', 'unavailable', 'var(--fg3)'] };
 export const ST_DESC: Partial<Record<Status, string>> = {
  unsupported: 'This workload is unsupported by the measured configuration or adapter.',
  disabled: 'This capability is disabled in the measured configuration.',
