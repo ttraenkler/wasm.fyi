@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "wasm2go",
+  "protocol": 2,
+  "build": [
+    "go",
+    "build",
+    "-trimpath",
+    "-ldflags=-s -w",
+    "-o",
+    "bin/wasmfyi-wasm2go",
+    "."
+  ],
+  "run": [
+    "./bin/wasmfyi-wasm2go"
+  ]
+}

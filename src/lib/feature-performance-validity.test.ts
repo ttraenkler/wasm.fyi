@@ -1,5 +1,4 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
-import {render} from 'svelte/server';
 const {cells,contracts,viewData}=vi.hoisted(()=>({
  viewData:{configurations:{G:'wago'},featureVersions:{m1:[] as {id:string;features:{id:string;total:number;pass:number;failed:number;contracts:{status:string}[]}[]}[]}},
  cells:{} as Record<string,{st:string;v?:number}>,
@@ -14,7 +13,6 @@ vi.mock('./model',()=>({featureContracts:()=>contracts}));
 vi.mock('./view-data',()=>({viewData,viewCell:(_m:string,_s:string,id:string,c:string,metric:string)=>cells[`${id}|${c}|${metric}`]||{st:'nm'}}));
 vi.mock('./state.svelte',()=>({ui:{scope:{machine:'m1',baseline:'G',hide:{},weighting:'workload',cohortMode:'shared',average:'mean'}}}));
 import {familyCohort,featureValue} from './feature-values';
-import FeatureCorpora from './components/FeatureCorpora.svelte';
 import type {Scope} from './model';
 const scope:Scope={machine:'m1',baseline:'G',hide:{},weighting:'workload'};
 const perf=contracts[1].id;
@@ -62,12 +60,6 @@ describe('feature performance requires the complete correctness suite',()=>{
   const result=familyCohort({...scope,cohortMode:'shared'},'numeric',['G','H']);
   expect(result.cohort).toEqual([]);
   expect(result.values).toEqual([null,null]);
- });
- it('does not expose invalid timings in expanded rows through the excluded-cell fallback',()=>{
-  cells[`${contracts[0].id}|G|steady`]={st:'failed'};
-  const html=render(FeatureCorpora,{props:{family:'numeric',ids:['G'],mode:'perf'}}).body;
-  expect(html).toContain('Performance invalid');
-  expect(html).not.toContain('4 ms');
  });
  it('restores performance when all tests pass without changing measurements',()=>{
   expect(featureValue(scope,perf,'G')).toBe(4);

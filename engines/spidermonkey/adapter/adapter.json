@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "spidermonkey",
+  "protocol": 2,
+  "run": [
+    "js",
+    "adapter.js"
+  ]
+}

@@ -37,9 +37,13 @@ dev port="8788": cli
 sync:
     git submodule update --init --remote --depth 1 data
 
-# Rebuild and MVP-validate all 163 pure Wasm 1.0 corpora from source
+# Rebuild and MVP-validate all 150 pure Wasm 1.0 public workloads from source
 corpora:
     node corpora/build.mjs --rebuild-c
+
+# Run fast single-shot Wasm spec feature conformance tests on all ready latest engines
+features *args: cli
+    ./bin/wasmfyi features run "$@"
 
 # Run Go unit tests, corpus verification, and Svelte type-check
 test: cli

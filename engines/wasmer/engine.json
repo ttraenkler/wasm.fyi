@@ -1,0 +1,52 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasmer",
+  "name": "Wasmer",
+  "language": "Rust",
+  "license": "MIT",
+  "repository": "https://github.com/wasmerio/wasmer",
+  "website": "https://wasmer.io",
+  "color": "oklch(0.79 0.13 75)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "cranelift",
+      "name": "Cranelift",
+      "kind": "jit",
+      "default": true,
+      "args": [
+        "--backend=cranelift"
+      ],
+      "description": "Cranelift optimizing JIT compiler (default)"
+    },
+    {
+      "id": "singlepass",
+      "name": "Singlepass",
+      "kind": "baseline-jit",
+      "args": [
+        "--backend=singlepass"
+      ],
+      "description": "Fast single-pass compiler with linear compile time"
+    },
+    {
+      "id": "llvm",
+      "name": "LLVM",
+      "kind": "jit",
+      "args": [
+        "--backend=llvm"
+      ],
+      "description": "LLVM optimizing backend (requires LLVM feature build)"
+    }
+  ],
+  "notes": [
+    "Supports Cranelift, Singlepass, and optional LLVM compiler backends.",
+    "Reports serialized compiled artifact size when available."
+  ],
+  "webassembly_org_name": "Wasmer"
+}

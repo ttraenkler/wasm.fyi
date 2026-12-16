@@ -480,24 +480,9 @@
 					open: cid ? () => (ui.drawer = { type: 'cell', b: t.workload, c: cid, m, cf: 1, back: { drawer: d, label: f.name } }) : null
 				};
 			});
-		const channelLabel = d.channel === 'stable' ? 'Release' : 'Main branch';
-		// Execution performance for this feature, with the same validity rule as the Performance view.
-		const perf = featureContracts(f.id).length ? familyCohort(s, f.id, d.peers, 'steady') : null;
-		const pk = d.peers.indexOf(d.c);
+		const channelLabel = 'Latest';
+		// Feature testing only: omit feature performance rows from support drawer.
 		const perfRows: RecordRow[] = [];
-		if (perf && pk >= 0) {
-			const n = perf.contracts.length;
-			const ok = perf.values.flatMap((x, k) => (x == null ? [] : [{ x, k }])).sort((a, b) => a.x - b.x);
-			const v = perf.values[pk];
-			const openPerf = () => (ui.drawer = { type: 'feature', fam: f.id, c: d.c, m: 'steady', peers: d.peers });
-			perfRows.push({
-				k: 'Execution',
-				v: v != null ? `${fmtU(v, 'ms')} · ${ordinal(1 + ok.filter((e) => e.x < v).length)} of ${ok.length}` : perf.passed[pk] > 0 ? `unavailable · ${perf.passed[pk]}/${n} passed` : ST.unavail[0],
-				action: openPerf,
-				tip: `Steady execution, ${s.average==='mean'?'arithmetic mean':'geometric mean'} over the selected contracts. Open the performance panel.`
-			});
-			if (ok.length) perfRows.push({ k: 'Fastest', v: `${CB[d.peers[ok[0].k]].rt} ${CB[d.peers[ok[0].k]].be} · ${fmtU(ok[0].x, 'ms')}` });
-		}
 		return {
 			kicker: `${f.phase} · feature support`,
 			title: f.name,
@@ -928,20 +913,8 @@
 		};
 	});
 
-	// Compatibility ⇄ performance for the same feature and configuration.
-	const PERF_METRIC = { exec: 'steady', compile: 'compile', mem: 'rss' } as const;
-	const swap = $derived.by(() => {
-		if (d?.type === 'support') {
-			const hasPerf = COMPAT.some((sec) => sec.fams.some((x) => x.id === d.fam));
-			const to = { type: 'feature' as const, fam: d.fam, c: d.c, m: PERF_METRIC[ui.perfMetric], peers: d.peers };
-			return { on: 'support', toSupport: null, toPerf: hasPerf ? () => (ui.drawer = to) : null };
-		}
-		if (d?.type === 'feature') {
-			const to = { type: 'support' as const, fam: d.fam, c: d.c, channel: 'stable' as const, peers: d.peers };
-			return { on: 'perf', toSupport: () => (ui.drawer = to), toPerf: null };
-		}
-		return null;
-	});
+	// Feature testing only: no Compatibility ⇄ Performance drawer toggle.
+	const swap = $derived(null as { on: string; toSupport: (() => void) | null; toPerf: (() => void) | null } | null);
 
 	const kicker = $derived(cell?.kicker ?? feature?.kicker ?? support?.kicker ?? aggregatePanel?.kicker ?? compat?.kicker ?? workload?.kicker ?? 'Runtime profile');
 	const title = $derived(cell?.title ?? feature?.title ?? support?.title ?? aggregatePanel?.title ?? compat?.title ?? workload?.title ?? profile?.title ?? '');

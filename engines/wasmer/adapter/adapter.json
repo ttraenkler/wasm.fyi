@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "wasmer",
+  "protocol": 2,
+  "build": [
+    "cargo",
+    "build",
+    "--release"
+  ],
+  "run": [
+    "./target/release/wasmfyi-wasmer"
+  ]
+}

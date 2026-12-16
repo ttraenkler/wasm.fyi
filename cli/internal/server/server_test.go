@@ -34,7 +34,7 @@ func TestServerEmptyDataDir(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	srv, err := New(Config{
 		DataDir:       t.TempDir(),
-		AdaptersDir:   filepath.Join(root, "adapters"),
+		AdaptersDir:   filepath.Join(root, "engines"),
 		CorporaDir:    filepath.Join(root, "corpora"),
 		FrontendDir:   seedFixtureFrontend(t),
 		SchedulesPath: filepath.Join(root, "schedules.json"),
@@ -131,7 +131,7 @@ func TestServerEndpointsAndBakedCache(t *testing.T) {
 
 	srv, err := New(Config{
 		DataDir:       dataDir,
-		AdaptersDir:   filepath.Join(root, "adapters"),
+		AdaptersDir:   filepath.Join(root, "engines"),
 		CorporaDir:    filepath.Join(root, "corpora"),
 		FrontendDir:   seedFixtureFrontend(t),
 		SchedulesPath: filepath.Join(root, "schedules.json"),

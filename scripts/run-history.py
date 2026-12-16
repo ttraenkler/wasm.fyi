@@ -391,8 +391,11 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
     cat = os.path.join(src_adapters_dir, "features-catalog.json")
     if os.path.exists(cat):
         shutil.copy2(cat, os.path.join(tmp_adapters_dir, "features-catalog.json"))
+    src_base = os.path.join(src_adapters_dir, base_dir, "adapter")
+    if not os.path.isdir(src_base):
+        src_base = os.path.join(src_adapters_dir, base_dir)
     shutil.copytree(
-        os.path.join(src_adapters_dir, base_dir),
+        src_base,
         dst,
         ignore=shutil.ignore_patterns("bin", "target", ".src", ".build", "lib"),
     )
@@ -789,14 +792,15 @@ BASE_ADAPTER_DIR = {
 
 def adapter_enabled(adapters_dir, eng):
     base = BASE_ADAPTER_DIR.get(eng, eng)
-    p = os.path.join(adapters_dir, base, "adapter.json")
-    if not os.path.exists(p):
-        return False
-    try:
-        m = json.load(open(p))
-        return m.get("enabled", True) is not False
-    except Exception:
-        return False
+    for name in ("engine.json", "adapter.json"):
+        p = os.path.join(adapters_dir, base, name)
+        if os.path.exists(p):
+            try:
+                m = json.load(open(p))
+                return m.get("enabled", True) is not False
+            except Exception:
+                return False
+    return False
 
 
 def chunk_workloads(ids, max_size):
@@ -914,7 +918,7 @@ def main():
     ap.add_argument("--scorp-dir", default="corpora/scorp/repo", help="Private scorp directory containing manifest.json")
     ap.add_argument("--scorp-data", default="corpora/scorp/repo/results/wasmfyi-data", help="Private scorp output data dir")
     ap.add_argument("--wasmfyi", default="./bin/wasmfyi")
-    ap.add_argument("--adapters", default="adapters")
+    ap.add_argument("--adapters", default="engines")
     ap.add_argument("--corpora", default="corpora")
     ap.add_argument("--machine-id", default="")
     ap.add_argument("--lock-script", default="")

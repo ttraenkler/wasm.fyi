@@ -154,7 +154,7 @@ func (s *Server) ReloadAndBake(syncGit bool) error {
 		"count":    len(ds.Adapters),
 		"adapters": ds.Adapters,
 	})
-	// 3. Pre-bake /api/v1/features.json (self-declared features from adapters/*/adapter.json + catalog)
+	// 3. Pre-bake /api/v1/features.json (self-declared features from engines/*/features.json + measured test suite)
 	snap.jsonCache["/api/v1/features.json"] = s.buildFeaturesJSON(ds)
 	// 4. Pre-bake /api/v1/corpora.json
 	if ds.Corpus != nil {
@@ -531,33 +531,45 @@ func (s *Server) handleFrontend(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) buildFeaturesJSON(ds *data.Dataset) []byte {
 	var catalog any
+	var catPaths []string
 	if s.cfg.AdaptersDir != "" {
-		if raw, err := os.ReadFile(filepath.Join(s.cfg.AdaptersDir, "features-catalog.json")); err == nil {
+		catPaths = append(catPaths,
+			filepath.Join(s.cfg.AdaptersDir, "features-catalog.json"),
+			filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "engines", "features-catalog.json"),
+			filepath.Join(filepath.Dir(s.cfg.AdaptersDir), "adapters", "features-catalog.json"),
+		)
+	}
+	for _, cp := range catPaths {
+		if raw, err := os.ReadFile(cp); err == nil {
 			_ = json.Unmarshal(raw, &catalog)
+			break
 		}
 	}
 	type engineFeats struct {
-		ID         string         `json:"id"`
-		Name       string         `json:"name"`
-		Language   string         `json:"language"`
-		Repository string         `json:"repository"`
-		Color      string         `json:"color"`
-		Features   any            `json:"features"`
-		Notes      []string       `json:"notes,omitempty"`
+		ID                 string   `json:"id"`
+		Name               string   `json:"name"`
+		WebAssemblyOrgName string   `json:"webassembly_org_name,omitempty"`
+		Language           string   `json:"language"`
+		Repository         string   `json:"repository"`
+		Color              string   `json:"color"`
+		Features           any      `json:"features"`
+		Notes              []string `json:"notes,omitempty"`
 	}
 	list := make([]engineFeats, 0, len(ds.Adapters))
 	for _, a := range ds.Adapters {
 		list = append(list, engineFeats{
-			ID: a.ID, Name: a.Name, Language: a.Language,
-			Repository: a.Repository, Color: a.Color,
+			ID: a.ID, Name: a.Name, WebAssemblyOrgName: a.WebAssemblyOrgName,
+			Language: a.Language, Repository: a.Repository, Color: a.Color,
 			Features: a.Features, Notes: a.Notes,
 		})
 	}
 	return mustJSON(map[string]any{
-		"schema":   2,
+		"schema":   3,
 		"revision": ds.Revision,
 		"catalog":  catalog,
+		"tests":    ds.FeatureCorpus,
 		"engines":  list,
+		"measured": ds.FeatureReports,
 	})
 }
 
@@ -945,7 +957,7 @@ func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.Mach
 	}
 
 	if len(ds.Adapters) > 0 {
-		fullBuf.WriteString("## Active Adapters, Backends & Declared Feature Support (`adapters/*/adapter.json`)\n\n")
+		fullBuf.WriteString("## Active Engines, Backends & Declared Feature Support (`engines/*/{engine.json,features.json}`)\n\n")
 		fullBuf.WriteString("| Adapter | Runtime | Language | License | Platforms | Backends | Features (default / flag / partial) | Repository |\n")
 		fullBuf.WriteString("| --- | --- | --- | --- | --- | --- | --- | --- |\n")
 		for _, a := range ds.Adapters {

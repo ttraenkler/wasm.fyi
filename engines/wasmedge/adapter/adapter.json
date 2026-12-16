@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "wasmedge",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "./bin/wasmfyi-wasmedge"
+  ]
+}

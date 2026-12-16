@@ -19,12 +19,14 @@ import (
 	"time"
 )
 
-// FeatureState captures self-declared feature support, including exact CLI/API flags.
+// FeatureState captures self-declared feature support, including flags, plugins, and tracking links.
 type FeatureState struct {
-	Status string `json:"status"`          // default | flag | partial | unsupported | na
-	Flag   string `json:"flag,omitempty"`  // exact flag when status == "flag"
-	Since  string `json:"since,omitempty"` // optional release version
-	Note   string `json:"note,omitempty"`  // human-readable caveat
+	Status   string `json:"status"`             // default | flag | plugin | partial | in-progress | unsupported | not-planned | na
+	Flag     string `json:"flag,omitempty"`     // exact CLI/API flag when status == "flag"
+	Plugin   string `json:"plugin,omitempty"`   // plugin/extension name when status == "plugin"
+	Tracking string `json:"tracking,omitempty"` // tracking issue/PR URL when status == "in-progress"
+	Since    string `json:"since,omitempty"`    // optional release version
+	Note     string `json:"note,omitempty"`     // human-readable caveat
 }
 
 // Backend describes one selectable backend configuration of a runtime adapter.
@@ -39,24 +41,26 @@ type Backend struct {
 	Description string   `json:"description,omitempty"`
 }
 
-// Manifest mirrors adapters/<id>/adapter.json.
+// Manifest mirrors engines/<id>/{engine.json,features.json,adapter/adapter.json}
+// or legacy adapters/<id>/adapter.json.
 type Manifest struct {
-	Schema     int                     `json:"schema"`
-	ID         string                  `json:"id"`
-	Enabled    *bool                   `json:"enabled,omitempty"`
-	Name       string                  `json:"name"`
-	Language   string                  `json:"language"`
-	License    string                  `json:"license"`
-	Repository string                  `json:"repository"`
-	Website    string                  `json:"website,omitempty"`
-	Color      string                  `json:"color"`
-	Platforms  []string                `json:"platforms"`
-	Backends   []Backend               `json:"backends"`
-	Build      []string                `json:"build,omitempty"`
-	Run        []string                `json:"run"`
-	Notes      []string                `json:"notes,omitempty"`
-	Features   map[string]FeatureState `json:"features"`
-	Dir        string                  `json:"-"`
+	Schema             int                     `json:"schema"`
+	ID                 string                  `json:"id"`
+	Enabled            *bool                   `json:"enabled,omitempty"`
+	Name               string                  `json:"name"`
+	WebAssemblyOrgName string                  `json:"webassembly_org_name,omitempty"`
+	Language           string                  `json:"language"`
+	License            string                  `json:"license"`
+	Repository         string                  `json:"repository"`
+	Website            string                  `json:"website,omitempty"`
+	Color              string                  `json:"color"`
+	Platforms          []string                `json:"platforms"`
+	Backends           []Backend               `json:"backends"`
+	Build              []string                `json:"build,omitempty"`
+	Run                []string                `json:"run"`
+	Notes              []string                `json:"notes,omitempty"`
+	Features           map[string]FeatureState `json:"features"`
+	Dir                string                  `json:"-"`
 }
 
 // IsEnabled reports whether this adapter is active (defaults to true when omitted).
@@ -71,8 +75,13 @@ type Target struct {
 	Backend     Backend
 }
 
-// Discover loads every adapters/*/adapter.json under adaptersRoot, sorted by ID.
+// Discover loads every engine/adapter manifest under root, sorted by ID.
+// Supports both the engines/<id>/{engine.json,features.json,adapter/adapter.json}
+// layout and the legacy adapters/<id>/adapter.json layout.
 func Discover(adaptersRoot string) ([]*Manifest, error) {
+	if abs, err := filepath.Abs(adaptersRoot); err == nil {
+		adaptersRoot = abs
+	}
 	entries, err := os.ReadDir(adaptersRoot)
 	if err != nil {
 		return nil, err
@@ -82,7 +91,59 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), "_") || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		p := filepath.Join(adaptersRoot, e.Name(), "adapter.json")
+		subDir := filepath.Join(adaptersRoot, e.Name())
+		engineJSON := filepath.Join(subDir, "engine.json")
+		if raw, err := os.ReadFile(engineJSON); err == nil {
+			var m Manifest
+			if err := json.Unmarshal(raw, &m); err != nil {
+				return nil, fmt.Errorf("parse %s: %w", engineJSON, err)
+			}
+			if !m.IsEnabled() {
+				continue
+			}
+			// Load engines/<id>/features.json if present.
+			featJSON := filepath.Join(subDir, "features.json")
+			if fraw, ferr := os.ReadFile(featJSON); ferr == nil {
+				var doc struct {
+					Features map[string]FeatureState `json:"features"`
+				}
+				if err := json.Unmarshal(fraw, &doc); err != nil {
+					return nil, fmt.Errorf("parse %s: %w", featJSON, err)
+				}
+				if len(doc.Features) > 0 {
+					m.Features = doc.Features
+				}
+			}
+			// Load engines/<id>/adapter/adapter.json for build/run commands if present.
+			adDir := filepath.Join(subDir, "adapter")
+			adJSON := filepath.Join(adDir, "adapter.json")
+			if araw, aerr := os.ReadFile(adJSON); aerr == nil {
+				var am Manifest
+				if err := json.Unmarshal(araw, &am); err != nil {
+					return nil, fmt.Errorf("parse %s: %w", adJSON, err)
+				}
+				if len(m.Build) == 0 {
+					m.Build = am.Build
+				}
+				if len(m.Run) == 0 {
+					m.Run = am.Run
+				}
+				if len(m.Backends) == 0 {
+					m.Backends = am.Backends
+				}
+				m.Dir = adDir
+			} else {
+				m.Dir = subDir
+			}
+			if m.Features == nil {
+				m.Features = map[string]FeatureState{}
+			}
+			out = append(out, &m)
+			continue
+		}
+
+		// Legacy adapters/<id>/adapter.json fallback.
+		p := filepath.Join(subDir, "adapter.json")
 		raw, err := os.ReadFile(p)
 		if err != nil {
 			continue
@@ -94,7 +155,10 @@ func Discover(adaptersRoot string) ([]*Manifest, error) {
 		if !m.IsEnabled() {
 			continue
 		}
-		m.Dir = filepath.Join(adaptersRoot, e.Name())
+		if m.Features == nil {
+			m.Features = map[string]FeatureState{}
+		}
+		m.Dir = subDir
 		out = append(out, &m)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
@@ -404,17 +468,19 @@ func (s *Session) Close() (peakRSSBytes int64, err error) {
 	return peakRSSBytes, err
 }
 
-// Scaffold creates a minimal new adapter directory under adapters/<name>/.
+// Scaffold creates a minimal new engine directory under engines/<name>/ with
+// engine.json, features.json, and adapter/.
 func Scaffold(adaptersRoot, name, lang string) (string, error) {
 	id := strings.ToLower(strings.TrimSpace(name))
 	if id == "" || strings.ContainsAny(id, "/\\ ") {
-		return "", fmt.Errorf("invalid adapter name %q", name)
+		return "", fmt.Errorf("invalid engine name %q", name)
 	}
 	dir := filepath.Join(adaptersRoot, id)
 	if _, err := os.Stat(dir); err == nil {
-		return "", fmt.Errorf("adapter directory %s already exists", dir)
+		return "", fmt.Errorf("engine directory %s already exists", dir)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	adDir := filepath.Join(dir, "adapter")
+	if err := os.MkdirAll(adDir, 0o755); err != nil {
 		return "", err
 	}
 
@@ -425,42 +491,62 @@ func Scaffold(adaptersRoot, name, lang string) (string, error) {
 		langLabel = "Go"
 		buildCmd = []string{"go", "build", "-trimpath", "-ldflags=-s -w", "-o", "bin/wasmfyi-" + id, "."}
 		runCmd = []string{"./bin/wasmfyi-" + id}
-		_ = os.WriteFile(filepath.Join(dir, "go.mod"), []byte(fmt.Sprintf("module wasmfyi-%s\n\ngo 1.24\n", id)), 0o644)
-		_ = os.WriteFile(filepath.Join(dir, "main.go"), []byte(goTemplate(id)), 0o644)
+		_ = os.WriteFile(filepath.Join(adDir, "go.mod"), []byte(fmt.Sprintf("module wasmfyi-%s\n\ngo 1.24\n", id)), 0o644)
+		_ = os.WriteFile(filepath.Join(adDir, "main.go"), []byte(goTemplate(id)), 0o644)
 	case "node", "js":
 		langLabel = "JavaScript"
 		runCmd = []string{"node", "adapter.mjs"}
-		_ = os.WriteFile(filepath.Join(dir, "adapter.mjs"), []byte(nodeTemplate(id)), 0o755)
+		_ = os.WriteFile(filepath.Join(adDir, "adapter.mjs"), []byte(nodeTemplate(id)), 0o755)
 	default:
 		langLabel = "Python"
 		runCmd = []string{"python3", "adapter.py"}
 		tmpl, err := os.ReadFile(filepath.Join(adaptersRoot, "_template", "python", "adapter.py"))
 		if err != nil {
-			tmpl = []byte("#!/usr/bin/env python3\n# Implement NDJSON-over-stdio protocol (see adapters/PROTOCOL.md)\n")
+			tmpl = []byte("#!/usr/bin/env python3\n# Implement NDJSON-over-stdio protocol (see engines/PROTOCOL.md)\n")
 		}
-		_ = os.WriteFile(filepath.Join(dir, "adapter.py"), []byte(strings.ReplaceAll(string(tmpl), "my-runtime", id)), 0o755)
+		_ = os.WriteFile(filepath.Join(adDir, "adapter.py"), []byte(strings.ReplaceAll(string(tmpl), "my-runtime", id)), 0o755)
 	}
 
-	manifest := Manifest{
-		Schema:     1,
-		ID:         id,
-		Name:       strings.ToUpper(id[:1]) + id[1:],
-		Language:   langLabel,
-		License:    "MIT",
-		Repository: "https://github.com/example/" + id,
-		Color:      "oklch(0.74 0.13 210)",
-		Platforms:  []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"},
-		Backends: []Backend{
+	engineDoc := map[string]any{
+		"$schema":    "../engine.schema.json",
+		"schema":     1,
+		"id":         id,
+		"name":       strings.ToUpper(id[:1]) + id[1:],
+		"language":   langLabel,
+		"license":    "MIT",
+		"repository": "https://github.com/example/" + id,
+		"color":      "oklch(0.74 0.13 210)",
+		"platforms":  []string{"darwin/arm64", "darwin/amd64", "linux/arm64", "linux/amd64"},
+		"backends": []Backend{
 			{ID: "default", Name: "Default", Kind: "interpreter", Default: true, Description: "Default backend"},
 		},
-		Build: buildCmd,
-		Run:   runCmd,
-		Features: map[string]FeatureState{
+	}
+	rawEngine, _ := json.MarshalIndent(engineDoc, "", "  ")
+	if err := os.WriteFile(filepath.Join(dir, "engine.json"), append(rawEngine, '\n'), 0o644); err != nil {
+		return "", err
+	}
+
+	featuresDoc := map[string]any{
+		"$schema": "../features.schema.json",
+		"schema":  1,
+		"engine":  id,
+		"features": map[string]FeatureState{
 			"mvp": {Status: "default"},
 		},
 	}
-	raw, _ := json.MarshalIndent(manifest, "", "  ")
-	if err := os.WriteFile(filepath.Join(dir, "adapter.json"), append(raw, '\n'), 0o644); err != nil {
+	rawFeatures, _ := json.MarshalIndent(featuresDoc, "", "  ")
+	if err := os.WriteFile(filepath.Join(dir, "features.json"), append(rawFeatures, '\n'), 0o644); err != nil {
+		return "", err
+	}
+
+	adDoc := map[string]any{
+		"schema": 1,
+		"id":     id,
+		"build":  buildCmd,
+		"run":    runCmd,
+	}
+	rawAd, _ := json.MarshalIndent(adDoc, "", "  ")
+	if err := os.WriteFile(filepath.Join(adDir, "adapter.json"), append(rawAd, '\n'), 0o644); err != nil {
 		return "", err
 	}
 	return dir, nil

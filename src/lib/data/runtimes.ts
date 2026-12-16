@@ -1,5 +1,5 @@
 // Measured configurations and hosts use pinned report identities. Runtime metadata
-// is loaded dynamically from adapters/*/adapter.json (and refreshed from live /api/summary).
+// is loaded dynamically from engines/*/{engine.json,features.json} (and refreshed from live /api/summary).
 import { shortVersion, versionIdentity } from '../version-identity';
 import { datasetView } from '../api/view.svelte';
 import { engineOrder } from '../engine-order.svelte';

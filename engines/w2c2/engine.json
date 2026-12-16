@@ -1,0 +1,43 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "w2c2",
+  "name": "w2c2",
+  "language": "C",
+  "license": "MIT",
+  "repository": "https://github.com/turbolent/w2c2",
+  "website": "https://github.com/turbolent/w2c2",
+  "color": "oklch(0.75 0.13 45)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "cc",
+      "name": "C AOT (cc -O3)",
+      "kind": "aot",
+      "default": true,
+      "args": [
+        "--cc=cc"
+      ],
+      "description": "Transpiles Wasm to portable C with w2c2, compiles with system cc -O3"
+    },
+    {
+      "id": "gcc",
+      "name": "C AOT (GCC -O3)",
+      "kind": "aot",
+      "args": [
+        "--cc=gcc"
+      ],
+      "description": "Transpiles Wasm to C with w2c2, compiles with gcc -O3"
+    }
+  ],
+  "notes": [
+    "Compile time includes w2c2 translation plus native C compilation (-O3).",
+    "Requires w2c2 binary on PATH and w2c2_base.h (set W2C2_INCLUDE_DIR if non-standard)."
+  ],
+  "webassembly_org_name": "w2c2"
+}

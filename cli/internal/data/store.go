@@ -20,6 +20,7 @@ import (
 
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/adapter"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/corpus"
+	"github.com/wasm-fyi/wasm.fyi/cli/internal/features"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/machine"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/runner"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/stats"
@@ -371,17 +372,36 @@ func (s *Store) SaveReport(rep *runner.EngineReport, raw *runner.RawReport) (sum
 	return latestPath, rawPath, nil
 }
 
+// SaveFeatureReport writes a compact single-shot feature test report to data/features/<machine>/<engine>.json.
+func (s *Store) SaveFeatureReport(rep *features.EngineFeatureReport) (string, error) {
+	compact, err := json.Marshal(rep)
+	if err != nil {
+		return "", err
+	}
+	compact = append(compact, '\n')
+	dst := filepath.Join(s.Dir, "features", rep.MachineID, rep.Engine+".json")
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(dst, compact, 0o644); err != nil {
+		return "", err
+	}
+	return dst, nil
+}
+
 // Dataset holds all loaded reports, adapters, corpora, and a deterministic revision digest.
 type Dataset struct {
-	Revision     string
-	LoadedAt     string
-	Adapters     []*adapter.Manifest
-	Corpus       *corpus.Manifest
-	Machines     map[string]machine.Info
-	MachineSpecs map[string]machine.Declaration
-	MachineOrder []string
-	Latest       map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
-	History      map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
+	Revision       string
+	LoadedAt       string
+	Adapters       []*adapter.Manifest
+	Corpus         *corpus.Manifest
+	FeatureCorpus  *features.TestManifest
+	Machines       map[string]machine.Info
+	MachineSpecs   map[string]machine.Declaration
+	MachineOrder   []string
+	Latest         map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
+	History        map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
+	FeatureReports map[string]map[string]*features.EngineFeatureReport   // machineID -> engineID -> report
 }
 
 // LoadMachineSpecs loads canonical machine declarations from machines/<tier>/*.json
@@ -449,11 +469,12 @@ func (ds *Dataset) DefaultMachineID() string {
 // LoadAll reads every latest and historical JSON report from Store, along with adapters and corpora.
 func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 	ds := &Dataset{
-		LoadedAt:     time.Now().UTC().Format(time.RFC3339),
-		Machines:     map[string]machine.Info{},
-		MachineSpecs: map[string]machine.Declaration{},
-		Latest:       map[string]map[string]*runner.EngineReport{},
-		History:      map[string]map[string]map[string]*runner.EngineReport{},
+		LoadedAt:       time.Now().UTC().Format(time.RFC3339),
+		Machines:       map[string]machine.Info{},
+		MachineSpecs:   map[string]machine.Declaration{},
+		Latest:         map[string]map[string]*runner.EngineReport{},
+		History:        map[string]map[string]map[string]*runner.EngineReport{},
+		FeatureReports: map[string]map[string]*features.EngineFeatureReport{},
 	}
 	enabledAdapters := map[string]bool{}
 	if adaptersDir != "" {
@@ -477,6 +498,9 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 	if corporaDir != "" {
 		if cm, err := corpus.Load(corporaDir); err == nil {
 			ds.Corpus = cm
+		}
+		if fm, err := features.LoadManifest(corporaDir); err == nil {
+			ds.FeatureCorpus = fm
 		}
 	}
 
@@ -541,6 +565,36 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 				}
 				ds.History[mid][date][rep.Engine.ID] = &rep
 			}
+		}
+	}
+
+	// Load fast single-shot feature test reports from data/features/<machine>/*.json.
+	featRoot := filepath.Join(s.Dir, "features")
+	featMachs, _ := os.ReadDir(featRoot)
+	for _, me := range featMachs {
+		if !me.IsDir() || strings.HasPrefix(me.Name(), ".") {
+			continue
+		}
+		mid := me.Name()
+		ds.FeatureReports[mid] = map[string]*features.EngineFeatureReport{}
+		files, _ := os.ReadDir(filepath.Join(featRoot, mid))
+		for _, fe := range files {
+			if fe.IsDir() || !strings.HasSuffix(fe.Name(), ".json") {
+				continue
+			}
+			b, err := os.ReadFile(filepath.Join(featRoot, mid, fe.Name()))
+			if err != nil {
+				continue
+			}
+			var rep features.EngineFeatureReport
+			if err := json.Unmarshal(b, &rep); err != nil {
+				continue
+			}
+			if len(enabledAdapters) > 0 && rep.AdapterID != "" && !enabledAdapters[rep.AdapterID] {
+				continue
+			}
+			h.Write(b)
+			ds.FeatureReports[mid][rep.Engine] = &rep
 		}
 	}
 

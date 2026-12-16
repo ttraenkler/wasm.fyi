@@ -10,7 +10,7 @@ import { engineMarker } from './engine-marker';
 import { execOf, langOf, platformOf, runtimeRegistry, syncRuntimeRegistry } from './runtimes';
 import { reproductionCommand } from '../reproduce';
 
-describe('data-driven adapters from adapters/*/adapter.json', () => {
+describe('data-driven engines from engines/*/{engine.json,features.json}', () => {
 	it('auto-discovers cleverwasm with correct metadata, markers, exec model, language, and CLI command', () => {
 		expect(allAdapters().some((a) => a.id === 'cleverwasm')).toBe(true);
 		const rt = runtimeRegistry.find((r) => r.id === 'cleverwasm');

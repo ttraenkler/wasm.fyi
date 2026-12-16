@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "updated": "2026-12-15",
+  "groups": [
+    {
+      "id": "core",
+      "name": "Wasm 1.0 \u00b7 Core MVP",
+      "features": [
+        {
+          "id": "mvp",
+          "name": "Core MVP (1.0)",
+          "phase": 5,
+          "spec": "1.0",
+          "url": "https://webassembly.github.io/spec/core/"
+        }
+      ]
+    },
+    {
+      "id": "wasm2",
+      "name": "Wasm 2.0 \u00b7 Standardized",
+      "features": [
+        {
+          "id": "mutable-globals",
+          "name": "Import/Export Mutable Globals",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/mutable-global/blob/master/proposals/mutable-global/Overview.md",
+          "webassembly_org_key": "mutableGlobals"
+        },
+        {
+          "id": "sign-extension",
+          "name": "Sign-Extension Operators",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/spec/blob/master/proposals/sign-extension-ops/Overview.md",
+          "webassembly_org_key": "signExtensions"
+        },
+        {
+          "id": "saturating-float-to-int",
+          "name": "Non-trapping Float-to-Int",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/spec/blob/master/proposals/nontrapping-float-to-int-conversion/Overview.md",
+          "webassembly_org_key": "saturatedFloatToInt"
+        },
+        {
+          "id": "multi-value",
+          "name": "Multi-Value",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/spec/blob/master/proposals/multi-value/Overview.md",
+          "webassembly_org_key": "multiValue"
+        },
+        {
+          "id": "bulk-memory",
+          "name": "Bulk Memory Operations",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/bulk-memory-operations/blob/master/proposals/bulk-memory-operations/Overview.md",
+          "webassembly_org_key": "bulkMemory"
+        },
+        {
+          "id": "reference-types",
+          "name": "Reference Types",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/reference-types/blob/master/proposals/reference-types/Overview.md",
+          "webassembly_org_key": "referenceTypes"
+        },
+        {
+          "id": "simd",
+          "name": "Fixed-Width SIMD (128-bit)",
+          "phase": 5,
+          "spec": "2.0",
+          "url": "https://github.com/WebAssembly/simd/blob/master/proposals/simd/SIMD.md",
+          "webassembly_org_key": "simd"
+        }
+      ]
+    },
+    {
+      "id": "wasm3",
+      "name": "Wasm 3.0 \u00b7 Standardized",
+      "features": [
+        {
+          "id": "tail-call",
+          "name": "Tail Call",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/tail-call/blob/master/proposals/tail-call/Overview.md",
+          "webassembly_org_key": "tailCall"
+        },
+        {
+          "id": "extended-const",
+          "name": "Extended Constant Expressions",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/extended-const/blob/master/proposals/extended-const/Overview.md",
+          "webassembly_org_key": "extendedConst"
+        },
+        {
+          "id": "multi-memory",
+          "name": "Multiple Memories",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/multi-memory/blob/master/proposals/multi-memory/Overview.md",
+          "webassembly_org_key": "multiMemory"
+        },
+        {
+          "id": "relaxed-simd",
+          "name": "Relaxed SIMD",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/relaxed-simd/tree/main/proposals/relaxed-simd",
+          "webassembly_org_key": "relaxedSimd"
+        },
+        {
+          "id": "gc",
+          "name": "Garbage Collection (WasmGC)",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/gc",
+          "webassembly_org_key": "gc"
+        },
+        {
+          "id": "typed-function-references",
+          "name": "Typed Function References",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/function-references/blob/main/proposals/function-references/Overview.md",
+          "webassembly_org_key": "typedFunctionReferences"
+        },
+        {
+          "id": "memory64",
+          "name": "Memory64",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/memory64/blob/master/proposals/memory64/Overview.md",
+          "webassembly_org_key": "memory64"
+        },
+        {
+          "id": "exceptions",
+          "name": "Exception Handling (exnref)",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/exception-handling/blob/master/proposals/exception-handling/Exceptions.md",
+          "webassembly_org_key": "exceptionsFinal"
+        },
+        {
+          "id": "branch-hinting",
+          "name": "Branch Hinting",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/branch-hinting/blob/master/proposals/branch-hinting/Overview.md",
+          "webassembly_org_key": "branchHinting"
+        },
+        {
+          "id": "js-string-builtins",
+          "name": "JS String Builtins",
+          "phase": 5,
+          "spec": "3.0",
+          "url": "https://github.com/WebAssembly/js-string-builtins/blob/main/proposals/js-string-builtins/Overview.md",
+          "webassembly_org_key": "jsStringBuiltins"
+        }
+      ]
+    },
+    {
+      "id": "proposals",
+      "name": "Active Proposals",
+      "features": [
+        {
+          "id": "threads",
+          "name": "Threads & Atomics",
+          "phase": 4,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/threads/blob/main-legacy/proposals/threads/Overview.md",
+          "webassembly_org_key": "threads"
+        },
+        {
+          "id": "compact-imports",
+          "name": "Compact Import Section",
+          "phase": 4,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/compact-import-section/blob/main/proposals/compact-import-section/Overview.md",
+          "webassembly_org_key": "compactImportSection"
+        },
+        {
+          "id": "wide-arithmetic",
+          "name": "Wide Arithmetic",
+          "phase": 4,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/wide-arithmetic/blob/main/proposals/wide-arithmetic/Overview.md",
+          "webassembly_org_key": "wideArithmetic"
+        },
+        {
+          "id": "custom-page-sizes",
+          "name": "Custom Page Sizes",
+          "phase": 3,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/custom-page-sizes/blob/main/proposals/custom-page-sizes/Overview.md",
+          "webassembly_org_key": "customPageSizes"
+        },
+        {
+          "id": "stack-switching",
+          "name": "Stack Switching",
+          "phase": 3,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/stack-switching/blob/main/proposals/stack-switching/Explainer.md",
+          "webassembly_org_key": "stackSwitching"
+        },
+        {
+          "id": "jspi",
+          "name": "JS Promise Integration",
+          "phase": 5,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/js-promise-integration",
+          "webassembly_org_key": "jspi"
+        },
+        {
+          "id": "legacy-exceptions",
+          "name": "Legacy Exception Handling",
+          "phase": "inactive",
+          "spec": null,
+          "url": "https://github.com/WebAssembly/exception-handling/blob/master/proposals/exception-handling/legacy/Exceptions.md",
+          "webassembly_org_key": "exceptions"
+        },
+        {
+          "id": "custom-descriptors",
+          "name": "Custom Descriptors and JS Interop",
+          "phase": 3,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/custom-descriptors/blob/main/proposals/custom-descriptors/Overview.md",
+          "webassembly_org_key": "customDescriptors"
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "name": "WASI & Component Model",
+      "features": [
+        {
+          "id": "wasi-p1",
+          "name": "WASI 0.1 (Preview 1)",
+          "phase": 5,
+          "spec": "WASI 0.1",
+          "url": "https://github.com/WebAssembly/WASI/tree/main/legacy/preview1"
+        },
+        {
+          "id": "wasi-p2",
+          "name": "WASI 0.2 (Preview 2)",
+          "phase": 5,
+          "spec": "WASI 0.2",
+          "url": "https://github.com/WebAssembly/WASI/tree/main/wasip2"
+        },
+        {
+          "id": "component-model",
+          "name": "Component Model",
+          "phase": 1,
+          "spec": null,
+          "url": "https://github.com/WebAssembly/component-model",
+          "webassembly_org_key": "componentModel"
+        }
+      ]
+    }
+  ],
+  "source": "https://webassembly.org/features/",
+  "statuses": [
+    {
+      "id": "default",
+      "label": "Supported",
+      "description": "Enabled by default in stable releases"
+    },
+    {
+      "id": "flag",
+      "label": "Flag",
+      "description": "Implemented behind an explicit CLI or API flag"
+    },
+    {
+      "id": "plugin",
+      "label": "Plugin",
+      "description": "Available via an official or optional plugin/extension"
+    },
+    {
+      "id": "partial",
+      "label": "Partial",
+      "description": "Partially implemented; subset of spec works"
+    },
+    {
+      "id": "in-progress",
+      "label": "In progress",
+      "description": "Actively under development (not yet shipped)"
+    },
+    {
+      "id": "unsupported",
+      "label": "Unsupported",
+      "description": "Not currently implemented"
+    },
+    {
+      "id": "not-planned",
+      "label": "Not planned",
+      "description": "Explicitly out of scope or not planned for this engine"
+    },
+    {
+      "id": "na",
+      "label": "N/A",
+      "description": "Not applicable to this runtime (e.g. JS-only proposals on non-JS hosts)"
+    }
+  ]
+}

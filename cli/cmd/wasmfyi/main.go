@@ -24,6 +24,7 @@ import (
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/adapter"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/corpus"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/data"
+	"github.com/wasm-fyi/wasm.fyi/cli/internal/features"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/machine"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/runner"
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/schedule"
@@ -68,6 +69,22 @@ func findRepoDir(name string) string {
 	return name
 }
 
+func findEnginesDir() string {
+	if v := os.Getenv("WASMFYI_ENGINES_DIR"); v != "" {
+		return v
+	}
+	if v := os.Getenv("WASMFYI_ADAPTERS_DIR"); v != "" {
+		return v
+	}
+	for _, name := range []string{"engines", "adapters"} {
+		d := findRepoDir(name)
+		if st, err := os.Stat(d); err == nil && st.IsDir() {
+			return d
+		}
+	}
+	return "engines"
+}
+
 func main() {
 	args := os.Args[1:]
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
@@ -88,6 +105,8 @@ func main() {
 	switch cmd {
 	case "run", "bench":
 		cmdRun(rest)
+	case "features":
+		cmdFeatures(rest)
 	case "adapters", "engines", "plugins":
 		cmdAdapters(rest)
 	case "corpora":
@@ -120,6 +139,7 @@ func printRootHelp() {
 	fmt.Printf("%s\n", ui.Bold("Commands:"))
 	rows := [][3]string{
 		{"run", "[flags]", "measure adapters on Wasm 1.0 corpora or local .wasm files"},
+		{"features", "[run|list]", "run fast single-shot Wasm spec feature conformance tests"},
 		{"adapters", "[build|test|init|id]", "list, build, verify, or scaffold runtime adapters"},
 		{"corpora", "[verify|family]", "list and verify pure Wasm 1.0 benchmark corpora"},
 		{"sync", "[--repo|--origin]", "shallow-clone or pull latest compact JSON benchmark data"},
@@ -208,7 +228,7 @@ func cmdRun(args []string) {
 	fs.StringVar(&timeoutStr, "timeout", "3m", "max hard duration per workload")
 	fs.StringVar(&softBudgetStr, "soft-budget", "15s", "soft wall-time budget per workload; finishes current sample before exiting early (0 disables)")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
-	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
+	fs.StringVar(&adaptersDir, "adapters", findEnginesDir(), "engines/adapters directory")
 	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&origin, "origin", "https://wasm.fyi", "origin for downloading missing .wasm artifacts")
 	fs.BoolVar(&usePerf, "perf", true, "collect Linux perf stat hardware counters when available")
@@ -531,7 +551,7 @@ func cmdAdapters(args []string) {
 	var adaptersDir string
 	var jsonOut bool
 	var lang string
-	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
+	fs.StringVar(&adaptersDir, "adapters", findEnginesDir(), "engines/adapters directory")
 	fs.BoolVar(&jsonOut, "json", false, "JSON output")
 	fs.StringVar(&lang, "lang", "go", "template language for init (go|node|python)")
 	fs.Usage = func() {
@@ -773,7 +793,7 @@ func cmdCompare(args []string) {
 	if len(pos) < 2 {
 		ui.Usage("wasmfyi compare <candidate> <baseline> [--metric steady]")
 	}
-	ds, err := data.Open(dataDir).LoadAll(findRepoDir("adapters"), findRepoDir("corpora"))
+	ds, err := data.Open(dataDir).LoadAll(findEnginesDir(), findRepoDir("corpora"))
 	if err != nil {
 		ui.Fatal("load data: %v", err)
 	}
@@ -829,7 +849,7 @@ func cmdServe(args []string) {
 	fs.StringVar(&trustedProxies, "trusted-proxies", "", "comma-separated trusted proxy CIDRs for client IP extraction")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
 	fs.StringVar(&analyticsDir, "analytics-dir", "", "directory for analytics.sqlite and session-secret (defaults outside git data dir)")
-	fs.StringVar(&adaptersDir, "adapters", findRepoDir("adapters"), "adapters directory")
+	fs.StringVar(&adaptersDir, "adapters", findEnginesDir(), "engines/adapters directory")
 	fs.StringVar(&corporaDir, "corpora", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&machinesDir, "machines", findRepoDir("machines"), "machines declaration directory")
 	fs.StringVar(&frontendDir, "frontend", findRepoDir("build"), "built static SvelteKit frontend directory")
@@ -916,7 +936,7 @@ func cmdDoctor(args []string) {
 		}
 	}
 
-	if manifests, err := adapter.Discover(findRepoDir("adapters")); err == nil {
+	if manifests, err := adapter.Discover(findEnginesDir()); err == nil {
 		ready := 0
 		for _, m := range manifests {
 			if m.IsReady() {
@@ -1396,4 +1416,127 @@ func truncate(s string, maxLen int) string {
 		return s
 	}
 	return string(r[:maxLen-1]) + "…"
+}
+
+func cmdFeatures(args []string) {
+	sub := "run"
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		sub = args[0]
+		args = args[1:]
+	}
+	fs := flag.NewFlagSet("features", flag.ContinueOnError)
+	var (
+		enginesStr  string
+		adaptersDir string
+		corporaDir  string
+		dataDir     string
+		machineID   string
+		noSave      bool
+		jsonOut     bool
+	)
+	fs.StringVar(&enginesStr, "e", "all", "comma-separated engine/backend selectors (default: all ready)")
+	fs.StringVar(&enginesStr, "engines", "all", "comma-separated engine/backend selectors")
+	fs.StringVar(&adaptersDir, "adapters", findEnginesDir(), "engines/adapters directory")
+	fs.StringVar(&corporaDir, "corpora-dir", findRepoDir("corpora"), "corpora directory")
+	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
+	fs.StringVar(&machineID, "machine-id", "", "override machine id (default: auto-detected)")
+	fs.BoolVar(&noSave, "no-save", false, "do not save results to data/features/")
+	fs.BoolVar(&jsonOut, "json", false, "emit JSON output")
+	if err := fs.Parse(args); err != nil {
+		os.Exit(2)
+	}
+
+	fm, err := features.LoadManifest(corporaDir)
+	if err != nil {
+		ui.Fatal("load feature test manifest: %v", err)
+	}
+	if sub == "list" {
+		if jsonOut {
+			_ = json.NewEncoder(os.Stdout).Encode(fm)
+			return
+		}
+		fmt.Printf("%s (%d spec tests)\n\n", ui.Bold("Wasm Feature Test Suite"), fm.Count)
+		for _, tc := range fm.Tests {
+			fmt.Printf("  %-42s  %4d B  %s\n", tc.ID, tc.Bytes, ui.Dim(tc.Title))
+		}
+		return
+	}
+
+	manifests, err := adapter.Discover(adaptersDir)
+	if err != nil {
+		ui.Fatal("discover engines in %s: %v", adaptersDir, err)
+	}
+	var selectors []string
+	for _, s := range strings.Split(enginesStr, ",") {
+		if s = strings.TrimSpace(s); s != "" {
+			selectors = append(selectors, s)
+		}
+	}
+	allTargets, err := adapter.ResolveSelectors(manifests, selectors)
+	if err != nil {
+		ui.Usage("%v", err)
+	}
+	// When running "all", pick one default backend per ready engine to keep snapshots fast & crisp.
+	var targets []adapter.Target
+	if len(selectors) == 1 && selectors[0] == "all" {
+		seenEngine := map[string]bool{}
+		for _, m := range manifests {
+			if !m.IsReady() || len(m.Backends) == 0 {
+				continue
+			}
+			var def adapter.Backend
+			found := false
+			for _, b := range m.Backends {
+				if b.Default {
+					def = b
+					found = true
+					break
+				}
+			}
+			if !found {
+				def = m.Backends[0]
+			}
+			cid := m.ID + "-" + def.ID
+			if !seenEngine[cid] {
+				seenEngine[cid] = true
+				targets = append(targets, adapter.Target{CanonicalID: cid, Manifest: m, Backend: def})
+			}
+		}
+	} else {
+		for _, t := range allTargets {
+			if t.Manifest.IsReady() {
+				targets = append(targets, t)
+			}
+		}
+	}
+
+	if len(targets) == 0 {
+		ui.Fatal("no ready engines matched %q in %s", enginesStr, adaptersDir)
+	}
+	if machineID == "" {
+		machineID = machine.Probe(-1).ID
+	}
+	store := data.Open(dataDir)
+	ctx := context.Background()
+	var reports []*features.EngineFeatureReport
+	for _, t := range targets {
+		rep, err := features.RunTarget(ctx, t, machineID, corporaDir, fm)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "  ✗ %-24s  error: %v\n", t.CanonicalID, err)
+			continue
+		}
+		reports = append(reports, rep)
+		if !noSave {
+			if _, err := store.SaveFeatureReport(rep); err != nil {
+				fmt.Fprintf(os.Stderr, "  warn save %s: %v\n", t.CanonicalID, err)
+			}
+		}
+		if !jsonOut {
+			fmt.Printf("  %-24s  %2d/%-2d pass  %2d unsupported  %2d fail  (%d ms)  %s\n",
+				t.CanonicalID, rep.Passed, rep.Total, rep.Unsupported, rep.Failed, rep.DurationMs, ui.Dim(rep.Version))
+		}
+	}
+	if jsonOut {
+		_ = json.NewEncoder(os.Stdout).Encode(reports)
+	}
 }

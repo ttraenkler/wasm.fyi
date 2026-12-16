@@ -35,7 +35,6 @@
 	const host = $derived(machine?.host ?? '');
 	const samples = $derived(data.home?.samples ?? {all:0,latest:0});
 	const feat = $derived(machine?.features);
-	const speedBar = $derived(logBar((feat?.speed.top ?? []).map((x) => x.ms)));
 </script>
 
 <svelte:head>
@@ -105,52 +104,25 @@
 
 	<section aria-labelledby="prop-title">
 		<div class="lb-head">
-			<h2 id="prop-title">Proposals</h2>
-			{#if feat}<span class="meta">{feat.support.families} features · spec corpus tests</span>{/if}
+			<h2 id="prop-title">Features &amp; Proposals</h2>
+			{#if feat}<span class="meta">{feat.support.families} feature families · fast spec conformance tests</span>{/if}
 		</div>
-		<div class="panels">
-			<div class="box panel">
-				<div class="panel-head">
-					<span class="pt">Support</span>
-					<span class="pd">Features where every corpus test passes</span>
-				</div>
-				<ol class="lb">
-					{#each feat?.support.top ?? [] as { who: c, full } (c.id)}
-							<li>
-								<a href={siteHref('/features')}>
-									<span class="rank mono">{feat!.support.top.findIndex((x) => x.full === full) + 1}</span>
-									<span class="name"><Swatch marker={c} size={10} /><span class="rt">{c.rt}</span><span class="be">{c.be}</span></span>
-									<span class="track"><span class="bar" style:width="{(full / feat!.support.families) * 100}%" style:background={c.col}></span></span>
-									<span class="val mono">{full} / {feat!.support.families}</span>
-								</a>
-							</li>
-					{:else}
-						<li class="empty">{data.home ? 'Not collected on this machine' : 'Loading…'}</li>
-					{/each}
-				</ol>
-				<a class="all" href={siteHref('/features')}><span>Support matrix</span><span aria-hidden="true">→</span></a>
-			</div>
-			<div class="box panel">
-				<div class="panel-head">
-					<span class="pt">Speed</span>
-					<span class="pd">{feat?.speed.shared ? `Average execution time per feature, over the contracts all ${feat.speed.top.length} pass · ${feat.speed.shared} features` : 'Average execution time per feature'}</span>
-				</div>
-				<ol class="lb">
-					{#each feat?.speed.top ?? [] as { who: c, ms }, i (c.id)}
-							<li>
-								<a href={siteHref('/features?view=perf')}>
-									<span class="rank mono">{i + 1}</span>
-									<span class="name"><Swatch marker={c} size={10} /><span class="rt">{c.rt}</span><span class="be">{c.be}</span></span>
-									<span class="track"><span class="bar" style:width="{speedBar(ms)}%" style:background={c.col}></span></span>
-									<span class="val mono">{fmtU(ms, 'ms')}</span>
-								</a>
-							</li>
-					{:else}
-						<li class="empty">{data.home ? 'Not measured on this machine' : 'Loading…'}</li>
-					{/each}
-				</ol>
-				<a class="all" href={siteHref('/features?view=perf')}><span>Feature performance</span><span aria-hidden="true">→</span></a>
-			</div>
+		<div class="box">
+			<ol class="lb">
+				{#each feat?.support.top ?? [] as { who: c, full } (c.id)}
+					<li>
+						<a href={siteHref('/features')}>
+							<span class="rank mono">{feat!.support.top.findIndex((x) => x.full === full) + 1}</span>
+							<span class="name"><Swatch marker={c} size={10} /><span class="rt">{c.rt}</span><span class="be">{c.be}</span></span>
+							<span class="track"><span class="bar" style:width="{(full / feat!.support.families) * 100}%" style:background={c.col}></span></span>
+							<span class="val mono">{full} / {feat!.support.families}</span>
+						</a>
+					</li>
+				{:else}
+					<li class="empty">{data.home ? 'Not collected on this machine' : 'Loading…'}</li>
+				{/each}
+			</ol>
+			<a class="all" href={siteHref('/features')}><span>Full feature support matrix</span><span aria-hidden="true">→</span></a>
 		</div>
 	</section>
 </div>
@@ -374,39 +346,6 @@
 		background: var(--hover);
 	}
 
-	/* Proposal panels */
-	.panels {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 12px;
-	}
-	.panel {
-		display: flex;
-		flex-direction: column;
-	}
-	.panel .lb {
-		flex: 1;
-	}
-	.panel-head {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: 16px 18px 12px;
-		border-bottom: 1px solid var(--line);
-	}
-	.pt {
-		font-size: 15px;
-		font-weight: 600;
-	}
-	.pd {
-		font-size: 12px;
-		color: var(--fg3);
-	}
-	.panel .lb a {
-		grid-template-columns: 14px minmax(0, 10rem) 1fr 4.5rem;
-		gap: 12px;
-	}
-
 	@media (max-width: 760px) {
 		.home {
 			padding-top: 32px;
@@ -433,9 +372,6 @@
 		h2 {
 			font-size: 24px;
 		}
-		.panels {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 	@media (max-width: 520px) {
 		.lb a {
@@ -459,9 +395,6 @@
 			flex: 1 0 auto;
 			padding: 6px 8px;
 			font-size: 12px;
-		}
-		.panel .lb a {
-			grid-template-columns: 14px minmax(0, 1fr) auto;
 		}
 		.all {
 			padding: 14px;

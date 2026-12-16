@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "w2c2",
+  "protocol": 2,
+  "build": [
+    "go",
+    "build",
+    "-trimpath",
+    "-ldflags=-s -w",
+    "-o",
+    "bin/wasmfyi-w2c2",
+    "."
+  ],
+  "run": [
+    "./bin/wasmfyi-w2c2"
+  ]
+}

@@ -1,0 +1,15 @@
+(module
+  (func (export "test") (result i32)
+    (local $i i32) (local $acc i32)
+    (loop $L
+      (@metadata.code.branch_hint "\01")
+      (if (i32.lt_u (local.get $i) (i32.const 10))
+        (then (local.set $acc (i32.add (local.get $acc) (local.get $i))))
+      )
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (@metadata.code.branch_hint "\00")
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 12)))
+    )
+    (local.get $acc)
+  )
+)

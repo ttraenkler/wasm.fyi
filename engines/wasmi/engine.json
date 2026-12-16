@@ -1,0 +1,32 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasmi",
+  "name": "Wasmi",
+  "language": "Rust",
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/wasmi-labs/wasmi",
+  "website": "https://github.com/wasmi-labs/wasmi",
+  "color": "oklch(0.75 0.12 165)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Register Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [],
+      "description": "Register-based bytecode interpreter with eager/lazy translation"
+    }
+  ],
+  "notes": [
+    "Designed for embedded, no_std, and deterministic sandboxing.",
+    "Uses eager compilation mode during compile phase so compile latency reflects full translation."
+  ],
+  "webassembly_org_name": "Wasmi"
+}

@@ -3,7 +3,7 @@
 		"https://webassembly.org/features/",
 		"https://github.com/WebAssembly/proposals/blob/main/finished-proposals.md"
 	],
-	"retrieved": "2026-10-06",
+	"retrieved": "2026-12-15",
 	"proposals": [
 		{
 			"key": "acquireReleaseAtomics",
@@ -153,13 +153,6 @@
 			"spec": null
 		},
 		{
-			"key": "jspi",
-			"name": "JS Promise Integration",
-			"url": "https://github.com/WebAssembly/js-promise-integration",
-			"phase": 5,
-			"spec": null
-		},
-		{
 			"key": "jsPrimitiveBuiltins",
 			"name": "JS Primitive Builtins",
 			"url": "https://github.com/WebAssembly/js-primitive-builtins/blob/main/proposals/js-primitive-builtins/Overview.md",
@@ -172,6 +165,13 @@
 			"url": "https://github.com/WebAssembly/js-string-builtins/blob/main/proposals/js-string-builtins/Overview.md",
 			"phase": 5,
 			"spec": "3.0"
+		},
+		{
+			"key": "jspi",
+			"name": "JS Promise Integration",
+			"url": "https://github.com/WebAssembly/js-promise-integration",
+			"phase": 5,
+			"spec": null
 		},
 		{
 			"key": "memory64",
@@ -321,13 +321,6 @@
 			"spec": null
 		},
 		{
-			"key": "typedFunctionReferences",
-			"name": "Typed Function References",
-			"url": "https://github.com/WebAssembly/function-references/blob/main/proposals/function-references/Overview.md",
-			"phase": 5,
-			"spec": "3.0"
-		},
-		{
 			"key": "typeImports",
 			"name": "Type Imports",
 			"url": "https://github.com/WebAssembly/proposal-type-imports/blob/main/proposals/type-imports/Overview.md",
@@ -340,6 +333,13 @@
 			"url": "https://github.com/WebAssembly/js-types/blob/main/proposals/js-types/Overview.md",
 			"phase": 1,
 			"spec": null
+		},
+		{
+			"key": "typedFunctionReferences",
+			"name": "Typed Function References",
+			"url": "https://github.com/WebAssembly/function-references/blob/main/proposals/function-references/Overview.md",
+			"phase": 5,
+			"spec": "3.0"
 		},
 		{
 			"key": "wasmCApi",

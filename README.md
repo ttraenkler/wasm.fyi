@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://wasm.fyi">website</a> ·
   <a href="GOVERNANCE.md">governance &amp; assumptions</a> ·
-  <a href="adapters/PROTOCOL.md">adapters</a> ·
+  <a href="engines/PROTOCOL.md">engines &amp; adapters</a> ·
   <a href="https://github.com/wasm-fyi/data">data</a> ·
   <a href="https://github.com/wasm-fyi/wasm.fyi/issues">issues</a> ·
   <a href="https://github.com/sponsors/JairusSW">sponsor</a>
@@ -75,11 +75,7 @@ compact JSON in `data/` (`wasm-fyi/data`).
 
 ## Build & verify the corpus
 
-The baseline corpus contains **163 pure Wasm 1.0 (MVP) workloads across 33
-categories** (kernels, PolyBench/C, classic libraries, real-world workloads,
-microbenchmarks, and bidirectional host-call latency). Every `.wasm` binary is
-mechanically gated by `wasm-tools validate --features=mvp` and checked
-bit-for-bit against its native C reference oracle:
+The baseline corpus contains **150 pure Wasm 1.0 (MVP) public workloads** (+ 150 private blind-holdout `scorp` workloads = 300 total, plus separate host-call FFI tests) and **34 single-shot Wasm spec feature conformance tests** (`corpora/features/`). Every `.wasm` binary is mechanically gated by `wasm-tools validate` and verified against reference oracles:
 
 ```sh
 node corpora/build.mjs
@@ -89,15 +85,15 @@ node corpora/build.mjs
 To propose new workloads (including multi-second macro workloads or new
 proposal lanes), open a [Corpus RFC](.github/ISSUE_TEMPLATE/corpus-rfc.md).
 
-## Run benchmarks & add adapters
+## Run benchmarks, feature tests & add engines
 
-Every runtime lives in a self-contained directory under `adapters/<id>/`
-communicating via **NDJSON over stdio** ([`adapters/PROTOCOL.md`](adapters/PROTOCOL.md)):
+Every runtime lives in a self-contained directory under `engines/<id>/` (`engine.json`, `features.json`, and `adapter/` communicating via **NDJSON over stdio** — see [`engines/PROTOCOL.md`](engines/PROTOCOL.md)):
 
 ```sh
 ./bin/wasmfyi adapters init my-runtime --lang go   # or --lang node | python
 ./bin/wasmfyi adapters build my-runtime
 ./bin/wasmfyi adapters test my-runtime
+./bin/wasmfyi features run -e my-runtime
 ./bin/wasmfyi run -e v8,wazero,wago,wasmtime -c kernels/image-blur
 ```
 

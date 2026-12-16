@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "wasm3",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "./bin/wasmfyi-wasm3"
+  ]
+}

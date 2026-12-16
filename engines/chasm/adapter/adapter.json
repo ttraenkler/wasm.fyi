@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "chasm",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "java",
+    "-cp",
+    "bin:lib/*",
+    "ChasmAdapter"
+  ]
+}

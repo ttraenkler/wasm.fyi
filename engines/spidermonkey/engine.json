@@ -1,0 +1,62 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "spidermonkey",
+  "name": "SpiderMonkey",
+  "language": "C++",
+  "license": "MPL-2.0",
+  "repository": "https://searchfox.org/mozilla-central/source/js/src/wasm",
+  "website": "https://spidermonkey.dev",
+  "color": "oklch(0.73 0.16 40)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "default",
+      "name": "Baseline \u2192 Ion",
+      "kind": "tiered-jit",
+      "default": true,
+      "shell_flags": [
+        "--no-threads"
+      ],
+      "args": [],
+      "description": "Default SpiderMonkey tiered Wasm compilation (Baseline \u2192 Ion)"
+    },
+    {
+      "id": "ion",
+      "name": "Ion",
+      "kind": "jit",
+      "shell_flags": [
+        "--wasm-compiler=optimizing",
+        "--no-threads"
+      ],
+      "args": [
+        "--backend=ion"
+      ],
+      "description": "Optimizing Ion compiler only"
+    },
+    {
+      "id": "baseline",
+      "name": "Baseline",
+      "kind": "baseline-jit",
+      "shell_flags": [
+        "--wasm-compiler=baseline",
+        "--no-threads"
+      ],
+      "args": [
+        "--backend=baseline"
+      ],
+      "description": "Single-pass Baseline compiler only"
+    }
+  ],
+  "notes": [
+    "Uses standalone SpiderMonkey js shell (jsshell) with zero extra dependencies.",
+    "Serial function codegen enforced via --no-threads.",
+    "Set WASMFYI_SPIDERMONKEY_JS if the shell binary is not named `js` on PATH."
+  ],
+  "webassembly_org_name": "Firefox"
+}

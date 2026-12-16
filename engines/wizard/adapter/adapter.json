@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "wizard",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "./bin/wasmfyi-wizard"
+  ]
+}

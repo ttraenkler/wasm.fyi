@@ -35,14 +35,26 @@ jobs:
           mkdir -p release/frontend/cli/${GITHUB_SHA}
           cp -a corpora release/corpora
           cp -a machines release/machines
-          mkdir -p release/adapters
+          mkdir -p release/adapters release/engines
           cp -a machines release/adapters/_machines
-          cp adapters/features-catalog.json release/adapters/
-          for d in adapters/*/; do
+          cp engines/features-catalog.json release/adapters/
+          cp engines/features-catalog.json release/engines/
+          for d in engines/*/; do
             id=$(basename "$d")
-            [ -f "$d/adapter.json" ] || continue
-            mkdir -p "release/adapters/$id"
-            cp "$d/adapter.json" "release/adapters/$id/adapter.json"
+            [ -f "$d/engine.json" ] || continue
+            mkdir -p "release/engines/$id" "release/adapters/$id"
+            cp "$d/engine.json" "release/engines/$id/engine.json"
+            cp "$d/engine.json" "release/adapters/$id/engine.json"
+            if [ -f "$d/features.json" ]; then
+              cp "$d/features.json" "release/engines/$id/features.json"
+              cp "$d/features.json" "release/adapters/$id/features.json"
+            fi
+            if [ -f "$d/adapter/adapter.json" ]; then
+              mkdir -p "release/engines/$id/adapter" "release/adapters/$id/adapter"
+              cp "$d/adapter/adapter.json" "release/engines/$id/adapter/adapter.json"
+              cp "$d/adapter/adapter.json" "release/adapters/$id/adapter/adapter.json"
+              cp "$d/adapter/adapter.json" "release/adapters/$id/adapter.json"
+            fi
           done
 
           cd cli
@@ -67,7 +79,7 @@ jobs:
         run: |
           rm -rf data && git clone --depth 1 https://github.com/wasm-fyi/data.git data
           pnpm install --frozen-lockfile
-          WASMFYI_DISABLE_SCORP=1 ./release/wasmfyi serve --data data --adapters adapters --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
+          WASMFYI_DISABLE_SCORP=1 ./release/wasmfyi serve --data data --adapters engines --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           for i in $(seq 1 30); do

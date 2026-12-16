@@ -1,0 +1,41 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "libwasm",
+  "name": "LibWasm",
+  "language": "C++ / Rust",
+  "license": "BSD-2-Clause",
+  "repository": "https://github.com/LadybirdBrowser/ladybird",
+  "website": "https://ladybird.org",
+  "color": "oklch(0.70 0.16 15)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "In-place Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [
+        "--backend=interpreter"
+      ],
+      "description": "Ladybird LibWasm interpreter (LIBWASM_JIT=off)"
+    },
+    {
+      "id": "jit",
+      "name": "Optimizing JIT",
+      "kind": "tiered-jit",
+      "args": [
+        "--backend=jit"
+      ],
+      "description": "Ladybird LibWasm hot-function JIT (LIBWASM_JIT=on)"
+    }
+  ],
+  "notes": [
+    "Ladybird Browser's WebAssembly engine; set WASMFYI_LIBWASM to the standalone wasm runner binary."
+  ]
+}

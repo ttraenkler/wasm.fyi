@@ -1,0 +1,16 @@
+(module
+  (type $fn (func (result i32)))
+  (table 8 funcref)
+  (elem $e func $f1 $f2 $f3)
+  (func $f1 (type $fn) (i32.const 10))
+  (func $f2 (type $fn) (i32.const 20))
+  (func $f3 (type $fn) (i32.const 30))
+  (func (export "test") (result i32)
+    (table.init $e (i32.const 0) (i32.const 0) (i32.const 3))
+    (elem.drop $e)
+    (table.copy (i32.const 3) (i32.const 0) (i32.const 3))
+    (i32.add
+      (call_indirect (type $fn) (i32.const 3))
+      (i32.add (call_indirect (type $fn) (i32.const 4)) (call_indirect (type $fn) (i32.const 5))))
+  )
+)

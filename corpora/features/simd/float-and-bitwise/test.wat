@@ -1,0 +1,22 @@
+(module
+  (func (export "test") (result i32)
+    (local $a v128) (local $b v128) (local $c v128) (local $acc i32)
+    (local.set $a (v128.const f32x4 1.5 -2.25 4.0 9.0))
+    (local.set $b (v128.const f32x4 2.0 3.0 0.5 1.5))
+    (local.set $c (f32x4.add (f32x4.mul (local.get $a) (local.get $b)) (f32x4.sqrt (f32x4.abs (local.get $a)))))
+    (local.set $c (f32x4.pmin (f32x4.ceil (local.get $c)) (v128.const f32x4 10.0 10.0 10.0 10.0)))
+    (local.set $c (i32x4.trunc_sat_f32x4_s (local.get $c)))
+    (local.set $acc (i32.xor (i32x4.extract_lane 0 (local.get $c)) (i32x4.extract_lane 2 (local.get $c))))
+    ;; f64x2 + promote/demote/convert
+    (local.set $a (f64x2.promote_low_f32x4 (f32x4.convert_i32x4_s (v128.const i32x4 3 4 5 6))))
+    (local.set $b (f64x2.sqrt (f64x2.add (f64x2.mul (local.get $a) (local.get $a)) (v128.const f64x2 16.0 9.0))))
+    (local.set $c (i32x4.trunc_sat_f64x2_s_zero (f64x2.nearest (local.get $b))))
+    (local.set $acc (i32.add (local.get $acc) (i32x4.extract_lane 0 (local.get $c))))
+    (local.set $acc (i32.add (local.get $acc) (i32x4.extract_lane 1 (local.get $c))))
+    ;; v128 bitwise & bitselect & any_true
+    (local.set $c (v128.bitselect (v128.const i32x4 0x1111 0x2222 0x3333 0x4444) (v128.const i32x4 0xaaaa 0xbbbb 0xcccc 0xdddd) (v128.const i32x4 0x0f0f 0xf0f0 0x00ff 0xff00)))
+    (local.set $c (v128.andnot (v128.xor (local.get $c) (v128.not (i32x4.splat (i32.const 0)))) (i32x4.splat (i32.const 0x0001))))
+    (local.set $acc (i32.xor (local.get $acc) (i32x4.extract_lane 0 (local.get $c))))
+    (i32.add (local.get $acc) (v128.any_true (local.get $c)))
+  )
+)

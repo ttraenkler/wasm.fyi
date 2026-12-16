@@ -60,7 +60,7 @@ describe('existing workload views consume measured evidence',()=>{
   });
 	it('uses exact workload identifiers and independent artifact digests',()=>{
 		expect(ALLB).toHaveLength(preparedApplications.workloads.length+2);
-        const prepared=new Map([...preparedApplications.workloads.map(w=>[w.contractId,w.sha256] as const),...preparedFeatures.map(w=>[w.id,w.sha256] as const)]);
+        const prepared=new Map([...preparedApplications.workloads.map(w=>[w.contractId,w.sha256] as const),...preparedFeatures.tests.map(w=>[w.id,w.sha256] as const)]);
         for(const w of ALLB.filter(w=>!w.id.startsWith('mechanisms/')))expect(w.artifactSha256).toBe(prepared.get(w.id));
 		expect(new Set(ALLB.map(b=>b.id)).size).toBe(ALLB.length);
 		for(const b of ALLB)expect(b.artifactSha256).toMatch(/^[a-f0-9]{64}$/);

@@ -1,0 +1,97 @@
+{
+  "$schema": "../features.schema.json",
+  "schema": 1,
+  "engine": "jsc",
+  "updated": "2026-12-15",
+  "features": {
+    "mvp": {
+      "status": "default"
+    },
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default"
+    },
+    "tail-call": {
+      "status": "default"
+    },
+    "extended-const": {
+      "status": "default"
+    },
+    "multi-memory": {
+      "status": "flag",
+      "flag": "--useWebAssemblyMultiMemory=true"
+    },
+    "relaxed-simd": {
+      "status": "flag",
+      "flag": "--useWasmRelaxedSIMD=true"
+    },
+    "gc": {
+      "status": "default"
+    },
+    "typed-function-references": {
+      "status": "default"
+    },
+    "memory64": {
+      "status": "flag",
+      "flag": "--useWebAssemblyMemory64=true"
+    },
+    "exceptions": {
+      "status": "default"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "default"
+    },
+    "threads": {
+      "status": "default"
+    },
+    "wide-arithmetic": {
+      "status": "flag",
+      "flag": "--useWasmWideArithmetic=true"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "flag",
+      "flag": "--useWebAssemblyJSPI=true"
+    },
+    "legacy-exceptions": {
+      "status": "default"
+    },
+    "wasi-p1": {
+      "status": "unsupported"
+    },
+    "wasi-p2": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "unsupported"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  }
+}

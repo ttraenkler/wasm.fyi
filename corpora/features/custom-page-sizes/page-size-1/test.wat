@@ -1,0 +1,10 @@
+(module
+  (memory 64 128 (pagesize 1))
+  (func (export "test") (result i32)
+    (local $old i32)
+    (i32.store (i32.const 0) (i32.const 1234))
+    (local.set $old (memory.grow (i32.const 16)))
+    (i32.store (i32.const 72) (i32.const 56))
+    (i32.add (i32.add (local.get $old) (memory.size)) (i32.add (i32.load (i32.const 0)) (i32.load (i32.const 72))))
+  )
+)

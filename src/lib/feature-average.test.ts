@@ -1,5 +1,4 @@
 import {describe,it,expect,vi} from 'vitest';
-import {render} from 'svelte/server';
 const {ui}=vi.hoisted(()=>({ui:{cohortMode:'shared' as 'shared'|'per-engine',average:'geo' as 'geo'|'mean',scope:{machine:'m1',baseline:'G',hide:{},weighting:'workload',cohortMode:'shared' as 'shared'|'per-engine',average:'geo' as 'geo'|'mean'}}}));
 const {numeric}=vi.hoisted(()=>({numeric:Object.fromEntries([
  ['f32-round-convert',[24083,20792,19500,215500]],
@@ -14,7 +13,6 @@ vi.mock('./model',()=>({featureContracts:(family:string)=>family==='core-num'?Ob
 vi.mock('./view-data',()=>({viewData:{},viewCell:(_machine:string,_snapshot:string,id:string,c:string)=>({st:'ok',v:numeric[id]??(c==='missing'||c==='partial'&&!id.endsWith('/1')||c==='opposite'&&id.endsWith('/1')?null:id.endsWith('/1')?1:9)})}));
 vi.mock('./api/view.svelte',()=>({datasetView:{revision:''}}));
 vi.mock('./api/controller.svelte',()=>({apiView:{aggregates:{}},aggregateKey:()=>'',trackId:(id:string)=>id}));
-import FeatureCorpora from './components/FeatureCorpora.svelte';
 import {familyCohort,familyValue,featureAverage,featurePerformanceContracts} from './feature-values';
 import type {Bench} from './data/types';
 import type {Scope} from './model';
@@ -27,12 +25,6 @@ describe('feature averaging selection',()=>{
  });
  it('excludes a corpus when a selected engine has no passing measurement',()=>{
   expect(familyCohort({...scope,average:'mean',cohortMode:'shared'},'numeric',['G','missing'] as never[]).values).toEqual([null,null]);
- });
- it('marks excluded expanded cells while keeping their own measured values inspectable',()=>{
-  ui.average='mean';ui.scope.average='mean';ui.cohortMode='shared';ui.scope.cohortMode='shared';
-  const html=render(FeatureCorpora,{props:{family:'numeric',ids:['G','missing' as never],mode:'perf'}}).body;
-  expect(html).toContain('cohort-excluded');expect(html).toContain('Excluded');expect(html).toContain('~5 ms');
-  expect(html).toContain('x1="100" y1="0" x2="0" y2="100"');
  });
  it('averages the same six numeric performance contracts shown in expanded rows',()=>{
   // Production Apple M4 Max / wasmtime: tiny compatibility probes must not dilute perf.
@@ -59,20 +51,6 @@ describe('feature averaging selection',()=>{
  });
  it('uses the selected method for standalone family values',()=>{
   expect(familyValue({...scope,average:'mean'},'numeric','G')).toBe(5);
- });
- it('updates expanded corpus averages too',()=>{
-  ui.average='geo';ui.scope.average='geo';
-  expect(render(FeatureCorpora,{props:{family:'numeric',ids:['G'],mode:'perf'}}).body).toContain('~3 ms');
-  ui.average='mean';ui.scope.average='mean';
-  expect(render(FeatureCorpora,{props:{family:'numeric',ids:['G'],mode:'perf'}}).body).toContain('~5 ms');
- });
- it('uses the same shared-pass control for expanded corpus rows',()=>{
-  ui.average='mean';ui.scope.average='mean';ui.cohortMode='per-engine';ui.scope.cohortMode='per-engine';
-  const perEngine=render(FeatureCorpora,{props:{family:'numeric',ids:['G','partial' as never],mode:'perf'}}).body;
-  expect(perEngine).toContain('~5 ms');
-  ui.cohortMode='shared';ui.scope.cohortMode='shared';
-  const shared=render(FeatureCorpora,{props:{family:'numeric',ids:['G','partial' as never],mode:'perf'}}).body;
-  expect(shared).not.toContain('~5 ms');expect(shared).toContain('1 ms');
  });
  it('preserves missing values instead of treating them as zero',()=>{
   for(const average of ['geo','mean'] as const){expect(featureAverage([],average)).toBeNull();expect(featureAverage([1,null],average)).toBeNull();}

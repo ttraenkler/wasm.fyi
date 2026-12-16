@@ -1187,25 +1187,35 @@ func buildModularLLMs(ds *data.Dataset, precomputed map[string]map[string]*data.
 	// 2. /llms/features.txt
 	var feat strings.Builder
 	feat.WriteString("# wasm.fyi — WebAssembly Feature Support Matrix\n\n")
-	fmt.Fprintf(&feat, "- **Dataset Revision**: `%s` · **JSON API**: https://wasm.fyi/api/v1/features.json\n\n", ds.Revision)
-	feat.WriteString("| Adapter | Runtime | Language | Default | Flag | Partial | Unsupported | Repository |\n")
-	feat.WriteString("| --- | --- | --- | ---: | ---: | ---: | ---: | --- |\n")
+	fmt.Fprintf(&feat, "- **Dataset Revision**: `%s` · **JSON API**: https://wasm.fyi/api/v1/features.json\n", ds.Revision)
+	if ds.FeatureCorpus != nil {
+		fmt.Fprintf(&feat, "- **Spec Test Suite**: %d single-shot conformance tests (`corpora/features/manifest.json`)\n", ds.FeatureCorpus.Count)
+	}
+	feat.WriteString("- **Declared Statuses**: `default`, `flag`, `plugin`, `partial`, `in-progress`, `unsupported`, `not-planned`\n\n")
+	feat.WriteString("| Engine | Runtime | Language | Default | Flag | Plugin | Partial | In Progress | Unsupported | Not Planned | Repository |\n")
+	feat.WriteString("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |\n")
 	for _, a := range ds.Adapters {
-		nDef, nFlag, nPart, nUns := 0, 0, 0, 0
+		nDef, nFlag, nPlug, nPart, nProg, nUns, nNP := 0, 0, 0, 0, 0, 0, 0
 		for _, fs := range a.Features {
 			switch fs.Status {
 			case "default":
 				nDef++
 			case "flag":
 				nFlag++
+			case "plugin":
+				nPlug++
 			case "partial":
 				nPart++
+			case "in-progress":
+				nProg++
 			case "unsupported":
 				nUns++
+			case "not-planned", "na":
+				nNP++
 			}
 		}
-		fmt.Fprintf(&feat, "| `%s` | %s | %s | %d | %d | %d | %d | %s |\n",
-			a.ID, a.Name, a.Language, nDef, nFlag, nPart, nUns, a.Repository)
+		fmt.Fprintf(&feat, "| `%s` | %s | %s | %d | %d | %d | %d | %d | %d | %d | %s |\n",
+			a.ID, a.Name, a.Language, nDef, nFlag, nPlug, nPart, nProg, nUns, nNP, a.Repository)
 	}
 	out["/llms/features.txt"] = []byte(feat.String())
 

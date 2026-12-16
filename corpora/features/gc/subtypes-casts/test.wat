@@ -1,0 +1,28 @@
+(module
+  (rec
+    (type $base (sub (struct (field i32))))
+    (type $sub1 (sub final $base (struct (field i32) (field i32))))
+  )
+  (func (export "test") (result i32)
+    (local $a anyref) (local $b anyref) (local $acc i32)
+    (local.set $a (struct.new $sub1 (i32.const 11) (i32.const 29)))
+    (local.set $b (local.get $a))
+    (local.set $acc (ref.eq (ref.cast eqref (local.get $a)) (ref.cast eqref (local.get $b))))
+    (local.set $acc (i32.add (local.get $acc) (ref.test (ref $base) (local.get $a))))
+    (local.set $acc (i32.add (local.get $acc) (struct.get $sub1 1 (ref.cast (ref $sub1) (local.get $a)))))
+    ;; i31ref signed & unsigned
+    (local.set $b (ref.i31 (i32.const -7)))
+    (local.set $acc (i32.add (local.get $acc) (i31.get_s (ref.cast (ref i31) (local.get $b)))))
+    ;; br_on_cast
+    (local.set $acc (i32.add (local.get $acc)
+      (block $matched (result i32)
+        (drop (block $cast_ok (result (ref $sub1))
+          (drop (br_on_cast $cast_ok anyref (ref $sub1) (local.get $a)))
+          (br $matched (i32.const 0))
+        ))
+        (i32.const 100)
+      )
+    ))
+    (local.get $acc)
+  )
+)

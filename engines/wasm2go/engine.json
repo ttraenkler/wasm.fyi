@@ -1,0 +1,31 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasm2go",
+  "name": "wasm2go",
+  "language": "Go",
+  "license": "MIT",
+  "repository": "https://github.com/ncruces/wasm2go",
+  "website": "https://github.com/ncruces/wasm2go",
+  "color": "oklch(0.72 0.13 205)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "go",
+      "name": "Go AOT",
+      "kind": "aot",
+      "default": true,
+      "args": [],
+      "description": "Transpiles Wasm to Go source with wasm2go, compiles with native Go toolchain"
+    }
+  ],
+  "notes": [
+    "Compile time includes wasm2go transpilation plus `go build` native compilation.",
+    "Install wasm2go CLI via `go install github.com/ncruces/wasm2go@latest`."
+  ]
+}

@@ -515,61 +515,160 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		return i
 	}
 
-	// Self-declared features matrix rows when corpus=features (or unfiltered).
+	// Feature test suite rows when corpus=features (testing only — no performance timings).
 	if corpusFilter == "features" {
 		obsID := 1000000
-		capI := getCap(ds.LoadedAt)
-		for _, ad := range ds.Adapters {
-			uiEng := mapEngineToUI(ad.ID + "-" + ad.Backends[0].ID)
-			be := ad.Backends[0].ID
-			cI := getCfg(uiEng, "self-declared", be)
-			fids := make([]string, 0, len(ad.Features))
-			for fid := range ad.Features {
-				fids = append(fids, fid)
-			}
-			sort.Strings(fids)
-			for _, fid := range fids {
-				fst := ad.Features[fid]
-				wid := "features/" + fid + "/declared"
-				ctI, ok := contractIdx[wid]
-				if !ok {
-					ctI = len(contracts)
+		// Register all feature test contracts from corpora/features/manifest.json first so
+		// the UI always knows the exact spec test cases for every feature family.
+		if ds.FeatureCorpus != nil {
+			for _, tc := range ds.FeatureCorpus.Tests {
+				if _, ok := contractIdx[tc.ID]; !ok {
+					ctI := len(contracts)
+					tags := append([]string{tc.Feature}, tc.SpecOps...)
 					contracts = append(contracts, contractDict{
-						Workload:       wid,
-						Wasm:           wid + ".wasm",
-						ArtifactSha256: fullHash(wid),
-						ContractSha256: fullHash("contract:" + wid),
+						Workload:       tc.ID,
+						Wasm:           tc.Wasm,
+						ArtifactSha256: tc.SHA256,
+						ContractSha256: fullHash("feature-test:" + tc.ID + ":" + tc.SHA256),
 						Display: map[string]any{
-							"group":   "Features · " + fid,
-							"purpose": fst.Note,
-							"tags":    []string{fid},
+							"group":   "Features · " + tc.Feature,
+							"purpose": tc.Title,
+							"tags":    tags,
 							"abi":     "core",
-							"bytes":   0,
-							"source":  "adapters/" + ad.ID + "/adapter.json",
+							"bytes":   tc.Bytes,
+							"source":  tc.Wat,
 							"reset":   "stateless",
 						},
 					})
-					contractIdx[wid] = ctI
+					contractIdx[tc.ID] = ctI
 				}
-				st := "not-measured"
-				switch fst.Status {
-				case "default":
-					st = "ok"
-				case "flag":
-					st = "disabled"
-				case "partial":
-					st = "ok"
-				case "unsupported":
-					st = "unsupported"
-				case "na":
-					st = "unavailable"
+			}
+		}
+
+		// Emit measured single-shot feature test outcomes for the selected machine (if present).
+		featReps := ds.FeatureReports[mid]
+		if len(featReps) > 0 {
+			engKeys := make([]string, 0, len(featReps))
+			for k := range featReps {
+				engKeys = append(engKeys, k)
+			}
+			sort.Strings(engKeys)
+			for _, ek := range engKeys {
+				rep := featReps[ek]
+				uiEng := mapEngineToUI(rep.Engine)
+				be := mapBackendToUI(rep.Engine, rep.Backend)
+				ver := rep.Version
+				if ver == "" {
+					ver = "latest"
 				}
-				rows = append(rows, []any{
-					obsID, ctI, cI, 0, capI,
-					nil, nil, nil,
-					st, "not-measured", "not-measured", nil, 0, 0, nil, "steady",
-				})
-				obsID++
+				cI := getCfg(uiEng, ver, be)
+				capI := getCap(rep.GeneratedAt)
+				caseIDs := make([]string, 0, len(rep.Cases))
+				for cid := range rep.Cases {
+					caseIDs = append(caseIDs, cid)
+				}
+				sort.Strings(caseIDs)
+				for _, cid := range caseIDs {
+					cr := rep.Cases[cid]
+					ctI, ok := contractIdx[cid]
+					if !ok {
+						ctI = len(contracts)
+						parts := strings.Split(cid, "/")
+						fid := cid
+						if len(parts) >= 2 {
+							fid = parts[1]
+						}
+						contracts = append(contracts, contractDict{
+							Workload:       cid,
+							Wasm:           cid + ".wasm",
+							ArtifactSha256: fullHash(cid),
+							ContractSha256: fullHash("feature-test:" + cid),
+							Display: map[string]any{
+								"group":   "Features · " + fid,
+								"purpose": "",
+								"tags":    []string{fid},
+								"abi":     "core",
+								"bytes":   0,
+								"reset":   "stateless",
+							},
+						})
+						contractIdx[cid] = ctI
+					}
+					st := "unsupported"
+					switch cr.Status {
+					case "pass":
+						st = "ok"
+					case "fail", "error":
+						st = "fail"
+					case "unsupported":
+						st = "unsupported"
+					}
+					rows = append(rows, []any{
+						obsID, ctI, cI, 0, capI,
+						nil, nil, nil,
+						st, "not-measured", "not-measured", nil, 0, 0, nil, "steady",
+					})
+					obsID++
+				}
+			}
+		} else {
+			// Fallback: self-declared features matrix rows when no feature test run exists yet for this machine.
+			capI := getCap(ds.LoadedAt)
+			for _, ad := range ds.Adapters {
+				if len(ad.Backends) == 0 {
+					continue
+				}
+				uiEng := mapEngineToUI(ad.ID + "-" + ad.Backends[0].ID)
+				be := ad.Backends[0].ID
+				cI := getCfg(uiEng, "self-declared", be)
+				fids := make([]string, 0, len(ad.Features))
+				for fid := range ad.Features {
+					fids = append(fids, fid)
+				}
+				sort.Strings(fids)
+				for _, fid := range fids {
+					fst := ad.Features[fid]
+					wid := "features/" + fid + "/declared"
+					ctI, ok := contractIdx[wid]
+					if !ok {
+						ctI = len(contracts)
+						contracts = append(contracts, contractDict{
+							Workload:       wid,
+							Wasm:           wid + ".wasm",
+							ArtifactSha256: fullHash(wid),
+							ContractSha256: fullHash("contract:" + wid),
+							Display: map[string]any{
+								"group":   "Features · " + fid,
+								"purpose": fst.Note,
+								"tags":    []string{fid},
+								"abi":     "core",
+								"bytes":   0,
+								"source":  "engines/" + ad.ID + "/features.json",
+								"reset":   "stateless",
+							},
+						})
+						contractIdx[wid] = ctI
+					}
+					st := "not-measured"
+					switch fst.Status {
+					case "default":
+						st = "ok"
+					case "flag", "plugin":
+						st = "disabled"
+					case "partial":
+						st = "ok"
+					case "in-progress", "unsupported":
+						st = "unsupported"
+					case "not-planned", "na":
+						st = "unavailable"
+					}
+					rows = append(rows, []any{
+						obsID, ctI, cI, 0, capI,
+						nil, nil, nil,
+						st, "not-measured", "not-measured", nil, 0, 0, nil, "steady",
+					})
+					obsID++
+				}
 			}
 		}
 		writeCompatJSON(w, rev, map[string]any{

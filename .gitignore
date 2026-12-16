@@ -6,11 +6,12 @@ node_modules/
 build/
 bin/
 .staging_keep/
-adapters/*/bin/
-adapters/*/target/
-adapters/*/.src/
-adapters/*/.build/
-adapters/*/lib/
+engines/*/adapter/bin/
+engines/*/adapter/target/
+engines/*/adapter/.src/
+engines/*/adapter/.build/
+engines/*/adapter/lib/
+engines/*/adapter/build/
 .DS_Store
 *.env
 __pycache__/

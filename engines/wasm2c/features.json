@@ -1,0 +1,100 @@
+{
+  "$schema": "../features.schema.json",
+  "schema": 1,
+  "engine": "wasm2c",
+  "updated": "2026-12-15",
+  "features": {
+    "mvp": {
+      "status": "default"
+    },
+    "mutable-globals": {
+      "status": "default"
+    },
+    "sign-extension": {
+      "status": "default"
+    },
+    "saturating-float-to-int": {
+      "status": "default"
+    },
+    "multi-value": {
+      "status": "default"
+    },
+    "bulk-memory": {
+      "status": "default"
+    },
+    "reference-types": {
+      "status": "default"
+    },
+    "simd": {
+      "status": "default",
+      "note": "Translated via SIMDe / C vector intrinsics"
+    },
+    "tail-call": {
+      "status": "flag",
+      "flag": "--enable-tail-call"
+    },
+    "extended-const": {
+      "status": "default"
+    },
+    "multi-memory": {
+      "status": "default"
+    },
+    "relaxed-simd": {
+      "status": "flag",
+      "flag": "--enable-relaxed-simd"
+    },
+    "gc": {
+      "status": "unsupported"
+    },
+    "typed-function-references": {
+      "status": "unsupported"
+    },
+    "memory64": {
+      "status": "flag",
+      "flag": "--enable-memory64"
+    },
+    "exceptions": {
+      "status": "flag",
+      "flag": "--enable-exceptions"
+    },
+    "branch-hinting": {
+      "status": "unsupported"
+    },
+    "js-string-builtins": {
+      "status": "na"
+    },
+    "threads": {
+      "status": "flag",
+      "flag": "--enable-threads"
+    },
+    "wide-arithmetic": {
+      "status": "unsupported"
+    },
+    "custom-page-sizes": {
+      "status": "unsupported"
+    },
+    "stack-switching": {
+      "status": "unsupported"
+    },
+    "jspi": {
+      "status": "na"
+    },
+    "legacy-exceptions": {
+      "status": "flag",
+      "flag": "--enable-exceptions"
+    },
+    "wasi-p1": {
+      "status": "partial",
+      "note": "Requires external host WASI glue linked against generated C"
+    },
+    "wasi-p2": {
+      "status": "unsupported"
+    },
+    "component-model": {
+      "status": "unsupported"
+    },
+    "compact-imports": {
+      "status": "unsupported"
+    }
+  }
+}

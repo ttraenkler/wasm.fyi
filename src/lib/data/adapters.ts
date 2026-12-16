@@ -9,9 +9,22 @@ export interface AdapterBackendManifest {
 	description?: string;
 }
 
+export type DeclaredFeatureStatus =
+	| 'default'
+	| 'flag'
+	| 'plugin'
+	| 'partial'
+	| 'in-progress'
+	| 'unsupported'
+	| 'not-planned'
+	| 'na';
+
 export interface AdapterFeatureManifest {
-	status: string;
+	status: DeclaredFeatureStatus | string;
 	flag?: string;
+	plugin?: string;
+	tracking?: string;
+	since?: string;
 	note?: string;
 }
 
@@ -19,6 +32,7 @@ export interface AdapterManifest {
 	schema?: number;
 	id: string;
 	name: string;
+	webassembly_org_name?: string;
 	enabled?: boolean;
 	language?: string;
 	license?: string;
@@ -31,7 +45,18 @@ export interface AdapterManifest {
 	features?: Record<string, AdapterFeatureManifest>;
 }
 
-const rawAdapters = import.meta.glob<AdapterManifest>('../../../adapters/*/adapter.json', {
+interface EngineFeaturesDoc {
+	schema?: number;
+	engine?: string;
+	features?: Record<string, AdapterFeatureManifest>;
+}
+
+const rawEngineManifests = import.meta.glob<AdapterManifest>('../../../engines/*/engine.json', {
+	eager: true,
+	import: 'default'
+});
+
+const rawEngineFeatures = import.meta.glob<EngineFeaturesDoc>('../../../engines/*/features.json', {
 	eager: true,
 	import: 'default'
 });
@@ -141,8 +166,23 @@ function normalizeManifest(raw: AdapterManifest): AdapterManifest {
 	};
 }
 
-for (const manifest of Object.values(rawAdapters)) {
-	if (manifest?.id) adapterMap.set(manifest.id, normalizeManifest(manifest));
+// Load engine manifests from engines/*/engine.json + engines/*/features.json.
+const engineFeatureById = new Map<string, Record<string, AdapterFeatureManifest>>();
+for (const [path, doc] of Object.entries(rawEngineFeatures)) {
+	const m = path.match(/engines\/([^/]+)\/features\.json$/);
+	const eid = doc?.engine || m?.[1];
+	if (eid && doc?.features) engineFeatureById.set(eid, doc.features);
+}
+for (const manifest of Object.values(rawEngineManifests)) {
+	if (!manifest?.id) continue;
+	const feats = engineFeatureById.get(manifest.id) ?? manifest.features;
+	adapterMap.set(manifest.id, normalizeManifest({ ...manifest, features: feats }));
+}
+
+export function declaredFeature(rt: string, featureId: string): AdapterFeatureManifest | undefined {
+	const ad = adapterMap.get(rt);
+	if (!ad?.features) return undefined;
+	return ad.features[featureId];
 }
 
 function deterministicColor(key: string): string {
@@ -193,21 +233,27 @@ function deriveWasi(features?: Record<string, AdapterFeatureManifest>): string {
 	if (!features) return 'not measured';
 	const p1 = features['wasi-p1']?.status;
 	const p2 = features['wasi-p2']?.status;
-	const parts: string[] = [];
-	if (p1 === 'default' || p1 === 'flag' || p1 === 'partial') parts.push(p1 === 'flag' ? '0.1 (plugin/flag)' : p1 === 'partial' ? '0.1 (partial)' : '0.1');
-	if (p2 === 'default' || p2 === 'flag' || p2 === 'partial') parts.push(p2 === 'flag' ? '0.2 (plugin/flag)' : p2 === 'partial' ? '0.2 (partial)' : '0.2');
+	const fmtVer = (ver: string, st?: string) => {
+		if (st === 'default') return ver;
+		if (st === 'plugin') return `${ver} (plugin)`;
+		if (st === 'flag') return `${ver} (flag)`;
+		if (st === 'partial') return `${ver} (partial)`;
+		if (st === 'in-progress') return `${ver} (in progress)`;
+		return null;
+	};
+	const parts = [fmtVer('0.1', p1), fmtVer('0.2', p2)].filter((x): x is string => Boolean(x));
 	if (parts.length) return parts.join(' · ');
-	if (p1 === 'unsupported' && p2 === 'unsupported') return '—';
+	if ((p1 === 'unsupported' || p1 === 'not-planned') && (p2 === 'unsupported' || p2 === 'not-planned')) return '—';
 	return 'not measured';
 }
 
 function deriveComponentModel(features?: Record<string, AdapterFeatureManifest>): SupportCode {
 	const st = features?.['component-model']?.status;
 	if (st === 'default') return 'y';
-	if (st === 'flag') return 'f';
-	if (st === 'partial') return 'p';
+	if (st === 'flag' || st === 'plugin') return 'f';
+	if (st === 'partial' || st === 'in-progress') return 'p';
 	if (st === 'unsupported') return 'n';
-	if (st === 'na') return '-';
+	if (st === 'not-planned' || st === 'na') return '-';
 	return '?';
 }
 
@@ -397,10 +443,11 @@ export function adapterPlatformBucket(rt: string): 'JS' | 'Go' | 'JVM' | 'System
 	const base = k === 'javascriptcore' ? 'jsc' : k.split('-')[0];
 	const ad = adapterMap.get(k) ?? adapterMap.get(base);
 	if (ad) {
-		// JS engines declare non-"na" support for js-string-builtins or jspi.
+		// JS engines declare active/default/flag/partial/in-progress support for js-string-builtins or jspi.
 		const jsBuiltins = ad.features?.['js-string-builtins']?.status;
 		const jspi = ad.features?.['jspi']?.status;
-		if ((jsBuiltins && jsBuiltins !== 'na') || (jspi && jspi !== 'na')) return 'JS';
+		const isJsActive = (s?: string) => Boolean(s && s !== 'na' && s !== 'not-planned' && s !== 'unsupported');
+		if (isJsActive(jsBuiltins) || isJsActive(jspi)) return 'JS';
 		const lang = (ad.language || '').toLowerCase();
 		if (lang === 'go') return 'Go';
 		if (lang === 'java' || lang === 'kotlin' || lang.includes('jvm')) return 'JVM';

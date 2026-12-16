@@ -3,7 +3,7 @@ name: Adapter & Corpus Smoke Check
 on:
   pull_request:
     paths:
-      - "adapters/**"
+      - "engines/**"
       - "corpora/**"
       - "cli/**"
 
@@ -41,20 +41,20 @@ jobs:
         id: changed
         run: |
           BASE="${{ github.event.pull_request.base.sha }}"
-          ADAPTERS=$(git diff --name-only "$BASE"...HEAD -- 'adapters/*' | awk -F/ 'NF>=2 && $2!="_template" && $2!="PROTOCOL.md" && $2!="features-catalog.json" {print $2}' | sort -u | tr '\n' ' ')
+          ADAPTERS=$(git diff --name-only "$BASE"...HEAD -- 'engines/*' | awk -F/ 'NF>=2 && $2!="_template" && $2!="PROTOCOL.md" && $2!="README.md" && $2!="features-catalog.json" && $2!~"\\.schema\\.json$" {print $2}' | sort -u | tr '\n' ' ')
           echo "adapters=$ADAPTERS" >> "$GITHUB_OUTPUT"
-          echo "Modified adapters: ${ADAPTERS:-none}"
+          echo "Modified engines: ${ADAPTERS:-none}"
       - name: Build & protocol-test modified adapters
         if: steps.changed.outputs.adapters != ''
         run: |
           for id in ${{ steps.changed.outputs.adapters }}; do
-            echo "=== Smoke-testing adapter: $id ==="
-            if [ -f "adapters/$id/build.sh" ]; then
-              (cd "adapters/$id" && bash build.sh)
-            elif [ -f "adapters/$id/Cargo.toml" ]; then
-              (cd "adapters/$id" && cargo build --release)
-            elif [ -f "adapters/$id/go.mod" ]; then
-              (cd "adapters/$id" && go build -o "bin/wasmfyi-$id" .)
+            echo "=== Smoke-testing engine adapter: $id ==="
+            if [ -f "engines/$id/adapter/build.sh" ]; then
+              (cd "engines/$id/adapter" && bash build.sh)
+            elif [ -f "engines/$id/adapter/Cargo.toml" ]; then
+              (cd "engines/$id/adapter" && cargo build --release)
+            elif [ -f "engines/$id/adapter/go.mod" ]; then
+              (cd "engines/$id/adapter" && go build -o "bin/wasmfyi-$id" .)
             fi
             ./bin/wasmfyi adapters test "$id"
           done

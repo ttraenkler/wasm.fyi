@@ -1,0 +1,43 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wazero",
+  "name": "wazero",
+  "language": "Go",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/tetratelabs/wazero",
+  "website": "https://wazero.io",
+  "color": "oklch(0.72 0.14 305)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "compiler",
+      "name": "Wazevo Compiler",
+      "kind": "jit",
+      "default": true,
+      "args": [
+        "--backend=compiler"
+      ],
+      "description": "Zero-cgo native optimizing compiler (Wazevo)"
+    },
+    {
+      "id": "interpreter",
+      "name": "Interpreter",
+      "kind": "interpreter",
+      "args": [
+        "--backend=interpreter"
+      ],
+      "description": "Portable Go bytecode interpreter"
+    }
+  ],
+  "notes": [
+    "Zero external dependencies, pure Go with no cgo.",
+    "CoreFeaturesV2 is enabled by default; experimental features require api.CoreFeatures flags."
+  ],
+  "webassembly_org_name": "wazero"
+}

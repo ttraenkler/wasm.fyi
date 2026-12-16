@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "wago",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "bash",
+    "run.sh"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "endive",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "java",
+    "-XX:-BackgroundCompilation",
+    "-cp",
+    "bin:lib/*",
+    "EndiveAdapter"
+  ]
+}

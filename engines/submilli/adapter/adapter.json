@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "submilli",
+  "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
+  "run": [
+    "./bin/wasmfyi-submilli"
+  ]
+}

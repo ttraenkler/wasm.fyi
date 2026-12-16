@@ -29,7 +29,7 @@ func TestDashboardAuthEndpointsAndTelemetry(t *testing.T) {
 		TrustedProxies: "127.0.0.1/32",
 		DataDir:        dataDir,
 		AnalyticsDir:   analyticsDir,
-		AdaptersDir:    filepath.Join(root, "adapters"),
+		AdaptersDir:    filepath.Join(root, "engines"),
 		CorporaDir:     filepath.Join(root, "corpora"),
 		FrontendDir:    seedFixtureFrontend(t),
 		SchedulesPath:  filepath.Join(root, "schedules.json"),
@@ -259,7 +259,7 @@ func TestDashboardDevModeLoopbackOnly(t *testing.T) {
 		ListenAddr:   "127.0.0.1:8788",
 		DataDir:      t.TempDir(),
 		AnalyticsDir: t.TempDir(),
-		AdaptersDir:  filepath.Join(root, "adapters"),
+		AdaptersDir:  filepath.Join(root, "engines"),
 		CorporaDir:   filepath.Join(root, "corpora"),
 		FrontendDir:  seedFixtureFrontend(t),
 	})

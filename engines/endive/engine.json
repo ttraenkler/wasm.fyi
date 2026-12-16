@@ -1,0 +1,43 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "endive",
+  "enabled": false,
+  "name": "Endive",
+  "language": "Java",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/endive",
+  "website": "https://github.com/bytecodealliance/endive",
+  "color": "oklch(0.74 0.12 130)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [
+        "--backend=interpreter"
+      ],
+      "description": "Endive JVM interpreter"
+    },
+    {
+      "id": "jit",
+      "name": "JVM Bytecode Compiler",
+      "kind": "jit",
+      "args": [
+        "--backend=jit"
+      ],
+      "description": "Endive JVM bytecode compiler"
+    }
+  ],
+  "notes": [
+    "Bytecode Alliance JVM WebAssembly runtime."
+  ],
+  "webassembly_org_name": "Endive"
+}

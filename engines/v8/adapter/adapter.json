@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "v8",
+  "protocol": 2,
+  "run": [
+    "node",
+    "adapter.mjs"
+  ]
+}

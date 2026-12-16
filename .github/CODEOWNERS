@@ -1,30 +1,31 @@
 # Default owners for core infrastructure, CLI, corpora, and methodology
 * @wasm-fyi/maintainers
 
-# Runtime-owned adapters
-# Upstream runtime maintainers are invited to claim ownership of their adapter
-# directory via pull request. Each adapter is self-contained under adapters/<id>/.
-/adapters/chasm/         @wasm-fyi/maintainers
-/adapters/chicory/       @wasm-fyi/maintainers
-/adapters/endive/        @wasm-fyi/maintainers
-/adapters/graalwasm/     @wasm-fyi/maintainers
-/adapters/jsc/           @wasm-fyi/maintainers
-/adapters/libwasm/       @wasm-fyi/maintainers
-/adapters/spidermonkey/  @wasm-fyi/maintainers
-/adapters/submilli/      @wasm-fyi/maintainers
-/adapters/v8/            @wasm-fyi/maintainers
-/adapters/w2c2/          @wasm-fyi/maintainers
-/adapters/wago/          @wasm-fyi/maintainers
-/adapters/wamr/          @wasm-fyi/maintainers
-/adapters/wasm2c/        @wasm-fyi/maintainers
-/adapters/wasm2go/       @wasm-fyi/maintainers
-/adapters/wasm3/         @wasm-fyi/maintainers
-/adapters/wasmedge/      @wasm-fyi/maintainers
-/adapters/wasmer/        @wasm-fyi/maintainers
-/adapters/wasmi/         @wasm-fyi/maintainers
-/adapters/wasmtime/      @wasm-fyi/maintainers
-/adapters/wavm/          @wasm-fyi/maintainers
-/adapters/wazero/        @wasm-fyi/maintainers
-/adapters/wazy/          @wasm-fyi/maintainers
-/adapters/wizard/        @wasm-fyi/maintainers
-/adapters/zwasm/         @wasm-fyi/maintainers
+# Runtime-owned engine manifests, feature declarations & adapters
+# Upstream runtime maintainers are invited to claim ownership of their engine
+# directory via pull request. Each engine is self-contained under engines/<id>/.
+/engines/chasm/         @wasm-fyi/maintainers
+/engines/chicory/       @wasm-fyi/maintainers
+/engines/cleverwasm/    @wasm-fyi/maintainers
+/engines/endive/        @wasm-fyi/maintainers
+/engines/graalwasm/     @wasm-fyi/maintainers
+/engines/jsc/           @wasm-fyi/maintainers
+/engines/libwasm/       @wasm-fyi/maintainers
+/engines/spidermonkey/  @wasm-fyi/maintainers
+/engines/submilli/      @wasm-fyi/maintainers
+/engines/v8/            @wasm-fyi/maintainers
+/engines/w2c2/          @wasm-fyi/maintainers
+/engines/wago/          @wasm-fyi/maintainers
+/engines/wamr/          @wasm-fyi/maintainers
+/engines/wasm2c/        @wasm-fyi/maintainers
+/engines/wasm2go/       @wasm-fyi/maintainers
+/engines/wasm3/         @wasm-fyi/maintainers
+/engines/wasmedge/      @wasm-fyi/maintainers
+/engines/wasmer/        @wasm-fyi/maintainers
+/engines/wasmi/         @wasm-fyi/maintainers
+/engines/wasmtime/      @wasm-fyi/maintainers
+/engines/wavm/          @wasm-fyi/maintainers
+/engines/wazero/        @wasm-fyi/maintainers
+/engines/wazy/          @wasm-fyi/maintainers
+/engines/wizard/        @wasm-fyi/maintainers
+/engines/zwasm/         @wasm-fyi/maintainers

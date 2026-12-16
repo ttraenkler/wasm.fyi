@@ -1,0 +1,32 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasm3",
+  "name": "wasm3",
+  "language": "C",
+  "license": "MIT",
+  "repository": "https://github.com/wasm3/wasm3",
+  "website": "https://github.com/wasm3/wasm3",
+  "color": "oklch(0.76 0.14 140)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Threaded Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [],
+      "description": "High-performance C99 threaded-code interpreter (~65 KB footprint)"
+    }
+  ],
+  "notes": [
+    "Ultra-low RSS C99 threaded-code interpreter designed for embedded targets and microcontrollers.",
+    "build.sh fetches wasm3 v0.5.0 source into .src/ if not already cached and compiles a single static C binary."
+  ],
+  "webassembly_org_name": "Wasm3"
+}

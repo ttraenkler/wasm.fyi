@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wasm.fyi/schemas/features.schema.json",
+  "title": "wasm.fyi Engine Feature Support Declaration",
+  "type": "object",
+  "required": ["schema", "engine", "features"],
+  "properties": {
+    "schema": { "type": "integer", "const": 1 },
+    "engine": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "updated": { "type": "string" },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["default", "flag", "plugin", "partial", "in-progress", "unsupported", "not-planned", "na"]
+          },
+          "flag": { "type": "string", "description": "Exact CLI or API flag when status is 'flag'." },
+          "plugin": { "type": "string", "description": "Plugin package/repository name when status is 'plugin'." },
+          "tracking": { "type": "string", "format": "uri", "description": "Issue or PR URL when status is 'in-progress'." },
+          "since": { "type": "string", "description": "First release version supporting this feature." },
+          "note": { "type": "string", "description": "Human-readable caveat or rationale." }
+        }
+      }
+    }
+  }
+}

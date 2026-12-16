@@ -1,0 +1,43 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasmtime",
+  "name": "Wasmtime",
+  "language": "Rust",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "repository": "https://github.com/bytecodealliance/wasmtime",
+  "website": "https://wasmtime.dev",
+  "color": "oklch(0.72 0.13 255)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "cranelift",
+      "name": "Cranelift",
+      "kind": "jit",
+      "default": true,
+      "args": [
+        "--backend=cranelift"
+      ],
+      "description": "Optimizing Cranelift JIT compiler (default)"
+    },
+    {
+      "id": "winch",
+      "name": "Winch",
+      "kind": "baseline-jit",
+      "args": [
+        "--backend=winch"
+      ],
+      "description": "Single-pass baseline compiler for minimal compile latency"
+    }
+  ],
+  "notes": [
+    "Production config: Cranelift OptLevel::Speed, 4 GiB virtual memory reservation + 64 KiB guard pages, signal-based traps, serial compilation, LTO fat release build.",
+    "Experimental proposals are individually toggleable via -W <proposal>=y or Config::wasm_*()."
+  ],
+  "webassembly_org_name": "Wasmtime"
+}

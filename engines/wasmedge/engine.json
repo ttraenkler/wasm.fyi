@@ -1,0 +1,43 @@
+{
+  "$schema": "../engine.schema.json",
+  "schema": 1,
+  "id": "wasmedge",
+  "name": "WasmEdge",
+  "language": "C++",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/WasmEdge/WasmEdge",
+  "website": "https://wasmedge.org",
+  "color": "oklch(0.72 0.14 275)",
+  "platforms": [
+    "darwin/arm64",
+    "darwin/amd64",
+    "linux/arm64",
+    "linux/amd64"
+  ],
+  "backends": [
+    {
+      "id": "interpreter",
+      "name": "Interpreter",
+      "kind": "interpreter",
+      "default": true,
+      "args": [
+        "--backend=interpreter"
+      ],
+      "description": "WasmEdge bytecode interpreter"
+    },
+    {
+      "id": "aot",
+      "name": "LLVM AOT",
+      "kind": "aot",
+      "args": [
+        "--backend=aot"
+      ],
+      "description": "WasmEdge LLVM ahead-of-time compiler (wasmedgec)"
+    }
+  ],
+  "notes": [
+    "Links against libwasmedge C API (install via WasmEdge installer or Homebrew).",
+    "Experimental Wasm proposals are toggled via --enable-* flags or WasmEdge_ConfigureAddProposal()."
+  ],
+  "webassembly_org_name": "wasmedge"
+}

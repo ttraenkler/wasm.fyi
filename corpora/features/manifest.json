@@ -1,110 +1,829 @@
-[
-  {
-    "id": "features/mvp/declared",
-    "sha256": "17ad78723cbbcecb383cc1518c9e7adc2fd15730a3cd3b13e1b87210286ffe3d"
-  },
-  {
-    "id": "features/mutable-globals/declared",
-    "sha256": "1eacaa55d74b19d34f51a24c6f0e17e532b8dc2a08d9f29554bc53faa9aa9a35"
-  },
-  {
-    "id": "features/sign-extension/declared",
-    "sha256": "efbe4cc115c1023025e814950e9b5531f8b71fbc41a662a2068fe5af450b415b"
-  },
-  {
-    "id": "features/saturating-float-to-int/declared",
-    "sha256": "0c3e477fe044d87451470b46d5b184fa6510418b75d8d9cf4dffc99bcea6d64b"
-  },
-  {
-    "id": "features/multi-value/declared",
-    "sha256": "791573657488f2804d91992f2fb3f7ec820bd74c3c9fce7bc17ad537102e68df"
-  },
-  {
-    "id": "features/bulk-memory/declared",
-    "sha256": "d7a373c617389f125e4bedadcc4b55bf290b1b1145341e30e83b614722696836"
-  },
-  {
-    "id": "features/reference-types/declared",
-    "sha256": "be5668089f7937f263c1f5734aba0c720b435fbd6230cf7d5d7d069a8b15efc3"
-  },
-  {
-    "id": "features/simd/declared",
-    "sha256": "4224b357f4a3237be31fa0e058c3cbd6e9de5698bb35cab1920b84e90335525e"
-  },
-  {
-    "id": "features/tail-call/declared",
-    "sha256": "01048e9cc29fa23140ca409bdd38051558d60453e168e967b9c7c14d667c6cbf"
-  },
-  {
-    "id": "features/extended-const/declared",
-    "sha256": "0568a90985fa32bc08d127e3da08a25afeebdd1969a924d837fc1780e4882b4d"
-  },
-  {
-    "id": "features/multi-memory/declared",
-    "sha256": "c17c2b1df24a113dff4b2176aac0df40ea57911737b4a1682c363ef0adcd5e39"
-  },
-  {
-    "id": "features/relaxed-simd/declared",
-    "sha256": "a37c3c7735801e593354206dff7d73c749f365ba72dd1bb488fc9a57a1380e79"
-  },
-  {
-    "id": "features/gc/declared",
-    "sha256": "829881db56187d0b7ef4b37e6b24bdc26c7359e7a2e8dd60957346c05275aa75"
-  },
-  {
-    "id": "features/typed-function-references/declared",
-    "sha256": "9e2330a70c49ff77c5461ad9494db80af8f0e29425b49207e270527d49481464"
-  },
-  {
-    "id": "features/memory64/declared",
-    "sha256": "751ebeb71bce24a913e9b021ea40c54fa4cf183a3dbdb92c9e304d6ff20c8f0f"
-  },
-  {
-    "id": "features/exceptions/declared",
-    "sha256": "023ba894a6456ae095136dbd940cc898f7adc0a27e1f61e005caeb1d8630ccc7"
-  },
-  {
-    "id": "features/branch-hinting/declared",
-    "sha256": "034ffe24c3ff67b3ad0fd35f06523d4125f5c623ce35ab2d60d06aa270a0cb0a"
-  },
-  {
-    "id": "features/js-string-builtins/declared",
-    "sha256": "82dd76d242b8f98f2645774f56fda3357daa4753906d5867d64c10b9add2e30d"
-  },
-  {
-    "id": "features/threads/declared",
-    "sha256": "3bff350ccc3a84d4b4e1e52cf91156992b151742d0c390abd3259da57a962c9e"
-  },
-  {
-    "id": "features/wide-arithmetic/declared",
-    "sha256": "2268bca48e40c962ac63ea9693dcf2ec9dafc30fefa109f1f772b427bd9d1edb"
-  },
-  {
-    "id": "features/custom-page-sizes/declared",
-    "sha256": "6f29baccfce91ea5e9d604cbc05163394c4e8c221b5388e0cfcf1731d7748449"
-  },
-  {
-    "id": "features/stack-switching/declared",
-    "sha256": "557e2bf73d0ef85241c305dd59afd8b7b69e86db65b9f8f34ff709b932c6c9fb"
-  },
-  {
-    "id": "features/jspi/declared",
-    "sha256": "b18f8ff3c12dac4128301a1cf258a0f405ba76108e0157fbea67d0413c14a9f7"
-  },
-  {
-    "id": "features/legacy-exceptions/declared",
-    "sha256": "d911aafb71eef5735e26d5e0175e31b8ff0db2f2d56d5999e131612deb9ed7f3"
-  },
-  {
-    "id": "features/wasi-p1/declared",
-    "sha256": "d490f3bcb34bd3915b26faff843dc57e9ca33d2da6197bd0e26092186da2672b"
-  },
-  {
-    "id": "features/wasi-p2/declared",
-    "sha256": "ffae5e17f45596eb6e70ec744b6971240f9df732e71537d0c0f4b67a9d2a2735"
-  },
-  {
-    "id": "features/component-model/declared",
-    "sha256": "c6f9e490bb1ceb511378df83623ebbb6976e08c3b9ef29b1252bc33ecbed5ec9"
-  }
-]
+{
+  "schema": 2,
+  "generated_at": "2026-12-15",
+  "count": 34,
+  "tests": [
+    {
+      "id": "features/core-num/int-ops",
+      "feature": "core-num",
+      "case": "int-ops",
+      "title": "MVP i32/i64 arithmetic, bitwise, shifts, rotates, bitcounts, comparisons & conversions",
+      "wasm": "features/core-num/int-ops/out.wasm",
+      "wat": "features/core-num/int-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "2462926470"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "i32/i64 add/sub/mul/div/rem",
+        "and/or/xor/shl/shr/rotl/rotr",
+        "clz/ctz/popcnt",
+        "wrap/extend",
+        "comparisons"
+      ],
+      "bytes": 410,
+      "sha256": "53f198173e586e26570c64adf005e4c16507664b8f231d8a87e5756743a89697",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-num/float-ops",
+      "feature": "core-num",
+      "case": "float-ops",
+      "title": "MVP f32/f64 arithmetic, rounding, sqrt, min/max, copysign & conversions",
+      "wasm": "features/core-num/float-ops/out.wasm",
+      "wat": "features/core-num/float-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "2128216136"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "f32/f64 add/sub/mul/div/sqrt/min/max/abs/neg/copysign",
+        "ceil/floor/trunc/nearest",
+        "convert/demote/promote/reinterpret"
+      ],
+      "bytes": 280,
+      "sha256": "f30cadca381c51bf6d9f8e1e96292bc3b4dd81202dfb1e73f5d41acadfbeb918",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-mem/load-store",
+      "feature": "core-mem",
+      "case": "load-store",
+      "title": "MVP linear memory loads/stores (all widths, unaligned), data segment, size & grow",
+      "wasm": "features/core-mem/load-store/out.wasm",
+      "wat": "features/core-mem/load-store/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "1455757030"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "i32/i64/f32/f64 load/store",
+        "8_s/u, 16_s/u, 32_s/u",
+        "unaligned offsets",
+        "memory.size",
+        "memory.grow",
+        "active data"
+      ],
+      "bytes": 282,
+      "sha256": "e0cdd01593b000c66357e3acd4b2408aa9ea60849c8fc5b18c44b9c2a5401381",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-ctl/structured-flow",
+      "feature": "core-ctl",
+      "case": "structured-flow",
+      "title": "MVP block, loop, if/else, br, br_if, br_table, return, call, select & polymorphism",
+      "wasm": "features/core-ctl/structured-flow/out.wasm",
+      "wat": "features/core-ctl/structured-flow/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "504"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "block",
+        "loop",
+        "if/else",
+        "br",
+        "br_if",
+        "br_table",
+        "return",
+        "call",
+        "select",
+        "unreachable polymorphism"
+      ],
+      "bytes": 198,
+      "sha256": "25f4f1d51b056720ceb3e768806c562548069af288fa20fe1887599744b42dd1",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-tab/call-indirect",
+      "feature": "core-tab",
+      "case": "call-indirect",
+      "title": "MVP funcref table, active elem segment & call_indirect dispatch",
+      "wasm": "features/core-tab/call-indirect/out.wasm",
+      "wat": "features/core-tab/call-indirect/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "24"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "table",
+        "elem",
+        "call_indirect"
+      ],
+      "bytes": 195,
+      "sha256": "afaaa3ead533272a567e4b21186dc417c46e1ca72e7a06206fdb0fe531b5972c",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-glb/globals-locals",
+      "feature": "core-glb",
+      "case": "globals-locals",
+      "title": "MVP mutable & immutable globals, locals & local.tee",
+      "wasm": "features/core-glb/globals-locals/out.wasm",
+      "wat": "features/core-glb/globals-locals/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "24024"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "global.get",
+        "global.set",
+        "local.get",
+        "local.set",
+        "local.tee"
+      ],
+      "bytes": 108,
+      "sha256": "307dfd38f29b61d2a0362568a6547500e3e1b5ed0011a572adbb78fa01b9c04b",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/core-val/div-zero-trap",
+      "feature": "core-val",
+      "case": "div-zero-trap",
+      "title": "MVP integer division by zero must trap",
+      "wasm": "features/core-val/div-zero-trap/out.wasm",
+      "wat": "features/core-val/div-zero-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "i32.div_s trap on zero"
+      ],
+      "bytes": 40,
+      "sha256": "b6cfb36f633ae933a3c29930153a37b031debfaa16e7d7c67df5eae0ef7b87b0",
+      "oracle": "v8-trap"
+    },
+    {
+      "id": "features/core-val/oob-load-trap",
+      "feature": "core-val",
+      "case": "oob-load-trap",
+      "title": "MVP out-of-bounds linear memory load must trap",
+      "wasm": "features/core-val/oob-load-trap/out.wasm",
+      "wat": "features/core-val/oob-load-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "out-of-bounds memory load trap"
+      ],
+      "bytes": 47,
+      "sha256": "525ec2230a32d1518f507ae4ac7c016ab1072c580d86b8d5b67a92133bb29ce7",
+      "oracle": "v8-trap"
+    },
+    {
+      "id": "features/core-val/indirect-type-trap",
+      "feature": "core-val",
+      "case": "indirect-type-trap",
+      "title": "MVP call_indirect signature mismatch must trap",
+      "wasm": "features/core-val/indirect-type-trap/out.wasm",
+      "wat": "features/core-val/indirect-type-trap/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [],
+      "expect_trap": true,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "call_indirect type mismatch trap"
+      ],
+      "bytes": 93,
+      "sha256": "ad84aebda64fec208cf7863a5ada055c0d601b17dca824aa7f607684f7e31339",
+      "oracle": "v8-trap"
+    },
+    {
+      "id": "features/mutable-globals/export-mut-global",
+      "feature": "mutable-globals",
+      "case": "export-mut-global",
+      "title": "Exporting and mutating mutable globals (i32/i64/f32/f64)",
+      "wasm": "features/mutable-globals/export-mut-global/out.wasm",
+      "wat": "features/mutable-globals/export-mut-global/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "158"
+      ],
+      "expect_trap": false,
+      "validate_features": "mutable-global",
+      "spec_ops": [
+        "export mutable global i32/i64/f32/f64",
+        "global.get",
+        "global.set"
+      ],
+      "bytes": 179,
+      "sha256": "24b4b6ae05d6aba735a8efba20fd962134f9a19b09668c876c88beb222669864",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/sign-extension/all-ops",
+      "feature": "sign-extension",
+      "case": "all-ops",
+      "title": "All 5 sign-extension operators across positive, negative & boundary inputs",
+      "wasm": "features/sign-extension/all-ops/out.wasm",
+      "wat": "features/sign-extension/all-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "4294967293"
+      ],
+      "expect_trap": false,
+      "validate_features": "sign-extension",
+      "spec_ops": [
+        "i32.extend8_s",
+        "i32.extend16_s",
+        "i64.extend8_s",
+        "i64.extend16_s",
+        "i64.extend32_s"
+      ],
+      "bytes": 139,
+      "sha256": "96e35ed68b81a47552a3a925ab05a64528757cc17c1d2e140feff14c5e01ad65",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/saturating-float-to-int/all-ops",
+      "feature": "saturating-float-to-int",
+      "case": "all-ops",
+      "title": "All 8 non-trapping trunc_sat ops across normal, NaN, +-Inf & overflow",
+      "wasm": "features/saturating-float-to-int/all-ops/out.wasm",
+      "wat": "features/saturating-float-to-int/all-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "2147495953"
+      ],
+      "expect_trap": false,
+      "validate_features": "saturating-float-to-int",
+      "spec_ops": [
+        "i32.trunc_sat_f32_s/u",
+        "i32.trunc_sat_f64_s/u",
+        "i64.trunc_sat_f32_s/u",
+        "i64.trunc_sat_f64_s/u"
+      ],
+      "bytes": 247,
+      "sha256": "9575c3360664cf5cd62dfe583cb0603c3cf84ecfbc66f25dcfc3e77fe208dc42",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/multi-value/func-and-blocks",
+      "feature": "multi-value",
+      "case": "func-and-blocks",
+      "title": "Multi-result functions, multi-result block/loop/if & block parameters",
+      "wasm": "features/multi-value/func-and-blocks/out.wasm",
+      "wat": "features/multi-value/func-and-blocks/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "49"
+      ],
+      "expect_trap": false,
+      "validate_features": "multi-value",
+      "spec_ops": [
+        "multi-result func",
+        "block params",
+        "multi-result block/loop/if"
+      ],
+      "bytes": 138,
+      "sha256": "f4bc5775135910631babf84e85ad8ac6dc5c3812edb04679421aec670211138d",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/bulk-memory/memory-ops",
+      "feature": "bulk-memory",
+      "case": "memory-ops",
+      "title": "memory.fill, overlapping memory.copy (fwd/bwd), passive data memory.init & data.drop",
+      "wasm": "features/bulk-memory/memory-ops/out.wasm",
+      "wat": "features/bulk-memory/memory-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "2996453578"
+      ],
+      "expect_trap": false,
+      "validate_features": "bulk-memory",
+      "spec_ops": [
+        "memory.fill",
+        "memory.copy (forward & backward overlap)",
+        "memory.init",
+        "data.drop"
+      ],
+      "bytes": 175,
+      "sha256": "a13d05e00c2363b69a094238586c46d3e794d79f8fcbf76b31fe103937ca033d",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/bulk-memory/table-ops",
+      "feature": "bulk-memory",
+      "case": "table-ops",
+      "title": "Passive elem segment table.init, elem.drop & table.copy",
+      "wasm": "features/bulk-memory/table-ops/out.wasm",
+      "wat": "features/bulk-memory/table-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "60"
+      ],
+      "expect_trap": false,
+      "validate_features": "bulk-memory,reference-types",
+      "spec_ops": [
+        "table.init",
+        "elem.drop",
+        "table.copy"
+      ],
+      "bytes": 143,
+      "sha256": "96c66e150b83626781f43905b6a1c6898ad4d7c5b7c59f076e0e89b9b586350d",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/reference-types/refs-and-tables",
+      "feature": "reference-types",
+      "case": "refs-and-tables",
+      "title": "funcref, externref, ref.null/is_null/func, table.get/set/size/grow/fill & multi-table",
+      "wasm": "features/reference-types/refs-and-tables/out.wasm",
+      "wat": "features/reference-types/refs-and-tables/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "70"
+      ],
+      "expect_trap": false,
+      "validate_features": "reference-types",
+      "spec_ops": [
+        "funcref",
+        "externref",
+        "ref.null",
+        "ref.is_null",
+        "ref.func",
+        "select funcref",
+        "table.get/set/size/grow/fill",
+        "multi-table"
+      ],
+      "bytes": 230,
+      "sha256": "0b9dae370dd351bed55347831051f34d9bc6f9197522b4fb92ec2716fe9d0871",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/simd/int-lanes",
+      "feature": "simd",
+      "case": "int-lanes",
+      "title": "128-bit SIMD memory loads/stores, shuffle/swizzle, integer lanes, sat/extmul/dot/narrow",
+      "wasm": "features/simd/int-lanes/out.wasm",
+      "wat": "features/simd/int-lanes/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "471146995"
+      ],
+      "expect_trap": false,
+      "validate_features": "simd",
+      "spec_ops": [
+        "v128.const/load/store/load_splat/load_extend/load_zero/load_lane/store_lane",
+        "swizzle/shuffle",
+        "i8x16/i16x8/i32x4/i64x2 ops",
+        "extmul/dot/q15mulr_sat/narrow/bitmask"
+      ],
+      "bytes": 395,
+      "sha256": "61057f60e74dcbc6de31ab75406984ed0e6a3134751939604d18d12f450df18e",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/simd/float-and-bitwise",
+      "feature": "simd",
+      "case": "float-and-bitwise",
+      "title": "128-bit SIMD f32x4/f64x2 arithmetic, rounding, conversions & v128 bitwise ops",
+      "wasm": "features/simd/float-and-bitwise/out.wasm",
+      "wat": "features/simd/float-and-bitwise/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "4294925910"
+      ],
+      "expect_trap": false,
+      "validate_features": "simd",
+      "spec_ops": [
+        "f32x4/f64x2 arith/sqrt/min/max/pmin/pmax/abs/neg/ceil/floor/trunc/nearest/cmp",
+        "trunc_sat/convert/demote/promote",
+        "v128 and/or/xor/not/andnot/bitselect/any_true"
+      ],
+      "bytes": 355,
+      "sha256": "ae279e32563cf3c174d07109fc41cb369b1095e6056ca43534a155b75e10d5c4",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/tail-call/return-call",
+      "feature": "tail-call",
+      "case": "return-call",
+      "title": "Deep tail recursion (200k frames) via return_call & mutual return_call_indirect",
+      "wasm": "features/tail-call/return-call/out.wasm",
+      "wat": "features/tail-call/return-call/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "825000"
+      ],
+      "expect_trap": false,
+      "validate_features": "tail-call",
+      "spec_ops": [
+        "return_call",
+        "return_call_indirect",
+        "constant-stack deep TCO"
+      ],
+      "bytes": 211,
+      "sha256": "fc7e5ba8ae2a410ac61bc99b031d23b8cd01ff52f4de0b6bb24194a7a2b33999",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/extended-const/const-exprs",
+      "feature": "extended-const",
+      "case": "const-exprs",
+      "title": "i32/i64 add/sub/mul in global initializers, data offsets & elem offsets",
+      "wasm": "features/extended-const/const-exprs/out.wasm",
+      "wat": "features/extended-const/const-exprs/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "25183"
+      ],
+      "expect_trap": false,
+      "validate_features": "extended-const",
+      "spec_ops": [
+        "i32.add/sub/mul const expr",
+        "i64.add/sub/mul const expr",
+        "global/data/elem offset exprs"
+      ],
+      "bytes": 158,
+      "sha256": "55c8403042f7f7719e7b6389922c18c8cd3009f017c29d285454f92ffb9b9782",
+      "oracle": "v8"
+    },
+    {
+      "id": "features/multi-memory/two-memories",
+      "feature": "multi-memory",
+      "case": "two-memories",
+      "title": "Multiple linear memories: indexed load/store, size/grow, cross-memory copy & fill",
+      "wasm": "features/multi-memory/two-memories/out.wasm",
+      "wat": "features/multi-memory/two-memories/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "340"
+      ],
+      "expect_trap": false,
+      "validate_features": "multi-memory,bulk-memory",
+      "spec_ops": [
+        "multiple memories",
+        "load/store memidx",
+        "memory.size/grow memidx",
+        "memory.copy dst src",
+        "memory.fill memidx"
+      ],
+      "bytes": 178,
+      "sha256": "1f72b241aa0c85b254d4891c90fcd82e5c257b69d6e3ac251a68754cb9537b36",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/relaxed-simd/all-ops",
+      "feature": "relaxed-simd",
+      "case": "all-ops",
+      "title": "All Relaxed SIMD families on deterministic non-ambiguous inputs",
+      "wasm": "features/relaxed-simd/all-ops/out.wasm",
+      "wat": "features/relaxed-simd/all-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "195"
+      ],
+      "expect_trap": false,
+      "validate_features": "relaxed-simd",
+      "spec_ops": [
+        "relaxed_swizzle",
+        "relaxed_trunc",
+        "relaxed_madd/nmadd",
+        "relaxed_laneselect",
+        "relaxed_min/max",
+        "relaxed_q15mulr_s",
+        "relaxed_dot/dot_add"
+      ],
+      "bytes": 506,
+      "sha256": "0ff94d3f783724e5eab459af0bdd219c4ac9ef44304866e5aa744ae9748cf081",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/typed-function-references/call-ref",
+      "feature": "typed-function-references",
+      "case": "call-ref",
+      "title": "Typed function references: (ref $t), call_ref, return_call_ref, ref.as_non_null & br_on_null/non_null",
+      "wasm": "features/typed-function-references/call-ref/out.wasm",
+      "wat": "features/typed-function-references/call-ref/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "135"
+      ],
+      "expect_trap": false,
+      "validate_features": "function-references,tail-call",
+      "spec_ops": [
+        "(ref $t)",
+        "(ref null $t)",
+        "call_ref",
+        "return_call_ref",
+        "ref.as_non_null",
+        "br_on_null",
+        "br_on_non_null"
+      ],
+      "bytes": 250,
+      "sha256": "a1b205c3e1027cbdb1422da4db528ca1edde3cf17ecd590ad0398bb50be836cb",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/gc/structs-arrays",
+      "feature": "gc",
+      "case": "structs-arrays",
+      "title": "WasmGC structs (packed i8/i16, mut), arrays (new/fixed/data/fill/copy/len)",
+      "wasm": "features/gc/structs-arrays/out.wasm",
+      "wat": "features/gc/structs-arrays/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "354"
+      ],
+      "expect_trap": false,
+      "validate_features": "gc",
+      "spec_ops": [
+        "struct.new/new_default/get/get_s/get_u/set",
+        "array.new/new_default/new_fixed/new_data/get/set/len/fill/copy"
+      ],
+      "bytes": 269,
+      "sha256": "beabae9e7b87b731e3fe9d66146e048db541e7291d877b9cdd718e6b1e80338c",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/gc/subtypes-casts",
+      "feature": "gc",
+      "case": "subtypes-casts",
+      "title": "WasmGC rec groups, subtyping, i31ref, ref.test/cast, br_on_cast/cast_fail & ref.eq",
+      "wasm": "features/gc/subtypes-casts/out.wasm",
+      "wat": "features/gc/subtypes-casts/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "124"
+      ],
+      "expect_trap": false,
+      "validate_features": "gc",
+      "spec_ops": [
+        "rec",
+        "sub/sub final",
+        "i31.new/get_s/get_u",
+        "ref.test",
+        "ref.cast",
+        "br_on_cast",
+        "br_on_cast_fail",
+        "ref.eq"
+      ],
+      "bytes": 216,
+      "sha256": "dd0155970dc07369b2ed8745b89cc7ac8dfd1da2e0da84fab8c7a1ee4de7055e",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/memory64/mem64-ops",
+      "feature": "memory64",
+      "case": "mem64-ops",
+      "title": "64-bit linear memory: i64 load/store, memory.size/grow, fill/copy & active data",
+      "wasm": "features/memory64/mem64-ops/out.wasm",
+      "wat": "features/memory64/mem64-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "250"
+      ],
+      "expect_trap": false,
+      "validate_features": "memory64,bulk-memory",
+      "spec_ops": [
+        "memory i64",
+        "i64 load/store",
+        "memory.size/grow i64",
+        "memory.fill/copy i64",
+        "i64 data offset"
+      ],
+      "bytes": 138,
+      "sha256": "53dd0f27a3f31d337ae0ed2e2b481f28cc92d8775d58e3784c66ac21f581d2b6",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/memory64/table64-ops",
+      "feature": "memory64",
+      "case": "table64-ops",
+      "title": "64-bit table indexing: table i64, table.get/set/size/grow & call_indirect",
+      "wasm": "features/memory64/table64-ops/out.wasm",
+      "wat": "features/memory64/table64-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "48"
+      ],
+      "expect_trap": false,
+      "validate_features": "memory64,reference-types",
+      "spec_ops": [
+        "table i64",
+        "table.size/grow/get/set i64",
+        "call_indirect i64"
+      ],
+      "bytes": 128,
+      "sha256": "0163e004d9c8fb7bfe0be34dd95d2132fe7f6a1ee982222255626dd0d1187fb9",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/exceptions/try-table-exnref",
+      "feature": "exceptions",
+      "case": "try-table-exnref",
+      "title": "Wasm 3.0 exception handling: tag, throw, throw_ref, try_table catch/catch_ref/catch_all",
+      "wasm": "features/exceptions/try-table-exnref/out.wasm",
+      "wat": "features/exceptions/try-table-exnref/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "100"
+      ],
+      "expect_trap": false,
+      "validate_features": "exceptions",
+      "spec_ops": [
+        "tag",
+        "throw",
+        "throw_ref",
+        "try_table",
+        "catch",
+        "catch_ref",
+        "catch_all",
+        "catch_all_ref"
+      ],
+      "bytes": 220,
+      "sha256": "e75ed8432c8a14b7547dd796796bfe7ed65bd4d3a16fcc3dbb8f5ca41820670a",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/branch-hinting/branch-hints",
+      "feature": "branch-hinting",
+      "case": "branch-hints",
+      "title": "Branch hinting custom section (@metadata.code.branch_hint) on if & br_if",
+      "wasm": "features/branch-hinting/branch-hints/out.wasm",
+      "wat": "features/branch-hinting/branch-hints/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "45"
+      ],
+      "expect_trap": false,
+      "validate_features": "mvp",
+      "spec_ops": [
+        "@metadata.code.branch_hint likely (01)",
+        "@metadata.code.branch_hint unlikely (00)"
+      ],
+      "bytes": 136,
+      "sha256": "4b0126735ad97b5a0a4bf61dbf751d457d54f430d626cc3719273f7b9fcbf920",
+      "oracle": "v8+wasmtime"
+    },
+    {
+      "id": "features/threads/atomics",
+      "feature": "threads",
+      "case": "atomics",
+      "title": "Shared linear memory, i32/i64 atomic load/store/RMW/cmpxchg, sub-word atomics, fence, notify & non-blocking wait",
+      "wasm": "features/threads/atomics/out.wasm",
+      "wat": "features/threads/atomics/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "2501"
+      ],
+      "expect_trap": false,
+      "validate_features": "threads",
+      "spec_ops": [
+        "shared memory",
+        "i32/i64 atomic.load/store/rmw.*",
+        "8_u/16_u/32_u atomics",
+        "atomic.fence",
+        "memory.atomic.notify",
+        "memory.atomic.wait32"
+      ],
+      "bytes": 265,
+      "sha256": "23db56ae81fa1c2086c385f0716ea101bd4f2dfb7594c96eeda164a30f533291",
+      "oracle": "v8"
+    },
+    {
+      "id": "features/wide-arithmetic/all-ops",
+      "feature": "wide-arithmetic",
+      "case": "all-ops",
+      "title": "All 4 Wide Arithmetic ops: i64.add128, i64.sub128, i64.mul_wide_s & i64.mul_wide_u",
+      "wasm": "features/wide-arithmetic/all-ops/out.wasm",
+      "wat": "features/wide-arithmetic/all-ops/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "3140609489"
+      ],
+      "expect_trap": false,
+      "validate_features": "wide-arithmetic",
+      "spec_ops": [
+        "i64.add128",
+        "i64.sub128",
+        "i64.mul_wide_s",
+        "i64.mul_wide_u"
+      ],
+      "bytes": 178,
+      "sha256": "d8c5f5a9865ef2f6c0577560cd3792fab62b5448ee7ac4eab32009988e0f6c2f",
+      "oracle": "wasmtime"
+    },
+    {
+      "id": "features/custom-page-sizes/page-size-1",
+      "feature": "custom-page-sizes",
+      "case": "page-size-1",
+      "title": "Custom page size memory (pagesize 1): size, grow, load & store",
+      "wasm": "features/custom-page-sizes/page-size-1/out.wasm",
+      "wat": "features/custom-page-sizes/page-size-1/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "1434"
+      ],
+      "expect_trap": false,
+      "validate_features": "custom-page-sizes",
+      "spec_ops": [
+        "(memory (pagesize 1) ...)",
+        "memory.size",
+        "memory.grow"
+      ],
+      "bytes": 102,
+      "sha256": "725bb70c171ddbfe74d6a7f139e1a3265ca3b6681fe4241f48e87cfc214f0b31",
+      "oracle": "wasmtime"
+    },
+    {
+      "id": "features/legacy-exceptions/try-catch-rethrow",
+      "feature": "legacy-exceptions",
+      "case": "try-catch-rethrow",
+      "title": "Legacy Phase-3 exception handling: try, catch, catch_all, throw & rethrow",
+      "wasm": "features/legacy-exceptions/try-catch-rethrow/out.wasm",
+      "wat": "features/legacy-exceptions/try-catch-rethrow/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "47"
+      ],
+      "expect_trap": false,
+      "validate_features": "legacy-exceptions",
+      "spec_ops": [
+        "try",
+        "catch",
+        "catch_all",
+        "throw",
+        "rethrow"
+      ],
+      "bytes": 125,
+      "sha256": "a02b676fa56d3d6191cb821864db902b3b5710f168f1906ee1ab2e594ec76760",
+      "oracle": "v8"
+    },
+    {
+      "id": "features/stack-switching/cont-suspend-resume",
+      "feature": "stack-switching",
+      "case": "cont-suspend-resume",
+      "title": "Stack switching: typed continuations, cont.new, suspend & resume",
+      "wasm": "features/stack-switching/cont-suspend-resume/out.wasm",
+      "wat": "features/stack-switching/cont-suspend-resume/test.wat",
+      "export": "test",
+      "args": [],
+      "expected": [
+        "42"
+      ],
+      "expect_trap": false,
+      "validate_features": "stack-switching,function-references",
+      "spec_ops": [
+        "(type (cont $fn))",
+        "cont.new",
+        "suspend",
+        "resume",
+        "on $tag"
+      ],
+      "bytes": 190,
+      "sha256": "714737e7e7fc8f08fae90ed67b93a0861b7692a7a822bb7cffded09023b3df84",
+      "oracle": "v8"
+    }
+  ]
+}
