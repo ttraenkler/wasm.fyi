@@ -1591,7 +1591,7 @@
 						<div class="tiles wl-leaders">
 							{#each workload.metrics as m (m.id)}
 								{@const first = m.places[0]}
-								{@const rest = workloadLeadersExpanded ? m.places.slice(1) : m.places.slice(1, 5)}
+								{@const rest = workloadLeadersExpanded ? m.places.slice(1) : m.places.slice(1, 6)}
 								<div class="wl-leader">
 									<div class="wl-lead">
 										<span class="kicker">{m.leader}</span>
@@ -1641,7 +1641,7 @@
 							{/each}
 						</div>
 						<button class="wl-expand-bar hoverbg small" aria-expanded={workloadLeadersExpanded} onclick={() => (workloadLeadersExpanded = !workloadLeadersExpanded)}>
-							{workloadLeadersExpanded ? 'Show top five' : 'Show all results'} <span aria-hidden="true">{workloadLeadersExpanded ? '▴' : '▾'}</span>
+							{workloadLeadersExpanded ? 'Show top six' : 'Show all results'} <span aria-hidden="true">{workloadLeadersExpanded ? '▴' : '▾'}</span>
 						</button>
 					</div>
 				</section>
@@ -2489,7 +2489,7 @@
 	.wl-places {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 1px;
 		padding-left: 12px;
 		border-left: 1px solid var(--line);
 		min-width: 0;
@@ -2500,8 +2500,9 @@
 		gap: 5px;
 		align-items: baseline;
 		text-align: left;
-		padding: 2px 5px;
+		padding: 1.5px 5px;
 		margin: 0 -5px;
+		line-height: 1.25;
 	}
 	.wl-entrant {
 		display: flex;

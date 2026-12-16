@@ -45,7 +45,7 @@
 						</span>
 					</span>
 					<span class="places" aria-hidden="true">
-						{#each [72, 60, 66, 54] as w (w)}
+						{#each [72, 60, 66, 54, 62] as w (w)}
 							<span class="place"><span class="skel" style:width="1.6em"></span><span class="skel" style:width="{w}%"></span><span class="skel" style:width="3em"></span></span>
 						{/each}
 					</span>
@@ -66,7 +66,7 @@
 						</span>
 					</span>
 					<span class="places" aria-label="Next places">
-						{#each l.places.slice(1, expanded ? undefined : 5) as p (p.who.id)}
+						{#each l.places.slice(1, expanded ? undefined : 6) as p (p.who.id)}
 							<span class="place" data-tip-card={p.tip}>
 								<span class="mono small fg3">{ordinal(p.place)}</span>
 								<span class="entrant"><span class="who small"><Swatch marker={p.who} size={6} /><span>{p.who.rt}</span></span><span class="mono micro fg3 backend">{p.who.be}</span></span>
@@ -84,7 +84,7 @@
 	{/each}
 </div>
 <button class="expand-bar hoverbg small" aria-expanded={expanded} aria-controls={id} onclick={() => (expanded = !expanded)}>
-	{expanded ? 'Show top five' : 'Show all results'} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+	{expanded ? 'Show top six' : 'Show all results'} <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
 </button>
 </div>
 
@@ -188,15 +188,16 @@
 		min-width: 0;
 	}
 	.places {
-		gap: 4px;
+		gap: 2.5px;
 	}
 	.place {
 		display: grid;
 		grid-template-columns: 24px minmax(0, 1fr) auto;
 		gap: 5px;
 		align-items: baseline;
+		line-height: 1.3;
 	}
-	/* Name and backend share one line so five places fit beside the leader. */
+	/* Name and backend share one line so six places (1st + 2nd–6th) fit tightly. */
 	.entrant {
 		display: flex;
 		align-items: baseline;
