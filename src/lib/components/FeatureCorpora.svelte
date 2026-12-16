@@ -25,7 +25,7 @@
 				const allPassed = measured && passed === results.length;
 				const partial = measured && passed > 0 && passed < results.length;
 				return {
-					text: allPassed ? '✓' : partial ? '◐' : measured ? '✕' : ST.nm[0],
+					text: allPassed ? '✓' : partial ? '~' : measured ? '✕' : ST.nm[0],
 					bg: measured ? heatPassRate(passed, results.length) : 'transparent',
 					color: allPassed ? 'var(--st-pass)' : partial ? 'var(--fg)' : failed ? 'var(--st-fail)' : measured ? 'var(--fg2)' : 'var(--fg3)',
 					channel: version?.channel || ('stable' as const),

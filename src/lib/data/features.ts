@@ -86,7 +86,7 @@ export const FEATURE_ROWS: FeatureRow[] = [...FEATS, ...SYSTEM];
 export const SUPC: Record<SupportCode, [string, string]> = {
 	y: ['●', 'yes'],
 	f: ['⚑', 'flag'],
-	p: ['◐', 'partial'],
+	p: ['~', 'partial'],
 	n: ['—', 'no'],
 	'?': ['?', 'unknown'],
 	'-': ['·', 'n/a']

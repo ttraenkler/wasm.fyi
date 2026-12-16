@@ -163,7 +163,7 @@
 				: partial
 					? isPlugin
 						? ''
-						: '◐'
+						: '~'
 					: claimed
 						? '✕'
 						: useDeclaredBadge
@@ -248,7 +248,7 @@
 <FeatureLeaders cols={engines.map((e) => e.id)} />
 
 <div class="phase-note">
-	<span class="sym-ok">✓</span> supported · <code>◐</code> partial · <code>✕</code> unsupported / failed · <span class="sym-ok">⚑</span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (0% red → 100% green); expand a feature or hover a cell for individual test results.
+	<span class="sym-ok">✓</span> supported · <code>~</code> partial · <code>✕</code> unsupported / failed · <span class="sym-ok">⚑</span> flag · <span class="plug-inline"><PlugIcon size={11} /></span> plugin · <code>◌</code> in progress · <code>·</code> not planned — cell background reflects test pass rate (0% red → 100% green); expand a feature or hover a cell for individual test results.
 </div>
 
 <div class="tbl-wrap scroll">
@@ -316,7 +316,7 @@
 	</table>
 </div>
 
-<StatusLegend note="✓ all tests passed (or declared default) · ◐ partial · ✕ unsupported / failed · ⚑ flag · plugin · ◌ in progress · · not planned" />
+<StatusLegend note="✓ all tests passed (or declared default) · ~ partial · ✕ unsupported / failed · ⚑ flag · plugin · ◌ in progress · · not planned" />
 
 <div class="note">
 	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/features.json</code>. See <a href="/api/v1/features.json">/api/v1/features.json</a>.
