@@ -11,7 +11,7 @@
   },
   "type": "dedicated-server",
   "status": "active",
-  "default": true,
+  "default": false,
   "os": "linux",
   "arch": "amd64",
   "kernel": "Linux 5.4.0-216-generic",

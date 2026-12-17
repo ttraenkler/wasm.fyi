@@ -11,7 +11,7 @@
   },
   "type": "bare-metal-laptop",
   "status": "active",
-  "default": false,
+  "default": true,
   "os": "darwin",
   "arch": "arm64",
   "kernel": "Darwin 27.2.0",
