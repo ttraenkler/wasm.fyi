@@ -670,7 +670,7 @@
 		if (d?.type === 'profile') {
 			const s = ui.scope;
 			if (!apiHistory.active[s.machine + '|exec'] && !apiHistory.loading) {
-				loadHistory(s, 'exec');
+				loadHistory({ ...s, metric: ui.metric, snapshot: s.snapshot ?? 's1' }, 'exec');
 			}
 		}
 	});
