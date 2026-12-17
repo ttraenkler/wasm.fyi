@@ -1627,15 +1627,15 @@
 							<svg viewBox="0 0 440 108" class="pv-chart" role="img" aria-label="Normalized historical public vs private steady execution latency">
 								<line x1="36" x2="430" y1={cc.baseY} y2={cc.baseY} class="pv-base" />
 								<text x="32" y={cc.baseY + 3} class="pv-tick" text-anchor="end">1.00×</text>
-								<text x="32" y="13" class="pv-tick" text-anchor="end">{cc.yMaxL}</text>
-								<text x="32" y="96" class="pv-tick" text-anchor="end">{cc.yMinL}</text>
-								<path d={cc.bandPath} fill={cc.col} opacity="0.12" />
+								{#if Math.abs(cc.baseY - 10) > 14}<text x="32" y="13" class="pv-tick" text-anchor="end">{cc.yMaxL}</text>{/if}
+								{#if Math.abs(cc.baseY - 93) > 14}<text x="32" y="96" class="pv-tick" text-anchor="end">{cc.yMinL}</text>{/if}
+								<path d={cc.bandPath} fill={cc.col} opacity="0.14" />
 								<path d={cc.privPath} fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />
 								<path d={cc.pubPath} fill="none" stroke={cc.col} stroke-width="2" />
 								{#each cc.points as pt, i (i)}
-									<circle cx={pt.x} cy={pt.yPriv} r="2.2" fill="var(--fg)" opacity="0.8" />
-									<circle cx={pt.x} cy={pt.yPub} r="2.5" fill={cc.col} />
-									<circle class="hit" cx={pt.x} cy={(pt.yPub + pt.yPriv) / 2} r="10" data-tip={pt.tip} />
+									<circle cx={pt.x} cy={pt.yPriv} r="1.8" fill="var(--fg)" opacity="0.85" />
+									<circle cx={pt.x} cy={pt.yPub} r="2.2" fill={cc.col} />
+									<circle class="pv-hit" cx={pt.x} cy={(pt.yPub + pt.yPriv) / 2} r="10" fill="transparent" data-tip={pt.tip} />
 								{/each}
 							</svg>
 							<div class="minmax mono pv-axis"><span>{cc.startDate}</span><span class="fg3">{cc.count} snapshots</span><span>{cc.endDate}</span></div>
@@ -2350,6 +2350,10 @@
 		fill: var(--fg3);
 		font-family: var(--mono);
 		font-size: 9px;
+	}
+	.pv-hit {
+		fill: transparent;
+		cursor: crosshair;
 	}
 	.pv-axis {
 		padding-left: calc(100% * 36 / 440);
