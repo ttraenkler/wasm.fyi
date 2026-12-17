@@ -2,8 +2,12 @@
   "schema": 1,
   "id": "v8",
   "protocol": 2,
+  "build": [
+    "bash",
+    "build.sh"
+  ],
   "run": [
-    "node",
-    "adapter.mjs"
+    "bash",
+    "run.sh"
   ]
 }

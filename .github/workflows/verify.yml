@@ -37,6 +37,7 @@ jobs:
 
       - name: Protocol-test V8 & wazero adapters
         run: |
+          ./bin/wasmfyi adapters build v8
           ./bin/wasmfyi adapters test v8
           ./bin/wasmfyi adapters build wazero
           ./bin/wasmfyi adapters test wazero

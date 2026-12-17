@@ -1,19 +1,15 @@
-#!/usr/bin/env node
-// Minimal zero-dependency NDJSON-over-stdio adapter for V8 (via Node.js).
-import fs from 'node:fs';
-import readline from 'node:readline';
-
-const backendArg = process.argv.find((a) => a.startsWith('--backend='));
-const backend = backendArg ? backendArg.slice('--backend='.length) : 'default';
+// Minimal zero-dependency NDJSON-over-stdio adapter for standalone V8 (d8).
+const argv = typeof arguments !== 'undefined' ? Array.from(arguments) : [];
+const backendArg = argv.find((a) => String(a).startsWith('--backend='));
+const backend = backendArg ? String(backendArg).slice('--backend='.length) : 'default';
 
 const modules = new Map();
 const instances = new Map();
 let nextModId = 1;
 let nextInstId = 1;
 
-function maxRssBytes() {
-	// Node's process.resourceUsage().maxRSS is in KiB on both Linux and macOS.
-	return process.resourceUsage().maxRSS * 1024;
+function nowNs() {
+	return Math.round(performance.now() * 1e6);
 }
 
 function formatResult(val) {
@@ -26,56 +22,54 @@ function handle(req) {
 	switch (req.op) {
 		case 'info': {
 			const kind = backend === 'liftoff' ? 'baseline-jit' : backend === 'turbofan' ? 'jit' : 'tiered-jit';
+			const ver = typeof version === 'function' ? String(version()) : 'unknown';
 			return {
 				ok: true,
 				id: 'v8',
-				version: process.versions.v8,
-				host_version: `node ${process.versions.node}`,
+				version: ver,
+				host_version: 'd8 ' + ver,
 				backend,
 				kind,
-				rss_bytes: maxRssBytes(),
 				capabilities: ['compile', 'instantiate', 'call', 'host_call'],
 			};
 		}
 		case 'compile': {
-			const bytes = fs.readFileSync(req.path);
-			const t0 = process.hrtime.bigint();
+			const bytes = readbuffer(req.path);
+			const t0 = nowNs();
 			const mod = new WebAssembly.Module(bytes);
-			const dt = Number(process.hrtime.bigint() - t0);
-			const id = `m${nextModId++}`;
+			const dt = Math.max(0, nowNs() - t0);
+			const id = 'm' + nextModId++;
 			modules.set(id, mod);
 			return {
 				ok: true,
 				module_id: id,
 				time_ns: dt,
-				rss_bytes: maxRssBytes(),
 			};
 		}
 		case 'instantiate': {
 			const mod = modules.get(req.module_id);
-			if (!mod) return { ok: false, status: 'failed', error: `unknown module ${req.module_id}` };
+			if (!mod) return { ok: false, status: 'failed', error: 'unknown module ' + req.module_id };
 			const imports =
 				req.imports === 'host_bench'
 					? { env: { host_id: (x) => x | 0, host_add: (a, b) => (a + b) | 0 } }
 					: {};
-			const t0 = process.hrtime.bigint();
+			const t0 = nowNs();
 			const inst = new WebAssembly.Instance(mod, imports);
-			const dt = Number(process.hrtime.bigint() - t0);
-			const id = `i${nextInstId++}`;
+			const dt = Math.max(0, nowNs() - t0);
+			const id = 'i' + nextInstId++;
 			instances.set(id, inst);
 			return {
 				ok: true,
 				instance_id: id,
 				time_ns: dt,
-				rss_bytes: maxRssBytes(),
 			};
 		}
 		case 'call': {
 			const inst = instances.get(req.instance_id);
-			if (!inst) return { ok: false, status: 'failed', error: `unknown instance ${req.instance_id}` };
+			if (!inst) return { ok: false, status: 'failed', error: 'unknown instance ' + req.instance_id };
 			const fn = inst.exports[req.export];
 			if (typeof fn !== 'function') {
-				return { ok: false, status: 'failed', error: `export "${req.export}" not found` };
+				return { ok: false, status: 'failed', error: 'export "' + req.export + '" not found' };
 			}
 			const args = (req.args || []).map((a) => (typeof a === 'string' ? BigInt(a) : a));
 			const samples = Math.max(1, req.samples || 1);
@@ -91,19 +85,19 @@ function handle(req) {
 			let firstNs = 0;
 			if (repeat === 1) {
 				for (let s = 0; s < samples; s++) {
-					const t0 = process.hrtime.bigint();
+					const t0 = nowNs();
 					last = fn(...args);
-					const dt = Number(process.hrtime.bigint() - t0);
+					const dt = Math.max(0, nowNs() - t0);
 					if (s === 0) firstNs = dt;
 					samplesNs[s] = dt;
 				}
 			} else {
 				for (let s = 0; s < samples; s++) {
-					const t0 = process.hrtime.bigint();
+					const t0 = nowNs();
 					for (let r = 0; r < repeat; r++) {
 						last = fn(...args);
 					}
-					const dt = Number(process.hrtime.bigint() - t0);
+					const dt = Math.max(0, nowNs() - t0);
 					if (s === 0) firstNs = dt;
 					samplesNs[s] = dt;
 				}
@@ -114,7 +108,6 @@ function handle(req) {
 				ok: true,
 				first_ns: firstNs,
 				samples_ns: samplesNs,
-				rss_bytes: maxRssBytes(),
 				results,
 			};
 		}
@@ -126,22 +119,23 @@ function handle(req) {
 		case 'quit':
 			return { ok: true, _quit: true };
 		default:
-			return { ok: false, status: 'failed', error: `unknown op "${req.op}"` };
+			return { ok: false, status: 'failed', error: 'unknown op "' + req.op + '"' };
 	}
 }
 
-const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-rl.on('line', (line) => {
-	const trimmed = line.trim();
-	if (!trimmed) return;
+for (;;) {
+	const line = readline();
+	if (line === null || line === undefined) break;
+	const trimmed = String(line).trim();
+	if (!trimmed) continue;
 	let res;
 	try {
 		res = handle(JSON.parse(trimmed));
 	} catch (err) {
-		res = { ok: false, status: 'failed', error: err instanceof Error ? err.message : String(err) };
+		res = { ok: false, status: 'failed', error: err && err.message ? String(err.message) : String(err) };
 	}
 	const quit = Boolean(res._quit);
 	if (quit) delete res._quit;
-	process.stdout.write(JSON.stringify(res) + '\n');
-	if (quit) process.exit(0);
-});
+	print(JSON.stringify(res));
+	if (quit) break;
+}

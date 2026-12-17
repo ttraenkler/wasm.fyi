@@ -625,12 +625,16 @@ def build_tag_adapter(engine, tag, src_adapters_dir, tmp_adapters_dir, sys_name,
         env["ZWASM_SRC"] = z_dir
         run(["bash", "build.sh"], cwd=dst, env=env, atock_build=True)
     elif base_dir == "v8":
-        plat = "darwin-arm64" if (sys_name == "darwin" and arch == "arm64") else "linux-x64"
-        url = f"https://nodejs.org/dist/{tag}/node-{tag}-{plat}.tar.gz"
-        nd_dir = os.path.join(dst, ".src", "node")
-        os.makedirs(nd_dir, exist_ok=True)
-        run(["bash", "-c", f'curl -fsSL "{url}" | tar -xz --strip-components=1 -C "{nd_dir}"'], cwd=dst, env=env)
-        env["PATH"] = os.path.join(nd_dir, "bin") + os.pathsep + env.get("PATH", "")
+        v8_os = "mac-arm64" if (sys_name == "darwin" and arch == "arm64") else ("mac64" if sys_name == "darwin" else "linux64")
+        ver = tag.lstrip("v")
+        url = f"https://storage.googleapis.com/chromium-v8/official/canary/v8-{v8_os}-rel-{ver}.zip"
+        d8_dir = os.path.join(dst, ".d8")
+        os.makedirs(d8_dir, exist_ok=True)
+        zip_path = os.path.join(d8_dir, "v8.zip")
+        run(["curl", "-fsSL", url, "-o", zip_path], cwd=dst, env=env)
+        run(["unzip", "-qo", zip_path, "-d", d8_dir], cwd=dst, env=env)
+        os.chmod(os.path.join(d8_dir, "d8"), 0o755)
+        env["WASMFYI_D8"] = os.path.join(d8_dir, "d8")
     elif base_dir == "graalwasm":
         bs = open(os.path.join(dst, "build.sh")).read()
         bs = re.sub(r'VER="[^"]+"', f'VER="{tag}"', bs)

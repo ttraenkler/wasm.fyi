@@ -4,12 +4,8 @@
   "name": "Liftoff \u2192 Turboshaft",
   "kind": "tiered-jit",
   "default": true,
-  "args": [],
-  "node_flags": [
-    "--wasm-inlining",
-    "--wasm-loop-unrolling",
-    "--wasm-num-compilation-tasks=1",
-    "--no-wasm-async-compilation"
+  "args": [
+    "--backend=default"
   ],
   "description": "Production V8 tiered compilation (Liftoff \u2192 Turboshaft with trap-handler guard pages, inlining, and loop unrolling)",
   "platforms": [
@@ -19,7 +15,7 @@
     "linux/amd64"
   ],
   "notes": [
-    "Embedded via Node.js V8 WebAssembly API with process.hrtime.bigint() monotonic timing.",
+    "Standalone V8 d8 shell (official V8 prebuilt releases via chromium-v8 / jsvu) with performance.now() monotonic timing.",
     "Serial function codegen enforced via --wasm-num-compilation-tasks=1 --no-wasm-async-compilation.",
     "Use --backend=turbofan (--no-liftoff) or --backend=liftoff (--liftoff-only) to isolate tiers."
   ],

@@ -18,3 +18,4 @@ __pycache__/
 *.py[cod]
 corpora/scorp/*
 !corpora/scorp/.gitignore
+.d8/
