@@ -37,6 +37,10 @@ elif [ -n "$WAGO_REPO" ] && [ -f "$WAGO_REPO/go.mod" ]; then
   fi
 fi
 
+if [ -n "${WASMFYI_WAGO_VERSION:-}" ]; then
+  VERSION_LDFLAG="-X main.buildVersion=${WASMFYI_WAGO_VERSION}"
+fi
+
 go mod tidy
 WAGO_BASE_TAGS="wago_runtime_no_plugins,wago_lean"
 go build -tags "wago_guardpage,${WAGO_BASE_TAGS}" -trimpath -ldflags="-s -w ${VERSION_LDFLAG}" -o bin/wasmfyi-wago .

@@ -18,6 +18,7 @@ import json
 import math
 import os
 import re
+import statistics
 import sys
 
 PUBLIC_WEIGHT = 150
@@ -214,24 +215,109 @@ def weighted_gm(pub_gm, scorp_gm, pub_n=PUBLIC_WEIGHT, scorp_n=SCORP_WEIGHT):
     )
 
 
-def compute_confidence(dev_ratio, passed, corpus_count, mean_rel_ci, has_complete_base):
-    if dev_ratio and dev_ratio > 0:
-        s_gen = math.exp(-3.0 * abs(math.log(dev_ratio)))
+def canonical_hist_id(eid):
+    return "wago-go" if eid == "wago-railshot" else eid
+
+
+def exec_class(eid, kind):
+    k = (kind or "").lower()
+    if k == "interpreter" or "interp" in eid or "ipint" in eid or "fast-int" in eid:
+        return "interpreter"
+    return "compiler"
+
+
+def is_tiered_default(eid, kind):
+    return (kind or "").lower() == "tiered-jit" or eid in ("v8-default", "jsc-default")
+
+
+def report_public_stats(rep):
+    res = rep.get("results") or {}
+    vals = []
+    ok = tot = 0
+    for wid, wr in res.items():
+        if wid.startswith("calls/"):
+            continue
+        tot += 1
+        if wr.get("status") == "ok" and wr.get("checksum_ok", True):
+            ok += 1
+            s = cell_median_ms(wr.get("steady"))
+            if s:
+                vals.append(s)
+    return ok, tot, geomean(vals)
+
+
+def compute_confidence(
+    peer_ratio,
+    cov_gap,
+    scorp_fail_rate,
+    rel_self_drift,
+    rel_last_step,
+    n_versions,
+    mean_rel_ci,
+    has_complete_base=True,
+):
+    """Anti-gamification confidence score (0..100) using multiplicative vetoes.
+
+    Punishes uncanny public-vs-scorp divergence (public anomalously faster than
+    blind scorp relative to same-class peers), blind-corpus coverage asymmetry
+    (passing public while failing unseen scorp), and persistent peer-normalized
+    release jumps that signal benchmark overfitting or gamification.
+    """
+    flags = []
+
+    # 1. Asymmetric peer-class generalization penalty (steep cliff when Public >> Scorp)
+    ln_peer = math.log(peer_ratio) if peer_ratio and peer_ratio > 0 else 0.0
+    if ln_peer > 0:
+        exc = max(0.0, ln_peer - 0.04)
+        p_peer = math.exp(-7.5 * exc - 24.0 * exc * exc)
+        if peer_ratio > 1.10:
+            flags.append(f"public-fast-vs-peers (+{(peer_ratio - 1.0) * 100.0:.1f}%)")
     else:
-        s_gen = 0.0
-    denom = max(1, corpus_count)
-    s_cov = min(1.0, max(0.0, passed / denom))
-    s_prec = max(0.0, min(1.0, 1.0 - (mean_rel_ci / 0.15)))
-    s_base = 1.0 if has_complete_base else 0.5
-    score = round(100.0 * (0.50 * s_gen + 0.25 * s_cov + 0.15 * s_prec + 0.10 * s_base), 1)
-    dev_pct = (dev_ratio - 1.0) * 100.0 if dev_ratio else 0.0
-    if score >= 85.0 and dev_pct <= 15.0:
+        # Scorp faster than public (tiered JIT warmup, etc.) is NOT gaming; gentle floor only
+        neg = max(0.0, -ln_peer - 0.25)
+        p_peer = math.exp(-0.15 * neg)
+
+    # 2. Coverage asymmetry & blind scorp failure penalty
+    p_cov = math.exp(-4.5 * max(0.0, scorp_fail_rate)) * math.exp(-14.0 * max(0.0, cov_gap))
+    if cov_gap > 0.025:
+        flags.append(f"scorp-coverage-gap (+{cov_gap * 100.0:.1f}%)")
+    elif scorp_fail_rate > 0.02:
+        flags.append(f"scorp-failures ({scorp_fail_rate * 100.0:.1f}%)")
+
+    # 3. Peer-normalized uncanny version jump / persistent self-drift
+    ln_self = math.log(rel_self_drift) if rel_self_drift and rel_self_drift > 1.0 else 0.0
+    ln_last = math.log(rel_last_step) if rel_last_step and rel_last_step > 1.0 else 0.0
+    # Guard against mean-reversion false positives when prior release dipped below multi-release median
+    eff_last = min(ln_last, max(0.0, ln_self + 0.03)) if n_versions >= 4 else ln_last
+    drift = max(ln_self, 0.90 * eff_last)
+    exc_d = max(0.0, drift - 0.05)
+    p_shock = math.exp(-6.5 * exc_d - 18.0 * exc_d * exc_d)
+    if rel_self_drift > 1.12:
+        flags.append(f"uncanny-self-drift (+{(rel_self_drift - 1.0) * 100.0:.1f}%)")
+    elif eff_last > math.log(1.12):
+        flags.append(f"uncanny-release-jump (+{(math.exp(eff_last) - 1.0) * 100.0:.1f}%)")
+
+    # 4. Compounding multi-signal gamification veto
+    p_compound = 1.0
+    if peer_ratio > 1.10 and (cov_gap > 0.025 or rel_self_drift > 1.10 or eff_last > math.log(1.10)):
+        p_compound = 0.60
+        flags.append("multi-signal-gaming-risk")
+
+    # 5. Lineage, baseline integrity & measurement precision
+    p_lin = 1.0 if n_versions >= 2 else 0.94
+    p_base = 1.0 if has_complete_base else 0.92
+    p_prec = max(0.80, min(1.0, 1.0 - max(0.0, mean_rel_ci - 0.02) / 0.25))
+
+    score = round(100.0 * p_peer * p_cov * p_shock * p_compound * p_lin * p_base * p_prec, 1)
+    peer_pct = (peer_ratio - 1.0) * 100.0 if peer_ratio else 0.0
+    drift_pct = (math.exp(max(ln_self, eff_last)) - 1.0) * 100.0
+    if score >= 85.0 and peer_pct <= 9.0 and cov_gap <= 0.01 and drift_pct <= 10.0:
         tier = "high"
-    elif score >= 70.0 and dev_pct <= 15.0:
+    elif score >= 65.0 and peer_pct <= 12.0 and cov_gap <= 0.025 and drift_pct <= 14.0:
         tier = "moderate"
     else:
         tier = "investigate"
-    return score, tier
+    return score, tier, flags
 
 
 def load_private_scorp(scorp_data_dir, vault_sha):
@@ -345,48 +431,89 @@ def main():
         if not os.path.isdir(mdir):
             continue
 
-        # 1. Discover earliest (t0) public + scorp geomean per engine across history -> latest
-        first_baseline = {}  # eid -> (ver, pub_gm, scorp_gm)
+        # 1. Discover earliest (t0) public + scorp geomean AND peer-normalized history per engine
+        first_baseline = {}  # ceid -> (ver, pub_gm, scorp_gm)
+        hist_rel = {}  # ceid -> list of (date, ver, rel_sp)
         hist_dates = sorted(
             d for d in os.listdir(os.path.join(mdir, "history"))
             if os.path.isdir(os.path.join(mdir, "history", d))
         ) if os.path.isdir(os.path.join(mdir, "history")) else []
 
+        date_peer_meds = {}  # date -> {cls: median S/P}
         for d in hist_dates:
+            day_items = []
             for f in sorted(glob.glob(os.path.join(mdir, "history", d, "*.json.gz"))):
                 rep = read_json(f)
                 eid = (rep.get("engine") or {}).get("id") or os.path.basename(f)[:-8]
-                if eid in first_baseline:
-                    continue
+                ceid = canonical_hist_id(eid)
                 ver = (rep.get("engine") or {}).get("version") or ""
                 sc = by_date.get((mid, d, eid)) or by_ver.get((mid, eid, ver))
                 if not sc or sc["steady_geomean_ms"] <= 0:
                     continue
-                pgm = report_public_steady_gm(rep)
-                if pgm > 0:
-                    first_baseline[eid] = (ver, pgm, sc["steady_geomean_ms"])
+                pok, ptot, pgm = report_public_stats(rep)
+                if pgm <= 0:
+                    continue
+                if ceid not in first_baseline:
+                    first_baseline[ceid] = (ver, pgm, sc["steady_geomean_ms"])
+                if pok >= 120 and sc["passed"] >= 120:
+                    kind = (rep.get("engine") or {}).get("kind")
+                    day_items.append((
+                        ceid, ver, exec_class(eid, kind), is_tiered_default(eid, kind),
+                        pok, ptot, sc["passed"], sc["corpus_count"], sc["steady_geomean_ms"] / pgm,
+                    ))
+            med = {}
+            for cls in ("compiler", "interpreter"):
+                vals = [x[8] for x in day_items if x[2] == cls and not x[3] and x[4] == x[5] and x[6] == x[7]]
+                if not vals:
+                    vals = [x[8] for x in day_items if x[2] == cls and not x[3]]
+                med[cls] = statistics.median(vals) if vals else 0.0
+            date_peer_meds[d] = med
+            for ceid, ver, cls, _, _, _, _, _, sp in day_items:
+                if med.get(cls, 0.0) > 0:
+                    seq = hist_rel.setdefault(ceid, [])
+                    if not seq or seq[-1][1] != ver:
+                        seq.append((d, ver, sp / med[cls]))
 
-        # Fallback to latest if no historical scorp exists yet for an engine
+        # Compute latest peer medians & fallback baselines
         latest_pub_gm = {}
         latest_scorp_gm = {}
+        latest_sp_items = []
         for f in sorted(glob.glob(os.path.join(mdir, "latest", "*.json"))):
             rep = read_json(f)
             eid = (rep.get("engine") or {}).get("id") or os.path.basename(f)[:-5]
+            ceid = canonical_hist_id(eid)
             ver = (rep.get("engine") or {}).get("version") or ""
-            pgm = report_public_steady_gm(rep)
+            pok, ptot, pgm = report_public_stats(rep)
             latest_pub_gm[eid] = pgm
             sc = by_latest.get((mid, eid)) or by_ver.get((mid, eid, ver))
             if sc and sc["steady_geomean_ms"] > 0:
                 latest_scorp_gm[eid] = sc["steady_geomean_ms"]
-                if eid not in first_baseline and pgm > 0:
-                    first_baseline[eid] = (ver, pgm, sc["steady_geomean_ms"])
+                if ceid not in first_baseline and pgm > 0:
+                    first_baseline[ceid] = (ver, pgm, sc["steady_geomean_ms"])
+                if pgm > 0:
+                    kind = (rep.get("engine") or {}).get("kind")
+                    latest_sp_items.append((
+                        eid, exec_class(eid, kind), is_tiered_default(eid, kind),
+                        pok, ptot, sc["passed"], sc["corpus_count"], sc["steady_geomean_ms"] / pgm,
+                    ))
+
+        latest_peer_med = {}
+        for cls in ("compiler", "interpreter"):
+            vals = [x[7] for x in latest_sp_items if x[1] == cls and not x[2] and x[3] == x[4] and x[5] == x[6]]
+            if not vals:
+                vals = [x[7] for x in latest_sp_items if x[1] == cls and not x[2]]
+            latest_peer_med[cls] = statistics.median(vals) if vals else 1.0
 
         ref_pub = latest_pub_gm.get(args.ref_engine, 0.0)
         ref_scorp = latest_scorp_gm.get(args.ref_engine, 0.0)
 
-        def enrich(rep, sc_raw, ref_p, ref_s):
-            eid = (rep.get("engine") or {}).get("id", "")
-            pgm = report_public_steady_gm(rep)
+        def enrich(rep, sc_raw, ref_p, ref_s, peer_meds, up_to_date=None):
+            eng_meta = rep.get("engine") or {}
+            eid = eng_meta.get("id", "")
+            ceid = canonical_hist_id(eid)
+            ver = eng_meta.get("version", "")
+            cls = exec_class(eid, eng_meta.get("kind"))
+            pok, ptot, pgm = report_public_stats(rep)
             sgm = sc_raw["steady_geomean_ms"]
             sc = {k: v for k, v in sc_raw.items() if not k.startswith("_")}
             sc["weighted_geomean_ms"] = round(
@@ -395,9 +522,8 @@ def main():
             )
 
             # Longitudinal deviance vs runtime's own earliest captured version (t0)
-            dev_for_conf = 1.0
-            if eid in first_baseline and pgm > 0 and sgm > 0:
-                t0_ver, t0_pub, t0_scorp = first_baseline[eid]
+            if ceid in first_baseline and pgm > 0 and sgm > 0:
+                t0_ver, t0_pub, t0_scorp = first_baseline[ceid]
                 g_pub = pgm / t0_pub
                 g_scorp = sgm / t0_scorp
                 d_hist = g_scorp / g_pub if g_pub > 0 else 1.0
@@ -406,7 +532,6 @@ def main():
                 sc["scorp_vs_first_ratio"] = round(g_scorp, 4)
                 sc["deviance_ratio"] = round(d_hist, 4)
                 sc["deviance_pct"] = round((d_hist - 1.0) * 100.0, 2)
-                dev_for_conf = d_hist
 
             # Cross-runtime deviance vs ref_engine (v8-turbofan)
             if ref_p > 0 and ref_s > 0 and pgm > 0 and sgm > 0:
@@ -416,21 +541,47 @@ def main():
                 sc["ref_engine"] = args.ref_engine
                 sc["ref_deviance_ratio"] = round(d_ref, 4)
                 sc["ref_deviance_pct"] = round((d_ref - 1.0) * 100.0, 2)
-                # If this is the only version (d_hist == 1.0), use ref deviance for confidence
-                if sc.get("deviance_ratio", 1.0) == 1.0 and eid != args.ref_engine:
-                    dev_for_conf = d_ref
+
+            # Peer-class deviance & peer-normalized uncanny drift
+            p_med = peer_meds.get(cls, 0.0) or latest_peer_med.get(cls, 1.0)
+            sp = (sgm / pgm) if pgm > 0 and sgm > 0 else 0.0
+            peer_ratio = (sp / p_med) if sp > 0 and p_med > 0 else 1.0
+            sc["peer_deviance_ratio"] = round(peer_ratio, 4)
+            sc["peer_deviance_pct"] = round((peer_ratio - 1.0) * 100.0, 2)
+
+            prior = [
+                rel for (dt, v, rel) in hist_rel.get(ceid, [])
+                if v != ver and (up_to_date is None or dt < up_to_date)
+            ]
+            n_versions = len(prior) + 1
+            rel_self_drift = (peer_ratio / statistics.median(prior)) if prior else 1.0
+            rel_last_step = (peer_ratio / prior[-1]) if prior else 1.0
+            sc["self_drift_pct"] = round((rel_self_drift - 1.0) * 100.0, 2)
+
+            pub_pass_rate = pok / max(1, ptot)
+            scorp_pass_rate = sc["passed"] / max(1, sc["corpus_count"])
+            cov_gap = max(0.0, pub_pass_rate - scorp_pass_rate)
+            scorp_fail_rate = max(0.0, 1.0 - scorp_pass_rate)
+            sc["coverage_gap_pct"] = round(cov_gap * 100.0, 2)
 
             wth = (rep.get("results") or {}).get("calls/wasm-to-host") or {}
             has_base = (wth.get("sha256") == wth_sha) and (pgm > 0)
-            conf, tier = compute_confidence(
-                dev_for_conf,
-                sc["passed"],
-                sc["corpus_count"],
+            conf, tier, flags = compute_confidence(
+                peer_ratio,
+                cov_gap,
+                scorp_fail_rate,
+                rel_self_drift,
+                rel_last_step,
+                n_versions,
                 sc["mean_rel_ci"],
                 has_base,
             )
             sc["confidence"] = conf
             sc["confidence_tier"] = tier
+            if flags:
+                sc["confidence_flags"] = flags
+            else:
+                sc.pop("confidence_flags", None)
             return sc
 
         # 2. Update latest/
@@ -442,7 +593,7 @@ def main():
             sc_raw = by_latest.get((mid, eid)) or by_ver.get((mid, eid, ver))
             if not sc_raw:
                 continue
-            sc = enrich(rep, sc_raw, ref_pub, ref_scorp)
+            sc = enrich(rep, sc_raw, ref_pub, ref_scorp, latest_peer_med, up_to_date=None)
             rep["scorp"] = sc
             if not args.dry_run:
                 write_json(f, rep)
@@ -470,7 +621,7 @@ def main():
                 sc_raw = by_date.get((mid, d, eid)) or by_ver.get((mid, eid, ver))
                 if not sc_raw:
                     continue
-                rep["scorp"] = enrich(rep, sc_raw, rp_d, rs_d)
+                rep["scorp"] = enrich(rep, sc_raw, rp_d, rs_d, date_peer_meds.get(d, {}), up_to_date=d)
                 if not args.dry_run:
                     write_json(f, rep)
                 updated_files += 1
@@ -478,15 +629,17 @@ def main():
         if rows:
             print(f"\n=== [{mid}] Latest scorp summary ({len(rows)} engines) ===")
             print(
-                f"{'Engine':<24} {'Pass':>7} {'Wall(s)':>8} {'ScorpGM':>9} "
-                f"{'WtGM':>8} {'HistDev':>8} {'RefDev':>8} {'Conf':>6} {'Tier'}"
+                f"{'Engine':<24} {'Pass':>7} {'ScorpGM':>8} "
+                f"{'WtGM':>7} {'PeerDev':>8} {'SelfDrf':>8} {'CovGap':>7} {'Conf':>6} {'Tier':<11} Flags"
             )
             for eid, _, sc in sorted(rows, key=lambda x: -x[2]["confidence"]):
+                fl = " ".join(sc.get("confidence_flags") or [])
                 print(
                     f"{eid:<24} {sc['passed']:>3}/{sc['corpus_count']:<3} "
-                    f"{sc['wall_time_s']:>8.1f} {sc['steady_geomean_ms']:>9.2f} "
-                    f"{sc['weighted_geomean_ms']:>8.2f} {sc.get('deviance_pct', 0):>+7.1f}% "
-                    f"{sc.get('ref_deviance_pct', 0):>+7.1f}% {sc['confidence']:>6.1f} {sc['confidence_tier']}"
+                    f"{sc['steady_geomean_ms']:>8.2f} {sc['weighted_geomean_ms']:>7.2f} "
+                    f"{sc.get('peer_deviance_pct', 0):>+7.1f}% {sc.get('self_drift_pct', 0):>+7.1f}% "
+                    f"{sc.get('coverage_gap_pct', 0):>+6.1f}% {sc['confidence']:>6.1f} "
+                    f"{sc['confidence_tier']:<11} {fl}"
                 )
 
     print(f"\nUpdated {updated_files} public report files.")

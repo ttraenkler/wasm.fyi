@@ -118,8 +118,13 @@ type ScorpSummary struct {
 	RefEngine          string                        `json:"ref_engine,omitempty"`
 	RefDevianceRatio   float64                       `json:"ref_deviance_ratio,omitempty"`
 	RefDeviancePct     float64                       `json:"ref_deviance_pct,omitempty"`
+	PeerDevianceRatio  float64                       `json:"peer_deviance_ratio,omitempty"`
+	PeerDeviancePct    float64                       `json:"peer_deviance_pct,omitempty"`
+	SelfDriftPct       float64                       `json:"self_drift_pct,omitempty"`
+	CoverageGapPct     float64                       `json:"coverage_gap_pct,omitempty"`
 	Confidence         float64                       `json:"confidence,omitempty"`
 	ConfidenceTier     string                        `json:"confidence_tier,omitempty"`
+	ConfidenceFlags    []string                      `json:"confidence_flags,omitempty"`
 	Workloads          map[string]ScorpWorkloadEntry `json:"workloads,omitempty"`
 }
 

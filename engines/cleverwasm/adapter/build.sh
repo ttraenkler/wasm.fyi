@@ -72,12 +72,20 @@ if [ ! -d "$SRC/.git" ]; then
     git clone --depth 1 "$CLEVER_WASM_REPO" "$SRC"
   fi
 elif [ -n "$CLEVER_WASM_REF" ]; then
-  git -C "$SRC" fetch --depth 1 origin "$CLEVER_WASM_REF" 2>/dev/null || true
+  git -C "$SRC" fetch --depth 1 origin "refs/tags/${CLEVER_WASM_REF}:refs/tags/${CLEVER_WASM_REF}" 2>/dev/null \
+    || git -C "$SRC" fetch --depth 1 origin "$CLEVER_WASM_REF" 2>/dev/null || true
   git -C "$SRC" checkout "$CLEVER_WASM_REF"
 fi
 
 SHA="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-VER="1.0.0-${SHA}"
+TAG="$(git -C "$SRC" describe --tags --exact-match 2>/dev/null || true)"
+if [ -n "${CLEVER_WASM_VERSION:-}" ]; then
+  VER="$CLEVER_WASM_VERSION"
+elif [ -n "$TAG" ]; then
+  VER="$TAG"
+else
+  VER="1.0.0-${SHA}"
+fi
 
 # 3. Emit formally verified zero-trap C11 + headers via CleverLang
 OUT=".build"
