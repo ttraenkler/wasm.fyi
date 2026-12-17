@@ -55,8 +55,8 @@
 		});
 	});
 
-	const METRIC_SHORT: Record<FilterMetric, string> = { steady: 'execution', compile: 'compile', inst: 'instantiate', first: 'first call', rss: 'peak RSS', pass: 'pass rate' };
-	const UNIT: Record<FilterMetric, string> = { steady: 'ms', compile: 'ms', inst: 'ms', first: 'ms', rss: 'MiB', pass: '%' };
+	const METRIC_SHORT: Record<FilterMetric, string> = { steady: 'execution', compile: 'compile', inst: 'instantiate', first: 'first call', rss: 'peak RSS', pass: 'pass rate', conf: 'confidence' };
+	const UNIT: Record<FilterMetric, string> = { steady: 'ms', compile: 'ms', inst: 'ms', first: 'ms', rss: 'MiB', pass: '%', conf: '%' };
 	const manualHidden = $derived(onMachine.filter((c) => ui.hide[c.id]).length);
 
 	$effect(() => {
@@ -75,10 +75,11 @@
 			out.push({ key: `feat:${fid}`, label: featName, tip: `Requires ${featName} support`, clear: () => (ui.reqFeatures = ui.reqFeatures.filter((x) => x !== fid)) });
 		}
 		if (ui.passRate > 0) out.push({ key: 'pass', label: ui.passRate === 100 ? (featureComparison ? 'Passes every feature test' : 'Passes every workload') : `Passes ≥ ${ui.passRate}%`, tip: featureComparison ? 'Minimum feature-test pass rate' : 'Minimum workload pass rate', clear: () => (ui.passRate = 0) });
+		if (ui.minConfidence > 0) out.push({ key: 'conf', label: `Confidence ≥ ${ui.minConfidence}%`, tip: 'Minimum blind-holdout confidence score', clear: () => (ui.minConfidence = 0) });
 		const name = ui.runtimeFilters.name.trim();
 		if (name) out.push({ key: 'name', label: `“${name}”`, tip: 'Name, backend or version', clear: () => (ui.runtimeFilters = { ...ui.runtimeFilters, name: '' }) });
 		ui.runtimeFilters.rules.forEach((r, i) => {
-			const cap = r.limit == null ? '' : ` · ${r.metric === 'pass' ? '≥' : '≤'} ${r.limit} ${UNIT[r.metric]}`;
+			const cap = r.limit == null ? '' : ` · ${r.metric === 'pass' || r.metric === 'conf' ? '≥' : '≤'} ${r.limit} ${UNIT[r.metric]}`;
 			out.push({ key: `rule${i}`, label: `${r.top === 100 ? 'Any' : `Top ${r.top}%`} ${METRIC_SHORT[r.metric]}${cap}`, tip: 'Ranking rule', clear: () => (ui.runtimeFilters = { ...ui.runtimeFilters, rules: ui.runtimeFilters.rules.filter((_, k) => k !== i) }) });
 		});
 		if (manualHidden) out.push({ key: 'hidden', label: `${manualHidden} hidden by hand`, tip: 'Runtimes you switched off', clear: () => (ui.hide = {}) });

@@ -10,7 +10,7 @@
 	import type { CfgId } from '$lib/data/types';
 	import { viewData } from '$lib/view-data';
 	import { type FilterMetric, type RuntimeFilterRule } from '$lib/runtime-filters';
-	import { exclusions, passOf, resetScope, selectExec, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
+	import { exclusions, passOf, confOf, resetScope, selectExec, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
 	import Seg from './Seg.svelte';
 	import { engineDrag } from '$lib/engine-drag';
 	import { flip } from 'svelte/animate';
@@ -24,7 +24,8 @@
 		['inst', 'Instantiation', 'ms'],
 		['first', 'First call', 'ms'],
 		['rss', 'Peak RSS', 'MiB'],
-		['pass', 'Pass rate', '%']
+		['pass', 'Pass rate', '%'],
+		['conf', 'Confidence', '%']
 	];
 	const unitOf = (m: FilterMetric) => METRICS.find((x) => x[0] === m)![2];
 	const TOPS = [5, 10, 20, 25, 50, 75, 100];
@@ -76,6 +77,11 @@
 	// The dial is square-root scaled so the crowded 90–100% end gets most of the track.
 	const toX = (p: number) => 1 - Math.sqrt(Math.max(0, 100 - p) / 100);
 	const fromX = (x: number) => 100 - 100 * (1 - x) ** 2;
+
+	// Confidence dial: linear 0–100% scale with each runtime's holdout confidence.
+	const confTicks = $derived(onMachine.map((c) => ({ c, p: confOf(c.id) })).filter((t): t is { c: (typeof CFG)[number]; p: number } => t.p != null));
+	const confStops: [number, string][] = [[0, 'Any'], [60, '60%'], [85, '85%'], [95, '95%']];
+	const setConf = (v: number) => (ui.minConfidence = Math.max(0, Math.min(100, Math.round(v))));
 
 	function updateRule(i: number, patch: Partial<RuntimeFilterRule>) {
 		ui.runtimeFilters = { ...ui.runtimeFilters, rules: ui.runtimeFilters.rules.map((r, k) => (k === i ? { ...r, ...patch } : r)) };
@@ -213,6 +219,30 @@
 			<p class="hint">Share of {ui.filterFeatures ? 'feature tests' : 'workloads'} each runtime runs correctly. Each mark above is one runtime.</p>
 		</section>
 
+		{#if !ui.filterFeatures}
+			<section>
+				<h3>
+					Minimum confidence
+					<span class="val mono">{ui.minConfidence === 0 ? 'any' : `≥ ${ui.minConfidence}%`}</span>
+				</h3>
+				<div class="dial">
+					<div class="ticks" aria-hidden="true">
+						{#each confTicks as t (t.c.id)}
+							<i class:out={t.p < ui.minConfidence} style:left="{t.p}%" style:--c={t.c.col}></i>
+						{/each}
+					</div>
+					<input type="range" min="0" max="100" step="1" value={ui.minConfidence} oninput={(e) => setConf(e.currentTarget.valueAsNumber)} aria-label="Minimum confidence" aria-valuetext="{ui.minConfidence}%" style:--v="{ui.minConfidence}%" />
+					<div class="scale" aria-hidden="true">{#each [0, 25, 50, 75] as v (v)}<span style:left="{v}%">{v}</span>{/each}<span style:left="100%">100</span></div>
+				</div>
+				<div class="stops">
+					{#each confStops as [v, l] (v)}
+						<button class="chip sm" aria-pressed={ui.minConfidence === v} onclick={() => setConf(v)}>{l}</button>
+					{/each}
+				</div>
+				<p class="hint">Minimum blind-holdout confidence score. Each mark above is one runtime.</p>
+			</section>
+		{/if}
+
 		<section>
 			<h3>Ranking rules</h3>
 			{#each ui.runtimeFilters.rules as rule, i (i)}
@@ -228,19 +258,19 @@
 					<button class="rm" aria-label="Remove rule {i + 1}" onclick={() => removeRule(i)}>
 						<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
 					</button>
-					<span class="w">{rule.metric === 'pass' ? 'at least' : 'at most'}</span>
+					<span class="w">{rule.metric === 'pass' || rule.metric === 'conf' ? 'at least' : 'at most'}</span>
 					<span class="lim">
 						<input
 							type="number"
 							min="0"
-							max={rule.metric === 'pass' ? 100 : undefined}
+							max={rule.metric === 'pass' || rule.metric === 'conf' ? 100 : undefined}
 							step="any"
 							placeholder="no limit"
-							aria-label="Rule {i + 1} {rule.metric === 'pass' ? 'minimum' : 'maximum'}"
+							aria-label="Rule {i + 1} {rule.metric === 'pass' || rule.metric === 'conf' ? 'minimum' : 'maximum'}"
 							value={rule.limit ?? ''}
 							oninput={(e) => {
 								const v = e.currentTarget.valueAsNumber;
-								updateRule(i, { limit: Number.isFinite(v) ? Math.max(0, rule.metric === 'pass' ? Math.min(100, v) : v) : null });
+								updateRule(i, { limit: Number.isFinite(v) ? Math.max(0, rule.metric === 'pass' || rule.metric === 'conf' ? Math.min(100, v) : v) : null });
 							}}
 						/>
 						<span class="unit">{unitOf(rule.metric)}</span>

@@ -101,6 +101,7 @@ const METRICS = ['compile', 'rssCompile', 'inst', 'rssInst', 'first', 'steady', 
 const FIELDS = {
 	runtimeFilters: { codec: {param:'filter',def:emptyRuntimeFilters(),parse:parseRuntimeFilters,ser:JSON.stringify} as Codec<RuntimeFilters>, routes:'*' },
 	mainPassRate: { codec: int('pass', 100, 0, 100), routes: '*' },
+	mainMinConfidence: { codec: int('conf', 60, 0, 100), routes: '*' },
 	// Feature comparisons start from every runtime: few pass every feature test.
 	featurePassRate: { codec: int('fpass', 0, 0, 100), routes: ['/features'] },
 	cohortMode: { codec: str('cohort', 'shared', ['shared', 'per-engine'] as const), routes: '*' },
@@ -192,11 +193,16 @@ class UiState {
 	runtimeFilters = $state<RuntimeFilters>(emptyRuntimeFilters());
 	/** Minimum main-corpus workload pass rate for a runtime to remain in the comparison. */
 	mainPassRate = $state(100);
+	/** Minimum holdout confidence score (0–100) for a runtime to remain in the comparison. */
+	mainMinConfidence = $state(60);
 	/** Minimum feature-test pass rate on feature comparisons. */
 	featurePassRate = $state(0);
 	/** The pass-rate floor of the current comparison. */
 	get passRate() { return this.filterFeatures ? this.featurePassRate : this.mainPassRate; }
 	set passRate(v: number) { if (this.filterFeatures) this.featurePassRate = v; else this.mainPassRate = v; }
+	/** The confidence floor of the current comparison (inactive on /features). */
+	get minConfidence() { return this.filterFeatures ? 0 : this.mainMinConfidence; }
+	set minConfidence(v: number) { if (!this.filterFeatures) this.mainMinConfidence = v; }
 	filterFeatures = $state(false);
 	filterOpen = $state(false);
 	/** Ephemeral cross-component hover highlight for a runtime config (e.g. ScopeBar ↔ Compare). */
@@ -208,9 +214,16 @@ class UiState {
 	});
 	filterMatches = $derived(filterRuntimes(
 		this.filterRows.filter(c => !this.baseHide[c.id as CfgId] && !!viewData.hosts[this.machine].configurations[c.id as CfgId]),
-		{ ...this.runtimeFilters, rules: [...this.runtimeFilters.rules, ...(this.filterRows.some(c => c.values.pass != null) ? [{ metric: 'pass' as const, top: 100, limit: this.passRate }] : [])] }
+		{
+			...this.runtimeFilters,
+			rules: [
+				...this.runtimeFilters.rules,
+				...(this.filterRows.some(c => c.values.pass != null) ? [{ metric: 'pass' as const, top: 100, limit: this.passRate }] : []),
+				...(this.minConfidence > 0 && this.filterRows.some(c => c.values.conf != null) ? [{ metric: 'conf' as const, top: 100, limit: this.minConfidence }] : [])
+			]
+		}
 	));
-	runtimeFilterActive = $derived(!!this.runtimeFilters.name.trim() || this.runtimeFilters.rules.length > 0 || this.filterRows.some(c => c.values.pass != null));
+	runtimeFilterActive = $derived(!!this.runtimeFilters.name.trim() || this.runtimeFilters.rules.length > 0 || this.filterRows.some(c => c.values.pass != null) || (this.minConfidence > 0 && this.filterRows.some(c => c.values.conf != null)));
 	shownHide: Partial<Record<CfgId,boolean>> = $derived(this.cachedShownHide());
 	/**
 	 * Every cell reads scope.hide, and server rendering recomputes $derived on each read, so the
@@ -219,7 +232,7 @@ class UiState {
 	 */
 	#shownCache: { inputs: unknown[]; value: Partial<Record<CfgId, boolean>> } | undefined;
 	private cachedShownHide(): Partial<Record<CfgId, boolean>> {
-		const inputs: unknown[] = [this.filterRows, this.hide, this.runtimeFilters, this.exec, this.lang, this.wasmSpec, this.reqFeatures, featureSupport.loaded, this.passRate, this.machine, datasetView.generation, CFG.length];
+		const inputs: unknown[] = [this.filterRows, this.hide, this.runtimeFilters, this.exec, this.lang, this.wasmSpec, this.reqFeatures, featureSupport.loaded, this.passRate, this.minConfidence, this.machine, datasetView.generation, CFG.length];
 		const hit = this.#shownCache;
 		if (hit && hit.inputs.length === inputs.length && hit.inputs.every((v, i) => v === inputs[i])) return hit.value;
 		const value = !this.runtimeFilterActive ? this.baseHide : { ...this.baseHide, ...Object.fromEntries(CFG.filter((c) => !this.filterMatches.has(c.id)).map((c) => [c.id, true])) };

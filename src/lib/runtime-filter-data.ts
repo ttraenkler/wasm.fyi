@@ -44,6 +44,7 @@ export function runtimeFilterRows(view:ViewData,machine:MachineId,configs:readon
    }
    values.pass=total?100*passed/total:null;
   }
+  values.conf=host.configurations[c.id]?.scorp?.confidence??null;
   return {id:c.id,name:`${c.rt} ${c.be} ${c.label||''} ${host.configurations[c.id]?.version||''}`,values};
  });
 }

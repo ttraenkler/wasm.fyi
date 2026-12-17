@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({
 	exec: 'compiler' as 'all' | 'compiler' | 'interpreter',
 	lang: 'all',
 	passRate: 0,
+	minConfidence: 0,
 	hide: {} as Record<string, boolean>,
 	runtimeFilters: { name: '', rules: [] as unknown[] },
 	filterRows: [] as { id: string; name: string; values: { pass: number | null } }[],
@@ -38,6 +39,7 @@ describe('runtime-scope exec filter and toggle', () => {
 		state.exec = 'compiler';
 		state.lang = 'all';
 		state.passRate = 0;
+		state.minConfidence = 0;
 		state.hide = {};
 		state.runtimeFilters = { name: '', rules: [] };
 	});

@@ -6,9 +6,10 @@ import { CFG, execOf, langOf, type Exec } from './data/runtimes';
 import type { CfgId } from './data/types';
 import { emptyRuntimeFilters, nameMatcher } from './runtime-filters';
 
-export type Why = { kind: 'shown' | 'manual' | 'exec' | 'lang' | 'spec' | 'feature' | 'pass' | 'name' | 'rank'; text: string };
+export type Why = { kind: 'shown' | 'manual' | 'exec' | 'lang' | 'spec' | 'feature' | 'pass' | 'conf' | 'name' | 'rank'; text: string };
 
 export const passOf = (id: string) => ui.filterRows.find((r) => r.id === id)?.values.pass ?? null;
+export const confOf = (id: string) => ui.filterRows.find((r) => r.id === id)?.values.conf ?? null;
 
 /** Why each runtime is in or out, naming the first constraint that removes it. */
 export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
@@ -19,6 +20,7 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		const c = CFG.find((x) => x.id === id);
 		if (!c) continue;
 		const pass = rows.get(id)?.values.pass ?? null;
+		const conf = rows.get(id)?.values.conf ?? null;
 		let w: Why;
 		if (ui.exec !== 'all' && execOf(c) !== ui.exec) w = { kind: 'exec', text: execOf(c) };
 		else if (ui.lang !== 'all' && langOf(c) !== ui.lang) w = { kind: 'lang', text: langOf(c) };
@@ -33,6 +35,7 @@ export function exclusions(ids: readonly CfgId[]): Map<CfgId, Why> {
 		else if (ui.hide[id]) w = { kind: 'manual', text: 'hidden' };
 		else if (!ui.scope.hide[id]) w = { kind: 'shown', text: '' };
 		else if (pass != null && pass < ui.passRate) w = { kind: 'pass', text: `below ${ui.passRate}%` };
+		else if (conf != null && conf < ui.minConfidence) w = { kind: 'conf', text: `confidence ${Math.round(conf)}% < ${ui.minConfidence}%` };
 		else if (!matches(rows.get(id)?.name ?? c.rt)) w = { kind: 'name', text: 'name' };
 		else w = { kind: 'rank', text: 'outside ranking' };
 		out.set(id, w);
@@ -61,6 +64,8 @@ export function includeRuntime(id: CfgId) {
 	}
 	const pass = passOf(id);
 	if (pass != null && pass < ui.passRate) ui.passRate = Math.floor(pass);
+	const conf = confOf(id);
+	if (conf != null && conf < ui.minConfidence) ui.minConfidence = Math.floor(conf);
 	if (w?.kind === 'name' || w?.kind === 'rank') ui.runtimeFilters = emptyRuntimeFilters();
 	nextHide[id] = false;
 	ui.hide = nextHide;
@@ -90,5 +95,6 @@ export function resetScope() {
 	ui.wasmSpec = 'all';
 	ui.reqFeatures = [];
 	ui.passRate = 0;
+	ui.minConfidence = 0;
 	ui.hide = {};
 }

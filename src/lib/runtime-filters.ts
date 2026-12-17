@@ -1,5 +1,5 @@
 /** Filters use a fixed candidate pool, never the output of another percentile rule. */
-export const FILTER_METRICS = ['steady', 'compile', 'inst', 'first', 'rss', 'pass'] as const;
+export const FILTER_METRICS = ['steady', 'compile', 'inst', 'first', 'rss', 'pass', 'conf'] as const;
 export type FilterMetric = typeof FILTER_METRICS[number];
 export interface RuntimeFilterRule { metric: FilterMetric; top: number; limit: number | null }
 export interface RuntimeFilters { name: string; rules: RuntimeFilterRule[] }
@@ -13,7 +13,7 @@ export function parseRuntimeFilters(raw: string): RuntimeFilters | undefined {
   const rules:RuntimeFilterRule[]=[];
   for(const r of value.rules){
    if(!r||!FILTER_METRICS.includes(r.metric)||!Number.isFinite(r.top)||r.top<=0||r.top>100||
-    (r.limit!==null&&(!Number.isFinite(r.limit)||r.limit<0||(r.metric==='pass'&&r.limit>100))))return;
+    (r.limit!==null&&(!Number.isFinite(r.limit)||r.limit<0||((r.metric==='pass'||r.metric==='conf')&&r.limit>100))))return;
    rules.push({metric:r.metric,top:r.top,limit:r.limit});
   }
   return {name:value.name,rules};
@@ -30,12 +30,16 @@ export function filterRuntimes(rows: readonly RuntimeFilterRow[], filters: Runti
  const pool=rows.filter(row=>matches(row.name));
  const valid=(v:number|null|undefined):v is number=>v!=null&&Number.isFinite(v)&&v>=0;
  const cutoffs=filters.rules.map(rule=>{
-  const values=pool.map(row=>row.values[rule.metric]).filter(valid).sort((a,b)=>rule.metric==='pass'?b-a:a-b);
+  const higher=rule.metric==='pass'||rule.metric==='conf';
+  const values=pool.map(row=>row.values[rule.metric]).filter(valid).sort((a,b)=>higher?b-a:a-b);
   return values[Math.max(0,Math.ceil(values.length*rule.top/100)-1)];
  });
  return new Set(pool.filter(row=>filters.rules.every((rule,i)=>{
   const v=row.values[rule.metric],cutoff=cutoffs[i];
+  const higher=rule.metric==='pass'||rule.metric==='conf';
+  // Pending holdout confidence (null) is not excluded by a confidence floor.
+  if(rule.metric==='conf'&&!valid(v)&&rule.top===100)return true;
   if(!valid(v)||cutoff==null)return false;
-  return rule.metric==='pass'?v>=cutoff&&(rule.limit==null||v>=rule.limit):v<=cutoff&&(rule.limit==null||v<=rule.limit);
+  return higher?v>=cutoff&&(rule.limit==null||v>=rule.limit):v<=cutoff&&(rule.limit==null||v<=rule.limit);
  })).map(row=>row.id));
 }
