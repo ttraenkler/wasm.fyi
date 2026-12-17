@@ -94,7 +94,7 @@ const memSelCodec: Codec<CfgId[]> = {
 	ser: (v) => v.join(',')
 };
 
-const OT_KEYS = ['exec', 'e2e', 'compile', 'inst', 'startup', 'first', 'callTotal', 'hostWasm', 'wasmHostLoop', 'mem', 'cov'] as const;
+const OT_KEYS = ['exec', 'e2e', 'compile', 'inst', 'startup', 'first', 'callTotal', 'hostWasm', 'wasmHostLoop', 'mem', 'cov', 'conf'] as const;
 const METRICS = ['compile', 'rssCompile', 'inst', 'rssInst', 'first', 'steady', 'rss'] as const;
 
 /** Each URL-backed field: its codec and the routes it belongs to (`*` = scope, every route). */
@@ -126,7 +126,7 @@ const FIELDS = {
 		} as Codec<string[]>,
 		routes: '*'
 	},
-	group: { codec: str<OvKey>('view', 'lat', ['lat', 'calls', 'mem', 'cov']), routes: ['/benchmarks'] },
+	group: { codec: str<OvKey>('view', 'lat', ['lat', 'calls', 'mem', 'cov', 'conf']), routes: ['/benchmarks'] },
 	metric: { codec: str<MetricKey>('metric', 'steady', METRICS), routes: ['/benchmarks'] },
 	tag: { codec: nullable('tag'), routes: ['/benchmarks'] },
 	q: { codec: str('q', ''), routes: ['/benchmarks'] },

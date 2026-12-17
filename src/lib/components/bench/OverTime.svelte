@@ -39,7 +39,8 @@ import MarkerKey from '../MarkerKey.svelte';
 		compile: 'module compile time',
 		inst: 'instantiation time',
 		mem: 'process lifetime peak RSS',
-		cov: 'correct contracts in the fixed historical corpus · higher is better'
+		cov: 'correct contracts in the fixed historical corpus · higher is better',
+		conf: 'holdout confidence score (0–100%) · higher is better'
 	};
 
 	let hover = $state<{ i: number; row: CfgId } | null>(null);

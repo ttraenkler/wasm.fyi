@@ -54,7 +54,7 @@ export function historyChange(before:ViewCell,after:ViewCell) {
 	const samples=Array.from({length:1024},()=>median(Array.from({length:b.length},()=>b[Math.floor(random()*b.length)]))/median(Array.from({length:a.length},()=>a[Math.floor(random()*a.length)]))-1).sort((a,b)=>a-b);
 	return {delta,interval:[samples[25],samples[998]] as [number,number],fixed:false};
 }
-const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',e2e:'steady',startup:'compile',first:'first',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',cov:'steady'};
+const metricOf:Record<OtMetricKey,MetricKey>={exec:'steady',e2e:'steady',startup:'compile',first:'first',callTotal:'steady',hostWasm:'steady',wasmHostLoop:'steady',compile:'compile',inst:'inst',mem:'rss',cov:'steady',conf:'steady'};
 const aggregateOf:Partial<Record<OtMetricKey,[PerfGroup,number]>>={exec:['lat',3],first:['lat',2],compile:['lat',0],inst:['lat',1],mem:['mem',2]};
 export const historicalCallWorkloads=(key:OtMetricKey):string[]=>key==='callTotal'?CALL_PATHS.map(p=>p.id):key==='hostWasm'?['mechanisms/host-to-wasm-call']:key==='wasmHostLoop'?[CALL_LOOP_WORKLOAD]:[];
 const valid=(c:ViewCell)=>c.st==='ok' && c.v!=null && Number.isFinite(c.v) && c.v>0;
@@ -104,7 +104,7 @@ function calculateHistorySeries(s:Scope,cid:CfgId,key:OtMetricKey,workload=''):n
  if(datasetView.revision||apiHistory.compact){
   const direct=apiHistory.series[historyKey(s,key,workload)],directions=key==='hostWasm'||key==='wasmHostLoop';
   const timeline=direct||(directions?apiHistory.series[historyKey(s,'callTotal',workload)]:undefined);if(!timeline)return null;
-  const factor=key==='mem'?1024**2:key==='cov'?1:1e6;
+  const factor=key==='mem'?1024**2:key==='cov'||key==='conf'?1:1e6;
   const values=timeline.items.map(p=>{const lane=p.lanes.find(l=>l.track===apiHistory.slots[cid]);const value=direct?lane?.value:directions?lane?.calls?.[key as 'hostWasm'|'wasmHostLoop']:null;return value==null?Number.NaN:value/factor});
   return values.some(Number.isFinite)?values:null;
  }
@@ -209,7 +209,7 @@ export function historyComparison(s:Scope,cid:CfgId,key:OtMetricKey,before:numbe
   const laneA=timeline?.items[before]?.lanes.find(l=>l.track===apiHistory.slots[cid]);
   const laneB=timeline?.items[after]?.lanes.find(l=>l.track===apiHistory.slots[cid]);
   if(laneA?.value!=null&&laneB?.value!=null&&laneA.value>0){
-   const factor=key==='mem'?1024**2:key==='cov'?1:1e6;
+   const factor=key==='mem'?1024**2:key==='cov'||key==='conf'?1:1e6;
    const va=laneA.value/factor,vb=laneB.value/factor;
    return {before:va,after:vb,ratio:vb/va,count:Math.min(laneA.measured,laneB.measured)};
   }

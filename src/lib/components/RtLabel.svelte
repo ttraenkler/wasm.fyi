@@ -3,6 +3,7 @@
  import { configVersion } from '$lib/data/runtimes';
 	import type { Cfg } from '$lib/data/types';
 	import { ui } from '$lib/state.svelte';
+	import { viewData } from '$lib/view-data';
 	import VersionLink from './VersionLink.svelte';
 	import Swatch from './Swatch.svelte';
 
@@ -21,6 +22,17 @@
 	}: { c: Cfg; profile?: boolean; mono?: boolean; ver?: boolean; bold?: boolean; size?: number; tip?: string } = $props();
 
 	const defaultTip = $derived(tipCard({ who: tipWho(c, configVersion(ui.machine,c.id)), note: c.kind, action: 'open runtime profile' }));
+	const confWarn = $derived.by(() => {
+		const sc = viewData.hosts[ui.machine]?.configurations[c.id]?.scorp;
+		if (!sc || sc.confidence == null) return null;
+		if (sc.tier === 'investigate' || sc.confidence < 65) {
+			return {
+				color: sc.confidence < 50 ? 'var(--st-fail, #e5534b)' : 'var(--warn, #e5a00d)',
+				tip: `Low holdout confidence: ${Math.round(sc.confidence)}% (${sc.tier || 'investigate'})`
+			};
+		}
+		return null;
+	});
 </script>
 
 <span class="label">
@@ -29,12 +41,14 @@
 		<Swatch marker={c} {size} />
 		<span class:bold>{c.rt}</span>
 		<span class="be" class:mono>{c.be}</span>
+		{#if confWarn}<span class="conf-warn" style:color={confWarn.color} title={confWarn.tip} aria-label={confWarn.tip}>⚠</span>{/if}
 	</button>
 {:else}
 	<span class="rl" data-tip={tip}>
 		<Swatch marker={c} {size} />
 		<span class:bold>{c.rt}</span>
 		<span class="be" class:mono>{c.be}</span>
+		{#if confWarn}<span class="conf-warn" style:color={confWarn.color} data-tip={confWarn.tip} aria-label={confWarn.tip}>⚠</span>{/if}
 	</span>
 {/if}
 {#if ver}<VersionLink id={c.id} />{/if}
@@ -58,6 +72,11 @@
 	}
 	.bold {
 		font-weight: 500;
+	}
+	.conf-warn {
+		font-size: 11px;
+		line-height: 1;
+		flex-shrink: 0;
 	}
 	/* Phones: the version sits under the name instead of squeezing beside it. */
 	@media (max-width: 720px) {

@@ -1593,6 +1593,13 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				val = passed
 				count = passed
 				reference = total
+			} else if metric == "conf" {
+				if !scorpEnabled() || rep.Scorp == nil || (rep.Scorp.Confidence <= 0 && rep.Scorp.ConfidenceTier == "") {
+					continue
+				}
+				val = rep.Scorp.Confidence
+				count = rep.Scorp.Passed
+				reference = rep.Scorp.CorpusCount
 			} else if metric == "hostWasm" || metric == "wasmHostLoop" || metric == "callTotal" {
 				hWR, hOK := rep.Results["calls/host-to-wasm"]
 				wWR, wOK := rep.Results["calls/wasm-to-host"]
@@ -1732,6 +1739,29 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 				"ratio":     ratio,
 				"count":     afterPassed,
 				"reference": refCount,
+				"reused":    fromDate == toDate,
+			})
+			continue
+		}
+		if metric == "conf" {
+			if !scorpEnabled() || fromRep.Scorp == nil || toRep.Scorp == nil {
+				continue
+			}
+			b := fromRep.Scorp.Confidence
+			a := toRep.Scorp.Confidence
+			ratio := 1.0
+			if b > 0 {
+				ratio = a / b
+			}
+			items = append(items, map[string]any{
+				"engine":    uiEng,
+				"fromDate":  fromDate,
+				"toDate":    toDate,
+				"before":    b,
+				"after":     a,
+				"ratio":     ratio,
+				"count":     toRep.Scorp.Passed,
+				"reference": toRep.Scorp.CorpusCount,
 				"reused":    fromDate == toDate,
 			})
 			continue

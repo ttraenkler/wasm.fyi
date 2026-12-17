@@ -231,11 +231,14 @@ export function otSeries(s:Scope,cid:CfgId,key:OtMetricKey,workload=''):number[]
 export function seriesFmt(key: OtMetricKey, format: DeltaFormat = 'percent') {
 	const M = OTM[key];
 	const isCov = M.g === 'cov';
-	const fv = (v: number) => (isCov ? n0(v) + ' measured contracts' : (['callTotal','wasmHostLoop','hostWasm'].includes(key)?fmtU:fmtAverage)(v, M.u));
+	const isConf = M.g === 'conf';
+	const fv = (v: number) => (isCov ? n0(v) + ' measured contracts' : isConf ? `${Math.round(v)}%` : (['callTotal','wasmHostLoop','hostWasm'].includes(key)?fmtU:fmtAverage)(v, M.u));
 	const chg = (x: number, y: number) =>
 		isCov
 			? { t: (x - y >= 0 ? '+' : '−') + Math.abs(x - y), good: x > y, flat: x === y }
-			: { t: relative(x / y,format), good: x < y, flat: Math.abs(x / y - 1) < 0.02 };
+			: isConf
+				? { t: (x - y >= 0 ? '+' : '−') + (Math.abs(x - y) >= 10 ? Math.round(Math.abs(x - y)) : Math.abs(x - y).toFixed(1)) + ' pts', good: x > y, flat: Math.abs(x - y) < 0.5 }
+				: { t: relative(x / y,format), good: x < y, flat: Math.abs(x / y - 1) < 0.02 };
 	const col = (r: { flat: boolean; good: boolean }) => (r.flat ? 'var(--fg3)' : r.good ? 'var(--good)' : 'var(--bad)');
 	return { fv, chg, col };
 }

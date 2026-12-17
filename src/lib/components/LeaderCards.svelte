@@ -18,6 +18,9 @@
 	/** Leader cards: a headline winner with the next places beside it. Shared by Benchmarks and Features. */
 	import Swatch from './Swatch.svelte';
 	import { tipCard } from '$lib/tip';
+	import { ui } from '$lib/state.svelte';
+	import { viewData } from '$lib/view-data';
+	import type { CfgId } from '$lib/data/types';
 
 	let { cards, id }: { cards: LeaderCard[]; id: string } = $props();
 	let expanded = $state(false);
@@ -25,6 +28,17 @@
 	// largest even split (2 or 3 per row), otherwise one per row. Never a lone straggler.
 	const mid = $derived([3, 2].find((c) => cards.length % c === 0 && cards.length > c) ?? (cards.length > 3 ? 2 : 1));
 	const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+	const confWarnOf = (cid: string) => {
+		const sc = viewData.hosts[ui.machine]?.configurations[cid as CfgId]?.scorp;
+		if (!sc || sc.confidence == null) return null;
+		if (sc.tier === 'investigate' || sc.confidence < 65) {
+			return {
+				color: sc.confidence < 50 ? 'var(--st-fail, #e5534b)' : 'var(--warn, #e5a00d)',
+				tip: `Low holdout confidence: ${Math.round(sc.confidence)}% (${sc.tier || 'investigate'})`
+			};
+		}
+		return null;
+	};
 </script>
 
 <div class="leader-panel">
@@ -58,18 +72,21 @@
 						<span class="kicker">{l.label}</span>
 						<span class="first" data-tip-card={first.tip}>
 							<span class="mono value">{first.value}</span>
+							{@const fw = confWarnOf(first.who.id)}
 							<span class="who">
 								<Swatch marker={first.who} size={9} />
 								<span class="w5">{first.who.rt}</span>
 								<span class="mono small fg3 backend">{first.who.be}</span>
+								{#if fw}<span class="conf-warn" style:color={fw.color} data-tip={fw.tip} aria-label={fw.tip}>⚠</span>{/if}
 							</span>
 						</span>
 					</span>
 					<span class="places" aria-label="Next places">
 						{#each l.places.slice(1, expanded ? undefined : 6) as p (p.who.id)}
+							{@const pw = confWarnOf(p.who.id)}
 							<span class="place" data-tip-card={p.tip}>
 								<span class="mono small fg3">{ordinal(p.place)}</span>
-								<span class="entrant"><span class="who small"><Swatch marker={p.who} size={6} /><span>{p.who.rt}</span></span><span class="mono micro fg3 backend">{p.who.be}</span></span>
+								<span class="entrant"><span class="who small"><Swatch marker={p.who} size={6} /><span>{p.who.rt}</span></span><span class="mono micro fg3 backend">{p.who.be}</span>{#if pw}<span class="conf-warn sm" style:color={pw.color} data-tip={pw.tip} aria-label={pw.tip}>⚠</span>{/if}</span>
 								<span class="mono small result-value">{p.value}</span>
 							</span>
 						{/each}
@@ -93,6 +110,14 @@
 	.leader-panel {
 		min-width: 0;
 		container-type: inline-size;
+	}
+	.conf-warn {
+		font-size: 12px;
+		line-height: 1;
+		flex-shrink: 0;
+	}
+	.conf-warn.sm {
+		font-size: 10px;
 	}
 	.expand-bar {
 		display: flex;

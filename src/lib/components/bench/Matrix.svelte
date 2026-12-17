@@ -28,7 +28,8 @@ import { viewCell, viewData } from '$lib/view-data';
 		calls: 'Two independently measured call paths; callback averages use a guest loop.',
 		lat: 'Shared exact contracts from explicit host-local report membership.',
 		mem: 'RSS retains its source pass and observation boundary.',
-		cov: `All ${totalWorkloads(ui.scope)} measured contracts.`
+		cov: `All ${totalWorkloads(ui.scope)} measured contracts.`,
+		conf: 'Holdout confidence comparing public vs. blind-holdout corpora; click any row for breakdown.'
 	});
 
 	const correctnessTotal=$derived(correctnessWorkloadCount(ui.scope));
@@ -113,11 +114,23 @@ import { viewCell, viewData } from '$lib/view-data';
 	};
  const startup=$derived(combinedColumn([0,1]));
  const e2e=$derived(combinedColumn([0,1,2,3]));
-	// Latency and memory cells open the aggregate side panel; others keep switching the table.
+	// Latency and memory cells open the aggregate side panel; confidence opens runtime profile; others switch table.
 	const openCell = (cid: (typeof CFG)[number]['id'], i: number) => {
 		if (ui.group === 'lat' || ui.group === 'mem') ui.drawer = { type: 'aggregate', c: cid, group: ui.group, col: i };
-		else onmetric(g.metrics[i]);
+		else if (ui.group === 'conf') {
+			const c = CFG.find((x) => x.id === cid);
+			if (c) ui.openProfile(c.rt, c.id);
+		} else onmetric(g.metrics[i]);
 	};
+
+	const confSteadyHeat = $derived.by(() => {
+		if (ui.group !== 'conf') return new Map<string, string>();
+		const cfgs = CFG.filter((c) => isVisible(ui.scope, c));
+		const host = viewData.hosts[ui.machine];
+		const vals = cfgs.map((c) => host?.configurations[c.id]?.scorp?.steadyMs ?? null);
+		const colors = heatFields(vals);
+		return new Map(cfgs.map((c, k) => [c.id, colors[k]]));
+	});
 
 	const rows = $derived.by(() => {
 		const s = ui.scope;
@@ -127,6 +140,29 @@ import { viewCell, viewData } from '$lib/view-data';
 			const commonTimes=ui.group==='lat'?fmtUGroup(g.metrics.map((_,i)=>absOf(s,'lat',c.id,i)?.v ?? null),'ms'):null;
 			const cells = g.cols.map((_, i) => {
 				if (ui.group === 'calls') return callCells.get(c.id)?.[i] || {text:'—',bg:'transparent',color:'var(--fg3)'};
+				if (ui.group === 'conf') {
+					const sc = viewData.hosts[ui.machine]?.configurations[c.id]?.scorp;
+					if (!sc || sc.confidence == null) return { text: '—', bg: 'transparent', color: 'var(--fg3)' };
+					if (i === 0) {
+						const badness = Math.max(0, Math.min(1, (100 - sc.confidence) / 100));
+						return { text: `${Math.round(sc.confidence)}%`, bg: heatCount(badness), color: 'var(--fg)' };
+					}
+					if (i === 1) {
+						const tier = sc.tier || (sc.confidence >= 85 ? 'high' : sc.confidence >= 60 ? 'moderate' : 'investigate');
+						const col = tier === 'high' ? 'var(--st-pass)' : tier === 'moderate' ? 'var(--warn, #e5a00d)' : 'var(--st-fail, #e5534b)';
+						return { text: tier === 'investigate' ? '⚠ investigate' : tier, bg: 'transparent', color: col };
+					}
+					if (i === 2) {
+						const tot = sc.corpusCount ?? 0;
+						const p = sc.passCount ?? 0;
+						return { text: tot ? `${n0(p)} / ${n0(tot)}` : '—', bg: tot ? heatCorrectness(p, tot) : 'transparent', color: 'var(--fg)' };
+					}
+					return {
+						text: sc.steadyMs != null && sc.steadyMs > 0 ? '~' + fmtU(sc.steadyMs, 'ms') : '—',
+						bg: confSteadyHeat.get(c.id) || 'transparent',
+						color: sc.steadyMs != null ? 'var(--fg)' : 'var(--fg3)'
+					};
+				}
 				if (ui.group === 'cov') {
 					const v = cv[i];
 					if (off) return { text: '—', bg: 'transparent', color: 'var(--fg3)' };

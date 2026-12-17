@@ -6,7 +6,7 @@ export type HistoricalLane={engine:string;value:number|null;scorpValue?:number|n
 export type HistoricalSummary={revision:string;platform:string;metric:OtMetricKey;workloads:string[];items:{date:string;lanes:HistoricalLane[]}[]};
 export type HistoricalComparison={revision:string;fromDate:string;toDate:string;items:HistoricalChange[]};
 
-export function historyFactor(metric:OtMetricKey){return metric==='mem'?1024**2:metric==='cov'?1:1e6}
+export function historyFactor(metric:OtMetricKey){return metric==='mem'?1024**2:metric==='cov'||metric==='conf'?1:1e6}
 export function scaledChange(change:HistoricalChange,metric:OtMetricKey){
  if(change.before==null||change.after==null||change.ratio==null)return null;
  const factor=historyFactor(metric);
