@@ -27,24 +27,7 @@ We split our pure WebAssembly 1.0 (MVP) corpora into two sets so anyone can repr
 
 ## Confidence Score & Anti-Gaming
 
-Every engine is assigned a **confidence score** (0–100) measuring how closely its performance on the public corpora tracks the private holdout corpora (`scorp`). For example, if steady execution on the public set improves by 20% while the private set stays flat, that signals potential overfitting to the public corpus and lowers the confidence score.
-
-The formula (`scripts/score-scorp.py`):
-
-```text
-dev_ratio  = (public_geomean / public_baseline) / (scorp_geomean / scorp_baseline)
-S_gen      = exp(-3.0 * |ln(dev_ratio)|)              # 50% weight — public vs private generalization
-S_cov      = clamp(passed / corpus_count, 0, 1)       # 25% weight — pass coverage
-S_prec     = clamp(1 - (mean_rel_ci / 0.15), 0, 1)    # 15% weight — 95% CI measurement precision
-S_base     = 1.0 if complete_baseline else 0.5        # 10% weight — baseline completeness
-
-confidence = round(100 * (0.50 * S_gen + 0.25 * S_cov + 0.15 * S_prec + 0.10 * S_base), 1)
-```
-
-Tiers:
-- `high`: `confidence >= 85` and `|dev_ratio - 1| <= 15%`
-- `moderate`: `confidence >= 70` and `|dev_ratio - 1| <= 15%`
-- `investigate`: otherwise
+Every engine is assigned a **confidence score** (0–100) and tier (`high`, `moderate`, or `investigate`) measuring how faithfully its performance and correctness on the public corpora generalize to the private holdout corpora (`scorp`) over time. The scoring algorithm and thresholds are kept private to prevent gaming.
 
 ### Bytecode Diversification (`ocorp`)
 
