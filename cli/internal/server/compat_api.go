@@ -477,6 +477,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 		UnsupportedCount int      `json:"unsupportedCount,omitempty"`
 		TimeoutCount     int      `json:"timeoutCount,omitempty"`
 		CorpusCount      int      `json:"corpusCount,omitempty"`
+		SteadyMs         *float64 `json:"steadyMs,omitempty"`
 	}
 	type cfgDict struct {
 		Engine  string     `json:"engine"`
@@ -669,6 +670,10 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 			if rep.Scorp.RefEngine != "" {
 				r := rep.Scorp.RefDeviancePct
 				sm.DeviancePct = &r
+			}
+			if rep.Scorp.SteadyGeomeanMs > 0 {
+				ms := rep.Scorp.SteadyGeomeanMs
+				sm.SteadyMs = &ms
 			}
 			cfgs[cI].Scorp = sm
 		}
@@ -1639,7 +1644,7 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				count = len(vals)
 				reference = len(vals)
 			}
-			lanes = append(lanes, map[string]any{
+			lane := map[string]any{
 				"engine":        uiEng,
 				"value":         val,
 				"count":         count,
@@ -1655,7 +1660,11 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 					"asOf":       rep.GeneratedAt,
 					"kind":       "snapshot",
 				},
-			})
+			}
+			if metric == "exec" && workloadParam == "" && scorpEnabled() && rep.Scorp != nil && rep.Scorp.SteadyGeomeanMs > 0 {
+				lane["scorpValue"] = rep.Scorp.SteadyGeomeanMs * 1e6
+			}
+			lanes = append(lanes, lane)
 		}
 		if len(lanes) == 0 {
 			continue

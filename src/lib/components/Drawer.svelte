@@ -4,7 +4,8 @@
  import ReportFiles from './ReportFiles.svelte';
  import RunLocally from './RunLocally.svelte';
  import {sourceNumber} from '$lib/api/presentation';
- import {currentClient,loadCellSamples} from '$lib/api/controller.svelte';
+ import {currentClient,loadCellSamples,loadHistory} from '$lib/api/controller.svelte';
+ import {apiHistory} from '$lib/api/history.svelte';
  import type {WireRecord,ResultData} from '$lib/api/types';
  import {sampleDistribution} from '$lib/sample-distribution';
  import {shortVersion} from '$lib/version-identity';
@@ -665,6 +666,15 @@
 
 	// ── Runtime profile ────────────────────────────────────────────────────
 	const SUPPORT_TEXT: Record<string, string> = { y: 'yes', f: 'behind a flag', p: 'partial', n: 'no', '?': 'unknown', '-': ST.na[0] };
+	$effect(() => {
+		if (d?.type === 'profile') {
+			const s = ui.scope;
+			if (!apiHistory.active[s.machine + '|exec'] && !apiHistory.loading) {
+				loadHistory(s, 'exec');
+			}
+		}
+	});
+
 	const profile = $derived.by(() => {
 		if (d?.type !== 'profile') return null;
 		const s = ui.scope;
@@ -766,6 +776,151 @@
 				hiL: fmtU(Math.exp(hi), u)
 			}];
 		});
+		// Confidence comparison row (linear scale, higher is better → best on the left)
+		const confPts = visible
+			.map((c) => ({ c, v: host.configurations[c.id]?.scorp?.confidence ?? null, tier: host.configurations[c.id]?.scorp?.tier ?? '' }))
+			.filter((p): p is { c: Cfg; v: number; tier: string } => p.v != null && Number.isFinite(p.v));
+		if (chosen && confPts.length >= 2 && confPts.some((p) => p.c.id === chosen.id)) {
+			const vals = confPts.map((p) => p.v).sort((a, b) => a - b);
+			const lo = vals[0], hi = Math.max(100, vals[vals.length - 1]);
+			const q = (f: number) => { const i = (vals.length - 1) * f, a = Math.floor(i); return vals[a] + (vals[Math.ceil(i)] - vals[a]) * (i - a); };
+			// Higher confidence is better, so map hi (100%) → left (16) and lo → right (404)
+			const X = (v: number) => (hi === lo ? 210 : 16 + ((hi - v) / (hi - lo)) * 388);
+			const mine = (c: Cfg) => c.id === chosen.id;
+			const me = confPts.find((p) => mine(p.c))!;
+			const f = hi === lo ? 0.5 : (hi - me.v) / (hi - lo);
+			const level = me.v >= 90 ? 3 : me.v >= 85 ? 2 : me.v >= 75 ? 1 : me.v >= 65 ? 0 : me.v >= 45 ? -1 : me.v >= 25 ? -2 : -3;
+			const xQ3 = X(q(0.75)), xQ1 = X(q(0.25));
+			compare.push({
+				label: 'Confidence',
+				level,
+				box: { x: Math.min(xQ3, xQ1), w: Math.max(2, Math.abs(xQ1 - xQ3)), med: X(q(0.5)) },
+				whisker: [X(hi), X(lo)],
+				dots: [...confPts.filter((p) => !mine(p.c)), ...confPts.filter((p) => mine(p.c))].map((p, k) => ({
+					x: X(p.v), y: 14 + (mine(p.c) ? 0 : ((k % 3) - 1) * 4), self: mine(p.c), col: p.c.col, hollow: p.c.hollow,
+					tip: `${p.c.rt} ${p.c.be}: ${p.v.toFixed(1)}%${p.tier ? ` (${p.tier})` : ''}`
+				})),
+				loL: `${Math.round(hi)}%`,
+				hiL: `${Math.round(lo)}%`
+			});
+		}
+
+		// Normalized historical comparison: Public vs Private (scorp) steady execution latency
+		let corpusCompare: {
+			mode: 'history';
+			col: string;
+			pubPath: string;
+			privPath: string;
+			bandPath: string;
+			baseY: number;
+			yMinL: string;
+			yMaxL: string;
+			startDate: string;
+			endDate: string;
+			count: number;
+			latestPubNorm: number;
+			latestPrivNorm: number;
+			points: { x: number; yPub: number; yPriv: number; tip: string }[];
+		} | {
+			mode: 'snapshot';
+			col: string;
+			pubRatio: number;
+			privRatio: number;
+			pubMs: number;
+			privMs: number;
+			pubX: number;
+			privX: number;
+			medX: number;
+			maxRatio: number;
+		} | null = null;
+
+		if (chosen) {
+			const activeKey = apiHistory.active[s.machine + '|exec'];
+			const tl = activeKey ? apiHistory.series[activeKey] : undefined;
+			const track = apiHistory.slots[chosen.id];
+			const rawPts: { date: string; ver: string; pubMs: number; privMs: number }[] = [];
+			if (tl && track) {
+				for (const item of tl.items) {
+					const lane = item.lanes.find((l) => l.track === track);
+					if (!lane || lane.carried || lane.value == null || lane.value <= 0 || lane.scorpValue == null || lane.scorpValue <= 0) continue;
+					const pubMs = lane.value / 1e6;
+					const privMs = lane.scorpValue / 1e6;
+					rawPts.push({ date: item.date, ver: lane.version, pubMs, privMs });
+				}
+			}
+			if (rawPts.length >= 2) {
+				const p0 = rawPts[0].pubMs, s0 = rawPts[0].privMs;
+				const norm = rawPts.map((pt) => ({ ...pt, pubN: pt.pubMs / p0, privN: pt.privMs / s0 }));
+				const allN = norm.flatMap((pt) => [pt.pubN, pt.privN]);
+				const yMin = Math.min(0.92, Math.min(...allN) * 0.96);
+				const yMax = Math.max(1.08, Math.max(...allN) * 1.04);
+				const W = 440, H = 108, padL = 36, padR = 10, padT = 10, padB = 14;
+				const plotW = W - padL - padR, plotH = H - padT - padB;
+				const X = (i: number) => padL + (norm.length === 1 ? plotW / 2 : (i / (norm.length - 1)) * plotW);
+				// Lower latency is better (top = faster/lower ratio, bottom = slower/higher ratio? No: standard chart y-up = higher ratio, 1.00x baseline in middle, lower = faster!)
+				const Y = (v: number) => padT + ((yMax - v) / Math.max(0.01, yMax - yMin)) * plotH;
+				const pts = norm.map((pt, i) => ({
+					x: X(i),
+					yPub: Y(pt.pubN),
+					yPriv: Y(pt.privN),
+					tip: `${pt.date}${pt.ver ? ` · ${pt.ver}` : ''}\nPublic: ${pt.pubN.toFixed(2)}× (${fmtU(pt.pubMs, 'ms')})\nPrivate: ${pt.privN.toFixed(2)}× (${fmtU(pt.privMs, 'ms')})`
+				}));
+				const pubPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yPub.toFixed(1)}`).join(' ');
+				const privPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yPriv.toFixed(1)}`).join(' ');
+				const bandPath =
+					pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.yPub.toFixed(1)}`).join(' ') +
+					' ' +
+					[...pts].reverse().map((p) => `L${p.x.toFixed(1)},${p.yPriv.toFixed(1)}`).join(' ') +
+					' Z';
+				const last = norm[norm.length - 1];
+				corpusCompare = {
+					mode: 'history',
+					col: chosen.col,
+					pubPath,
+					privPath,
+					bandPath,
+					baseY: Y(1.0),
+					yMinL: `${yMin.toFixed(2)}×`,
+					yMaxL: `${yMax.toFixed(2)}×`,
+					startDate: norm[0].date,
+					endDate: last.date,
+					count: norm.length,
+					latestPubNorm: last.pubN,
+					latestPrivNorm: last.privN,
+					points: pts
+				};
+			} else {
+				// Single-snapshot fallback: normalize Public & Private steady latency against same-class peers (1.00× = peer median)
+				const pubScope = { ...s, corpora: 'public' as const };
+				const myPub = absOf(pubScope, 'lat', chosen.id, 3)?.v ?? null;
+				const myPriv = host.configurations[chosen.id]?.scorp?.steadyMs ?? null;
+				if (myPub != null && myPub > 0 && myPriv != null && myPriv > 0) {
+					const peers = CFG.filter((c) => !!host.configurations[c.id] && !!c.interp === !!chosen.interp);
+					const peerPubs = peers.map((c) => absOf(pubScope, 'lat', c.id, 3)?.v ?? null).filter((v): v is number => v != null && v > 0).sort((a, b) => a - b);
+					const peerPrivs = peers.map((c) => host.configurations[c.id]?.scorp?.steadyMs ?? null).filter((v): v is number => v != null && v > 0).sort((a, b) => a - b);
+					if (peerPubs.length >= 2 && peerPrivs.length >= 2) {
+						const med = (xs: number[]) => xs[Math.floor(xs.length / 2)];
+						const pubRatio = myPub / med(peerPubs);
+						const privRatio = myPriv / med(peerPrivs);
+						const maxRatio = Math.max(1.35, pubRatio * 1.15, privRatio * 1.15);
+						const barW = (r: number) => Math.min(100, Math.max(4, (r / maxRatio) * 100));
+						corpusCompare = {
+							mode: 'snapshot',
+							col: chosen.col,
+							pubRatio,
+							privRatio,
+							pubMs: myPub,
+							privMs: myPriv,
+							pubX: barW(pubRatio),
+							privX: barW(privRatio),
+							medX: barW(1.0),
+							maxRatio
+						};
+					}
+				}
+			}
+		}
+
 		const fams = COMPAT[1]?.fams ?? [];
 		const repo = info?.repo ? 'https://' + info.repo.replace(/^https?:\/\//, '') : '';
 		const site = info?.website && info.website.replace(/\/$/, '') !== repo.replace(/\/$/, '') ? info.website : '';
@@ -784,6 +939,7 @@
 			site,
 			configs,
 			compare,
+			corpusCompare,
 			highlights,
 			features: fams.length ? cfgs.map((c) => ({ be: c.be, v: `${fams.filter((f) => { const x = compatCell(f.id, c.id, s); return x.run && x.total > 0 && x.pass === x.total; }).length}/${fams.length}` })) : [],
 			about: info ? [
@@ -1458,9 +1614,57 @@
 						<ul class="legend small fg3">
 							<li><i class="lg-box"></i>middle 50%</li>
 							<li><i class="lg-med"></i>median</li>
-							<li><i class="lg-tail"></i>fastest – slowest</li>
+							<li><i class="lg-tail"></i>best – worst</li>
 							<li><i class="lg-dot lg-ring" style:background={profile.configs[0]?.c.col ?? 'var(--fg)'}></i>{profile.rt} {profile.be} · other dots are other runtimes and backends</li>
 						</ul>
+					</section>
+				{/if}
+				{#if profile.corpusCompare}
+					{@const cc = profile.corpusCompare}
+					<section class="sect">
+						{#if cc.mode === 'history'}
+							<h3 class="kicker">Public vs. private steady latency <span class="fg3">· normalized to 1.00× at first snapshot · lower is faster</span></h3>
+							<svg viewBox="0 0 440 108" class="pv-chart" role="img" aria-label="Normalized historical public vs private steady execution latency">
+								<line x1="36" x2="430" y1={cc.baseY} y2={cc.baseY} class="pv-base" />
+								<text x="32" y={cc.baseY + 3} class="pv-tick" text-anchor="end">1.00×</text>
+								<text x="32" y="13" class="pv-tick" text-anchor="end">{cc.yMaxL}</text>
+								<text x="32" y="96" class="pv-tick" text-anchor="end">{cc.yMinL}</text>
+								<path d={cc.bandPath} fill={cc.col} opacity="0.12" />
+								<path d={cc.privPath} fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />
+								<path d={cc.pubPath} fill="none" stroke={cc.col} stroke-width="2" />
+								{#each cc.points as pt, i (i)}
+									<circle cx={pt.x} cy={pt.yPriv} r="2.2" fill="var(--fg)" opacity="0.8" />
+									<circle cx={pt.x} cy={pt.yPub} r="2.5" fill={cc.col} />
+									<circle class="hit" cx={pt.x} cy={(pt.yPub + pt.yPriv) / 2} r="10" data-tip={pt.tip} />
+								{/each}
+							</svg>
+							<div class="minmax mono pv-axis"><span>{cc.startDate}</span><span class="fg3">{cc.count} snapshots</span><span>{cc.endDate}</span></div>
+							<ul class="legend small fg3">
+								<li><i class="pv-lg-pub" style:background={cc.col}></i>Public (150): <span class="mono fg2">{cc.latestPubNorm.toFixed(2)}×</span></li>
+								<li><i class="pv-lg-priv"></i>Private holdout (150): <span class="mono fg2">{cc.latestPrivNorm.toFixed(2)}×</span></li>
+							</ul>
+						{:else}
+							<h3 class="kicker">Public vs. private steady latency <span class="fg3">· normalized to peer median (1.00×) · lower is faster</span></h3>
+							<div class="pv-snap">
+								<div class="pv-srow" data-tip="Public steady geomean: {fmtU(cc.pubMs, 'ms')} ({cc.pubRatio.toFixed(2)}× peer median)">
+									<span class="small fg3">Public</span>
+									<div class="pv-track">
+										<div class="pv-fill" style:width="{cc.pubX}%" style:background={cc.col}></div>
+										<div class="pv-med" style:left="{cc.medX}%"></div>
+									</div>
+									<span class="mono small">{cc.pubRatio.toFixed(2)}×</span>
+								</div>
+								<div class="pv-srow" data-tip="Private holdout steady geomean: {fmtU(cc.privMs, 'ms')} ({cc.privRatio.toFixed(2)}× peer median)">
+									<span class="small fg3">Private</span>
+									<div class="pv-track">
+										<div class="pv-fill pv-fill-priv" style:width="{cc.privX}%"></div>
+										<div class="pv-med" style:left="{cc.medX}%"></div>
+									</div>
+									<span class="mono small">{cc.privRatio.toFixed(2)}×</span>
+								</div>
+							</div>
+							<p class="small fg3 pv-note">Single snapshot captured — historical public vs. private trend appears as additional versions are recorded.</p>
+						{/if}
 					</section>
 				{/if}
 				{#if profile.highlights.length}
@@ -2130,6 +2334,71 @@
 	}
 	.cmp-label {
 		padding-top: 6px;
+	}
+	.pv-chart {
+		width: 100%;
+		height: auto;
+		display: block;
+		overflow: visible;
+	}
+	.pv-base {
+		stroke: var(--line2);
+		stroke-dasharray: 2 3;
+		stroke-width: 1;
+	}
+	.pv-tick {
+		fill: var(--fg3);
+		font-family: var(--mono);
+		font-size: 9px;
+	}
+	.pv-axis {
+		padding-left: calc(100% * 36 / 440);
+		padding-right: calc(100% * 10 / 440);
+	}
+	.pv-lg-pub {
+		width: 12px;
+		height: 2px;
+		display: inline-block;
+	}
+	.pv-lg-priv {
+		width: 12px;
+		height: 0;
+		border-top: 1.5px dashed var(--fg);
+		display: inline-block;
+	}
+	.pv-snap {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 4px 0;
+	}
+	.pv-srow {
+		display: grid;
+		grid-template-columns: 52px 1fr 44px;
+		gap: 8px;
+		align-items: center;
+	}
+	.pv-track {
+		position: relative;
+		height: 10px;
+		background: var(--bg3);
+		border: 1px solid var(--line);
+	}
+	.pv-fill {
+		height: 100%;
+	}
+	.pv-fill-priv {
+		background: var(--fg2);
+	}
+	.pv-med {
+		position: absolute;
+		top: -3px;
+		bottom: -3px;
+		width: 1.5px;
+		background: var(--fg);
+	}
+	.pv-note {
+		margin: 4px 0 0;
 	}
 	.links {
 		display: flex;
