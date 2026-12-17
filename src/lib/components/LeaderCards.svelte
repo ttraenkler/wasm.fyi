@@ -66,13 +66,13 @@
 				</span>
 			{:else if l.places.length}
 				{@const first = l.places[0]}
+				{@const fw = confWarnOf(first.who.id)}
 				<span class="results">
 					<!-- Label sits in the leader column so the runner-up list can start at the top. -->
 					<span class="lead">
 						<span class="kicker">{l.label}</span>
 						<span class="first" data-tip-card={first.tip}>
 							<span class="mono value">{first.value}</span>
-							{@const fw = confWarnOf(first.who.id)}
 							<span class="who">
 								<Swatch marker={first.who} size={9} />
 								<span class="w5">{first.who.rt}</span>
