@@ -246,16 +246,6 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 		Samples:     make(map[string]RawWorkloadSamples, len(workloads)),
 	}
 
-	isTimeoutResult := func(r WorkloadResult) bool {
-		if r.Status == "timeout" {
-			return true
-		}
-		low := strings.ToLower(r.Error)
-		return strings.Contains(low, "timeout") || strings.Contains(low, "deadline exceeded")
-	}
-
-	consecTimeouts := 0
-	totalTimeouts := 0
 	for i, w := range workloads {
 		if err := corpus.EnsureDownloaded(w, opts.Origin); err != nil {
 			report.Results[w.ID] = WorkloadResult{
@@ -277,33 +267,6 @@ func RunEngine(ctx context.Context, t adapter.Target, workloads []corpus.Workloa
 		}
 		if opts.OnProgress != nil {
 			opts.OnProgress(i+1, len(workloads), t.CanonicalID, w.ID, res.Status)
-		}
-
-		if isTimeoutResult(res) {
-			consecTimeouts++
-			totalTimeouts++
-		} else {
-			consecTimeouts = 0
-		}
-
-		// Circuit breaker for pathologically slow runtimes: abort early if an engine
-		// hits >=8 consecutive timeouts or >=10 timeouts (>=40% rate) across >=25 workloads.
-		if len(workloads) >= 25 && (consecTimeouts >= 8 || (i+1 >= 25 && totalTimeouts >= 10 && float64(totalTimeouts)/float64(i+1) >= 0.40)) {
-			reason := fmt.Sprintf("pathologically slow (aborted after %d timeouts in %d/%d workloads)", totalTimeouts, i+1, len(workloads))
-			for j := i + 1; j < len(workloads); j++ {
-				rw := workloads[j]
-				report.Results[rw.ID] = WorkloadResult{
-					Status:      "timeout",
-					Error:       reason,
-					WasmSHA256:  rw.SHA256,
-					WasmBytes:   rw.Bytes,
-					BaselineRSS: baselineRSS,
-				}
-			}
-			if opts.OnProgress != nil {
-				opts.OnProgress(len(workloads), len(workloads), t.CanonicalID, reason, "timeout")
-			}
-			break
 		}
 	}
 
@@ -396,16 +359,6 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		peakVMBytes     int64
 	)
 
-	// Phase-isolated RSS probe on Launch 0:
-	// (a) compile-only isolated process -> exact OS compile peak RSS
-	if cRSS, err := isolatedCompileRSS(ctx, t, w, opts.PinCPU); err == nil {
-		peakCompileRSS = cRSS
-	}
-	// (b) compile+instantiate isolated process -> exact OS instantiate peak RSS
-	if iRSS, err := isolatedInstRSS(ctx, t, w, opts.PinCPU); err == nil {
-		peakInstRSS = iRSS
-	}
-
 	// Run up to MaxLaunches fresh process launches; stop early once min Launches are
 	// reached and steady-state 95% CI relative half-width <= opts.TargetErr (e.g. ±5%).
 	maxLaunches := opts.MaxLaunches
@@ -433,6 +386,9 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 			_, _ = sess.Close()
 			return failResult(res, cResp, err), raw
 		}
+		if cResp.RSSBytes > peakCompileRSS {
+			peakCompileRSS = cResp.RSSBytes
+		}
 		if cResp.ValidateNs > 0 {
 			validateSamples = append(validateSamples, float64(cResp.ValidateNs))
 		}
@@ -447,6 +403,9 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 		if err != nil || !iResp.OK {
 			_, _ = sess.Close()
 			return failResult(res, iResp, err), raw
+		}
+		if iResp.RSSBytes > peakInstRSS {
+			peakInstRSS = iResp.RSSBytes
 		}
 
 		var (
@@ -587,6 +546,18 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 			if probe.Median > 0 && stats.RelativeCIHalfWidth(probe.CI95, probe.Median) <= opts.TargetErr {
 				break
 			}
+		}
+	}
+
+	// Phase-isolated OS RSS probes for non-AOT engines when within budget.
+	// AOT adapters already report exact compiler subprocess RSS in cResp.RSSBytes,
+	// and slow workloads should not pay two extra compilations solely for RSS probes.
+	if t.Backend.Kind != "aot" && ctx.Err() == nil && (opts.SoftBudget <= 0 || time.Since(workloadStart) < opts.SoftBudget) {
+		if cRSS, err := isolatedCompileRSS(ctx, t, w, opts.PinCPU); err == nil {
+			peakCompileRSS = cRSS
+		}
+		if iRSS, err := isolatedInstRSS(ctx, t, w, opts.PinCPU); err == nil {
+			peakInstRSS = iRSS
 		}
 	}
 
