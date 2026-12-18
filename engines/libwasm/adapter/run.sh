@@ -9,7 +9,7 @@ fi
 for arg in "$@"; do
   case "$arg" in
     --backend=jit)
-      export LIBWASM_JIT="on,threads=1"
+      export LIBWASM_JIT="on,sync"
       ;;
     --backend=interpreter)
       export LIBWASM_JIT="off"

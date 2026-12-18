@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include <sys/resource.h>
 #include <wasmedge/wasmedge.h>
 
@@ -92,8 +93,17 @@ int main(int argc, char **argv) {
   }
 
   WasmEdge_LogOff();
+  int is_aot = (strcmp(backend, "aot") == 0);
   WasmEdge_ConfigureContext *conf = WasmEdge_ConfigureCreate();
+  WasmEdge_CompilerContext *compiler = NULL;
+  if (is_aot) {
+    WasmEdge_ConfigureSetRunMode(conf, WasmEdge_RunMode_AOT);
+    WasmEdge_ConfigureCompilerSetOutputFormat(conf, WasmEdge_CompilerOutputFormat_Wasm);
+    WasmEdge_ConfigureCompilerSetOptimizationLevel(conf, WasmEdge_CompilerOptimizationLevel_O3);
+    compiler = WasmEdge_CompilerCreate(conf);
+  }
   WasmEdge_VMContext *vm = WasmEdge_VMCreate(conf, NULL);
+  char aot_path[256] = {0};
 
   char line[65536];
   while (fgets(line, sizeof(line), stdin)) {
@@ -102,21 +112,31 @@ int main(int argc, char **argv) {
 
     if (strcmp(op, "info") == 0) {
       printf("{\"ok\":true,\"id\":\"wasmedge\",\"version\":\"%s\",\"backend\":\"%s\",\"kind\":\"%s\",\"rss_bytes\":%llu,\"capabilities\":[\"compile\",\"instantiate\",\"call\",\"host_call\"]}\n",
-             WasmEdge_VersionGet(), backend, strcmp(backend, "aot") == 0 ? "aot" : "interpreter",
+             WasmEdge_VersionGet(), backend, is_aot ? "aot" : "interpreter",
              (unsigned long long)max_rss_bytes());
     } else if (strcmp(op, "compile") == 0) {
       char path[4096] = {0};
       json_str(line, "path", path, sizeof(path));
-      FILE *f = fopen(path, "rb");
-      if (!f) { printf("{\"ok\":false,\"status\":\"failed\",\"error\":\"cannot open wasm\"}\n"); fflush(stdout); continue; }
-      fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
-      uint8_t *buf = (uint8_t *)malloc((size_t)sz);
-      size_t nread = fread(buf, 1, (size_t)sz, f); fclose(f);
       uint64_t t0 = now_ns();
-      WasmEdge_Result r = WasmEdge_VMLoadWasmFromBuffer(vm, buf, (uint32_t)nread);
-      if (WasmEdge_ResultOK(r)) r = WasmEdge_VMValidate(vm);
+      WasmEdge_Result r;
+      if (is_aot && compiler) {
+        if (aot_path[0]) { unlink(aot_path); aot_path[0] = 0; }
+        snprintf(aot_path, sizeof(aot_path), "/tmp/wasmfyi-wasmedge-%ld.wasm", (long)getpid());
+        r = WasmEdge_CompilerCompile(compiler, path, aot_path);
+        if (WasmEdge_ResultOK(r)) r = WasmEdge_VMLoadWasmFromFile(vm, aot_path);
+        if (WasmEdge_ResultOK(r)) r = WasmEdge_VMValidate(vm);
+      } else {
+        FILE *f = fopen(path, "rb");
+        if (!f) { printf("{\"ok\":false,\"status\":\"failed\",\"error\":\"cannot open wasm\"}\n"); fflush(stdout); continue; }
+        fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
+        uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+        size_t nread = fread(buf, 1, (size_t)sz, f); fclose(f);
+        t0 = now_ns();
+        r = WasmEdge_VMLoadWasmFromBuffer(vm, buf, (uint32_t)nread);
+        if (WasmEdge_ResultOK(r)) r = WasmEdge_VMValidate(vm);
+        free(buf);
+      }
       uint64_t dt = now_ns() - t0;
-      free(buf);
       if (!WasmEdge_ResultOK(r)) printf("{\"ok\":false,\"status\":\"failed\",\"error\":\"%s\"}\n", WasmEdge_ResultGetMessage(r));
       else printf("{\"ok\":true,\"module_id\":\"m1\",\"time_ns\":%llu,\"rss_bytes\":%llu}\n",
                   (unsigned long long)dt, (unsigned long long)max_rss_bytes());
@@ -197,6 +217,8 @@ int main(int argc, char **argv) {
     }
     fflush(stdout);
   }
+  if (aot_path[0]) unlink(aot_path);
+  if (compiler) WasmEdge_CompilerDelete(compiler);
   WasmEdge_VMDelete(vm);
   WasmEdge_ConfigureDelete(conf);
   return 0;
