@@ -46,3 +46,41 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm check
           pnpm build
+
+  windows-cli:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+
+      - name: Install and run the Windows CLI
+        shell: powershell
+        run: |
+          $env:CGO_ENABLED = '0'
+          $release = Join-Path $env:RUNNER_TEMP 'wasmfyi-release'
+          $packageDir = Join-Path $env:RUNNER_TEMP 'wasmfyi-package'
+          $revision = 'a' * 40
+          $archive = Join-Path $release "$revision/wasmfyi-windows-amd64.tar.gz"
+          New-Item -ItemType Directory -Path "$packageDir/bin", "$release/$revision" -Force | Out-Null
+          Set-Content -Path "$release/latest.txt" -Value $revision -Encoding ASCII
+          Push-Location cli
+          go build -o "$packageDir/bin/wasmfyi.exe" ./cmd/wasmfyi
+          if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
+          Pop-Location
+          tar -czf $archive -C $packageDir bin
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          $sum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          Set-Content -Path "$release/$revision/SHA256SUMS" -Value "$sum  wasmfyi-windows-amd64.tar.gz" -Encoding ASCII
+
+          $env:WASMFYI_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'wasmfyi-install'
+          function Invoke-WebRequest([switch]$UseBasicParsing, [uri]$Uri, [string]$OutFile) {
+              $file = $Uri.AbsolutePath.Substring('/cli/'.Length)
+              Copy-Item -LiteralPath (Join-Path $release $file) -Destination $OutFile
+          }
+          Get-Content static/install.ps1 -Raw | Invoke-Expression
+          wasmfyi --version
+          if ($LASTEXITCODE -ne 0) { throw 'Installed CLI failed' }

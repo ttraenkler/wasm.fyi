@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -96,7 +97,11 @@ func main() {
 		return
 	}
 	if args[0] == "-v" || args[0] == "--version" || args[0] == "version" {
-		fmt.Printf("wasmfyi %s (%s/%s)\n", cliVersion, runtime.GOOS, runtime.GOARCH)
+		version := cliVersion
+		if info, ok := debug.ReadBuildInfo(); ok && version == "dev" && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			version = info.Main.Version
+		}
+		fmt.Printf("wasmfyi %s (%s/%s)\n", version, runtime.GOOS, runtime.GOARCH)
 		return
 	}
 

@@ -15,7 +15,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -786,16 +785,7 @@ func (s *Session) Close() (peakRSSBytes int64, err error) {
 	if linuxVmHWM > 0 {
 		return linuxVmHWM, err
 	}
-	if s.cmd.ProcessState != nil {
-		if ru, ok := s.cmd.ProcessState.SysUsage().(*syscall.Rusage); ok && ru != nil {
-			if runtime.GOOS == "darwin" {
-				peakRSSBytes = int64(ru.Maxrss)
-			} else {
-				peakRSSBytes = int64(ru.Maxrss) * 1024
-			}
-		}
-	}
-	return peakRSSBytes, err
+	return processStatePeakRSS(s.cmd.ProcessState), err
 }
 
 // Scaffold creates a minimal new engine directory under engines/<name>/ with

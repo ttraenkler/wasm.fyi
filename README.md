@@ -56,6 +56,30 @@ History to follow runtime changes. Open any result to inspect its raw samples
 and statistics. Filters are stored in the URL, so you can share the exact
 comparison you're looking at.
 
+## Install the CLI
+
+On macOS and Linux:
+
+```sh
+curl -fsSL https://wasm.fyi/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://wasm.fyi/install.ps1 | iex
+```
+
+Or build and install with Go 1.26 or later:
+
+```sh
+go install github.com/wasm-fyi/wasm.fyi/cli/cmd/wasmfyi@latest
+```
+
+The installers provide prebuilt binaries for x64 and ARM64. The shell script prints the command to add `~/.wasmfyi/bin` to your `PATH`. PowerShell updates the Windows user `PATH` and the current session. Go installs to `GOBIN` or `$(go env GOPATH)/bin`.
+
+Run `wasmfyi --version` to check your installation. To run workload tests or benchmarks, use the CLI from a wasm.fyi checkout with the selected adapters built.
+
 ## Run locally
 
 Requires Go, Node.js, and pnpm (`pnpm@11.15.1`).
