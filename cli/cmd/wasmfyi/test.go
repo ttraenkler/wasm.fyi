@@ -68,7 +68,7 @@ func cmdTest(args []string) int {
 		fs.SetOutput(os.Stderr)
 		fmt.Println("\nExamples:")
 		fmt.Println("  wasmfyi test -e v8,wazero -c calls")
-		fmt.Println("  wasmfyi test -e v8 --verbose image-blur")
+		fmt.Println("  wasmfyi test -e v8 --verbose json-as-twitter-parse")
 		fmt.Println("  wasmfyi test --list -c text")
 	}
 	if err := fs.Parse(args); err != nil {
