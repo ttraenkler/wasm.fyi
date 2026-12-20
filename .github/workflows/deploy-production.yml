@@ -79,7 +79,7 @@ jobs:
         run: |
           rm -rf data && git clone --depth 1 https://github.com/wasm-fyi/data.git data
           pnpm install --frozen-lockfile
-          WASMFYI_DISABLE_SCORP=1 ./release/wasmfyi serve --data data --adapters engines --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
+          ./release/wasmfyi serve --data data --adapters engines --corpora corpora --listen 127.0.0.1:8788 >/tmp/wasmfyi-bake.log 2>&1 &
           SRV_PID=$!
           trap "kill $SRV_PID 2>/dev/null || true" EXIT
           for i in $(seq 1 30); do
