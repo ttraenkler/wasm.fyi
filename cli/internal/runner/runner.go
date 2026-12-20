@@ -432,7 +432,7 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 					_, _ = sess.Close()
 					return failResult(res, resp, sendErr), raw
 				}
-				if !verifyExpected(resp.Results, w.Expected) {
+				if len(w.Expected) > 0 && !w.MatchesExpected(resp.Results) {
 					_, _ = sess.Close()
 					res.Status = "failed"
 					res.ChecksumOK = false
@@ -484,7 +484,7 @@ func measureWorkload(ctx context.Context, t adapter.Target, w corpus.Workload, b
 				return failResult(res, callResp, err), raw
 			}
 			// Verify exact output checksum on EVERY SINGLE LAUNCH!
-			if !verifyExpected(callResp.Results, w.Expected) {
+			if len(w.Expected) > 0 && !w.MatchesExpected(callResp.Results) {
 				_, _ = sess.Close()
 				res.Status = "failed"
 				res.ChecksumOK = false
@@ -652,21 +652,6 @@ func failResult(res WorkloadResult, resp adapter.Response, err error) WorkloadRe
 		res.Error = err.Error()
 	}
 	return res
-}
-
-func verifyExpected(got, expected []string) bool {
-	if len(expected) == 0 {
-		return true
-	}
-	if len(got) != len(expected) {
-		return false
-	}
-	for i := range expected {
-		if strings.TrimSpace(got[i]) != strings.TrimSpace(expected[i]) {
-			return false
-		}
-	}
-	return true
 }
 
 func marshalArgs(args []uint64) string {

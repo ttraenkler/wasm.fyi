@@ -35,12 +35,11 @@ jobs:
           node corpora/build.mjs --verify-only
           ./bin/wasmfyi corpora verify
 
-      - name: Protocol-test V8 & wazero adapters
+      - name: Check workload outputs on V8 and wazero
         run: |
           ./bin/wasmfyi adapters build v8
-          ./bin/wasmfyi adapters test v8
           ./bin/wasmfyi adapters build wazero
-          ./bin/wasmfyi adapters test wazero
+          ./bin/wasmfyi test -e v8,wazero -c calls,serialization/json-as-twitter-parse --verbose
 
       - name: Type-check & build static frontend
         run: |

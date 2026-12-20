@@ -105,6 +105,8 @@ func main() {
 	switch cmd {
 	case "run", "bench":
 		cmdRun(rest)
+	case "test":
+		os.Exit(cmdTest(rest))
 	case "features":
 		cmdFeatures(rest)
 	case "adapters", "engines", "plugins":
@@ -124,7 +126,7 @@ func main() {
 	case "uninstall":
 		cmdUninstall(rest)
 	default:
-		known := []string{"run", "bench", "adapters", "engines", "corpora", "sync", "pull", "compare", "schedule", "serve", "doctor", "uninstall", "version", "help"}
+		known := []string{"run", "bench", "test", "adapters", "engines", "corpora", "sync", "pull", "compare", "schedule", "serve", "doctor", "uninstall", "version", "help"}
 		hint := "Run `wasmfyi --help` to list available commands."
 		if s := ui.Suggest(cmd, known); s != "" {
 			hint = fmt.Sprintf("did you mean %q? Run `wasmfyi --help` for usage.", s)
@@ -139,6 +141,7 @@ func printRootHelp() {
 	fmt.Printf("%s\n", ui.Bold("Commands:"))
 	rows := [][3]string{
 		{"run", "[flags]", "measure adapters on Wasm 1.0 corpora or local .wasm files"},
+		{"test", "[flags] [workload]", "run selected workloads and check their expected outputs"},
 		{"features", "[run|list]", "run fast single-shot Wasm spec feature conformance tests"},
 		{"adapters", "[build|test|init|id]", "list, build, verify, or scaffold runtime adapters"},
 		{"corpora", "[verify|family]", "list and verify pure Wasm 1.0 benchmark corpora"},
@@ -164,6 +167,8 @@ func printSubHelp(sub string) {
 	switch sub {
 	case "run", "bench":
 		cmdRun([]string{"--help"})
+	case "test":
+		cmdTest([]string{"--help"})
 	case "adapters", "engines":
 		cmdAdapters([]string{"--help"})
 	case "corpora":

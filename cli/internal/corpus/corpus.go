@@ -57,6 +57,19 @@ type Manifest struct {
 	SHA256       string     `json:"-"`
 }
 
+// MatchesExpected compares the ordered return values in the adapter wire format.
+func (w Workload) MatchesExpected(results []string) bool {
+	if len(results) != len(w.Expected) {
+		return false
+	}
+	for i, expected := range w.Expected {
+		if strings.TrimSpace(results[i]) != strings.TrimSpace(expected) {
+			return false
+		}
+	}
+	return true
+}
+
 // EnsureManifest downloads corpora/manifest.json from origin if it does not exist locally.
 func EnsureManifest(corporaRoot, origin string) error {
 	p := filepath.Join(corporaRoot, "manifest.json")
@@ -246,7 +259,7 @@ func VerifyFile(w Workload) error {
 	sum := sha256.Sum256(raw)
 	got := hex.EncodeToString(sum[:])
 	if got != w.SHA256 {
-		return fmt.Errorf("sha256 mismatch for %s: expected %s, got %s", w.ID, w.SHA256[:12], got[:12])
+		return fmt.Errorf("sha256 mismatch for %s: expected %s, got %s", w.ID, w.SHA256, got)
 	}
 	return nil
 }

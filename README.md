@@ -93,9 +93,12 @@ Every runtime lives in a self-contained directory under `engines/<id>/` (`engine
 ./bin/wasmfyi adapters init my-runtime --lang go   # or --lang node | python
 ./bin/wasmfyi adapters build my-runtime
 ./bin/wasmfyi adapters test my-runtime
+./bin/wasmfyi test -e v8,wazero -c calls,serialization/json-as-twitter-parse
 ./bin/wasmfyi features run -e my-runtime
-./bin/wasmfyi run -e v8,wazero,wago,wasmtime -c kernels/image-blur
+./bin/wasmfyi run -e v8,wazero,wago,wasmtime -c serialization/json-as-twitter-parse
 ```
+
+`wasmfyi test` runs each selected workload once per engine and checks the returned values against the corpus manifest. Use `--list` to find workload IDs, `--verbose` to show passing workloads, or `--json` for CI. Failed tests exit with status 1. Omitting `-e` opens the engine picker in a terminal, and omitting the workload selection runs the public corpus.
 
 Default runs use 10 fresh launches × 10 iterations, Barrett warmup detection,
 Kalibera & Jones hierarchical bootstrap 95% CIs, single-core serial function

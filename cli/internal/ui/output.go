@@ -40,6 +40,17 @@ func Green(s string) string  { return paint(StdoutColor, "32", s) }
 func Yellow(s string) string { return paint(StdoutColor, "33", s) }
 func Cyan(s string) string   { return paint(StdoutColor, "36", s) }
 
+func TestBadge(status string) string {
+	switch status {
+	case "pass":
+		return paint(StdoutColor, "1;30;102", " PASS ")
+	case "fail":
+		return paint(StdoutColor, "1;97;41", " FAIL ")
+	default:
+		return paint(StdoutColor, "1;30;103", " STOP ")
+	}
+}
+
 func ErrRed(s string) string { return paint(StderrColor, "31", s) }
 func ErrDim(s string) string { return paint(StderrColor, "2", s) }
 
