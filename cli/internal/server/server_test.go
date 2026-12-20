@@ -483,3 +483,46 @@ func TestPairedHashAndInvocationContractMatching(t *testing.T) {
 		}
 	}
 }
+
+func TestMatrixPublishesConfidenceWithoutHoldoutTimings(t *testing.T) {
+	t.Setenv("WASMFYI_DISABLE_SCORP", "1")
+	root := filepath.Join("..", "..", "..")
+	dir := t.TempDir()
+	seedFixtureData(t, dir)
+	path := filepath.Join(dir, "results", "darwin-arm64", "latest", "v8-turbofan.json")
+	payload, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report runner.EngineReport
+	if err := json.Unmarshal(payload, &report); err != nil {
+		t.Fatal(err)
+	}
+	report.Scorp = &runner.ScorpSummary{
+		Confidence: 0, ConfidenceTier: "investigate", CorpusCount: 150, Passed: 149, SteadyGeomeanMs: 1.2,
+	}
+	payload, err = json.Marshal(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	srv, err := New(Config{
+		DataDir: dir, AdaptersDir: filepath.Join(root, "engines"), CorporaDir: filepath.Join(root, "corpora"),
+		FrontendDir: seedFixtureFrontend(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/matrix?platform=darwin-arm64", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"scorp":{"confidence":0,"tier":"investigate"}`) {
+		t.Fatalf("matrix did not include public confidence: HTTP %d %s", rec.Code, body)
+	}
+	if strings.Contains(body, `"workload":"scorp/`) || strings.Contains(body, `"steadyMs"`) {
+		t.Fatal("matrix included blind-holdout timings")
+	}
+}

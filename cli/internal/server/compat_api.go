@@ -20,12 +20,15 @@ import (
 	"github.com/wasm-fyi/wasm.fyi/cli/internal/stats"
 )
 
-// scorpEnabled reports whether blind-holdout scorp workloads & metadata should
-// be exposed in the public API. Set WASMFYI_DISABLE_SCORP=1 (e.g. on prod
-// before scorp launch) to serve only the public corpus.
+// scorpEnabled reports whether the public API should include blind-holdout
+// performance data. Published confidence scores are available either way.
 func scorpEnabled() bool {
 	v := strings.TrimSpace(os.Getenv("WASMFYI_DISABLE_SCORP"))
 	return v != "1" && !strings.EqualFold(v, "true")
+}
+
+func hasConfidence(summary *runner.ScorpSummary) bool {
+	return summary != nil && (summary.Confidence > 0 || summary.ConfidenceTier != "")
 }
 
 // mapEngineToUI maps our canonical adapter-backend IDs to the exact engine names
@@ -647,33 +650,34 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 	sort.Strings(uiEngs)
 
 	fallbackObsID := 1_000_000_000
+	includeScorp := scorpEnabled()
 	for _, uiEng := range uiEngs {
 		rep := reports[uiEng]
 		cI := getCfg(uiEng, rep.Engine.Version, mapBackendToUI(rep.Engine.ID, rep.Engine.Backend))
-		if scorpEnabled() && rep.Scorp != nil && cfgs[cI].Scorp == nil {
-			sm := &scorpMeta{
-				Tier:             rep.Scorp.ConfidenceTier,
-				PassCount:        rep.Scorp.Passed,
-				FailCount:        rep.Scorp.Failed,
-				UnsupportedCount: rep.Scorp.Unsupported,
-				TimeoutCount:     rep.Scorp.Timeout,
-				CorpusCount:      rep.Scorp.CorpusCount,
-			}
-			if rep.Scorp.Confidence > 0 || rep.Scorp.ConfidenceTier != "" {
+		if rep.Scorp != nil && cfgs[cI].Scorp == nil && (includeScorp || hasConfidence(rep.Scorp)) {
+			sm := &scorpMeta{Tier: rep.Scorp.ConfidenceTier}
+			if hasConfidence(rep.Scorp) {
 				c := rep.Scorp.Confidence
 				sm.Confidence = &c
 			}
-			if rep.Scorp.BaselineFirstVer != "" {
-				d := rep.Scorp.DeviancePct
-				sm.VsBaselinePct = &d
-			}
-			if rep.Scorp.RefEngine != "" {
-				r := rep.Scorp.RefDeviancePct
-				sm.DeviancePct = &r
-			}
-			if rep.Scorp.SteadyGeomeanMs > 0 {
-				ms := rep.Scorp.SteadyGeomeanMs
-				sm.SteadyMs = &ms
+			if includeScorp {
+				sm.PassCount = rep.Scorp.Passed
+				sm.FailCount = rep.Scorp.Failed
+				sm.UnsupportedCount = rep.Scorp.Unsupported
+				sm.TimeoutCount = rep.Scorp.Timeout
+				sm.CorpusCount = rep.Scorp.CorpusCount
+				if rep.Scorp.BaselineFirstVer != "" {
+					d := rep.Scorp.DeviancePct
+					sm.VsBaselinePct = &d
+				}
+				if rep.Scorp.RefEngine != "" {
+					r := rep.Scorp.RefDeviancePct
+					sm.DeviancePct = &r
+				}
+				if rep.Scorp.SteadyGeomeanMs > 0 {
+					ms := rep.Scorp.SteadyGeomeanMs
+					sm.SteadyMs = &ms
+				}
 			}
 			cfgs[cI].Scorp = sm
 		}
@@ -798,7 +802,7 @@ func (s *Server) handleCompatMatrix(w http.ResponseWriter, r *http.Request) {
 
 		// Emit a single aggregate blind-holdout entry ("scorp/aggregate") with latency + RSS.
 		// Exact pass/fail/unsupported/timeout counts are forwarded in cfgs[cI].Scorp.
-		if scorpEnabled() && rep.Scorp != nil && (rep.Scorp.CorpusCount > 0 || len(rep.Scorp.Workloads) > 0) {
+		if includeScorp && rep.Scorp != nil && (rep.Scorp.CorpusCount > 0 || len(rep.Scorp.Workloads) > 0) {
 			const swid = "scorp/aggregate"
 			ctI, ok := contractIdx[swid]
 			if !ok {
@@ -1594,7 +1598,7 @@ func (s *Server) handleCompatHistorySummary(w http.ResponseWriter, r *http.Reque
 				count = passed
 				reference = total
 			} else if metric == "conf" {
-				if !scorpEnabled() || rep.Scorp == nil || (rep.Scorp.Confidence <= 0 && rep.Scorp.ConfidenceTier == "") {
+				if !hasConfidence(rep.Scorp) {
 					continue
 				}
 				val = rep.Scorp.Confidence
@@ -1744,7 +1748,7 @@ func (s *Server) handleCompatHistoryComparison(w http.ResponseWriter, r *http.Re
 			continue
 		}
 		if metric == "conf" {
-			if !scorpEnabled() || fromRep.Scorp == nil || toRep.Scorp == nil {
+			if !hasConfidence(fromRep.Scorp) || !hasConfidence(toRep.Scorp) {
 				continue
 			}
 			b := fromRep.Scorp.Confidence
