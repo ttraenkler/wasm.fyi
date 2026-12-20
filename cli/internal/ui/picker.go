@@ -19,7 +19,7 @@ type PickItem struct {
 // MultiSelect prompts interactively in a terminal without hijacking the full alternate screen
 // (matching Wago CLI's clean inline terminal design).
 func MultiSelect(title string, items []PickItem) ([]string, error) {
-	if !StdoutColor {
+	if !isTerminal(os.Stdin) || !isTerminal(os.Stdout) {
 		return nil, fmt.Errorf("interactive selection requires a terminal")
 	}
 	fmt.Fprintf(os.Stdout, "\n%s\n", Bold(title))
