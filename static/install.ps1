@@ -28,7 +28,7 @@
     if (([uri]$base).Scheme -ne 'https') { throw 'WASMFYI_DOWNLOAD_BASE must use HTTPS' }
     $installRoot = if ($env:WASMFYI_INSTALL_DIR) { $env:WASMFYI_INSTALL_DIR } else { Join-Path $HOME '.wasmfyi' }
     $bin = (New-Item -ItemType Directory -Path (Join-Path $installRoot 'bin') -Force).FullName
-    $tar = (Get-Command tar -CommandType Application).Source
+    $tar = (Get-Command tar -CommandType Application -TotalCount 1).Source
     $work = Join-Path ([IO.Path]::GetTempPath()) ('wasmfyi-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work | Out-Null
 
