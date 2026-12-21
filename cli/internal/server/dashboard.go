@@ -644,6 +644,11 @@ func (s *Server) handleDashboardRequest(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if p == "/api/admin/ci-allowlist" {
+		s.handleCIAllowlist(w, r, sess)
+		return
+	}
+
 	if p == "/api/admin/refresh" {
 		if r.Method != http.MethodPost {
 			w.WriteHeader(http.StatusMethodNotAllowed)

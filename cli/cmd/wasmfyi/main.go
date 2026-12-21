@@ -868,6 +868,8 @@ func cmdServe(args []string) {
 		trustedProxies string
 		dataDir        string
 		analyticsDir   string
+		ciResultsDir   string
+		ciTrustedRoot  string
 		adaptersDir    string
 		corporaDir     string
 		machinesDir    string
@@ -883,6 +885,8 @@ func cmdServe(args []string) {
 	fs.StringVar(&trustedProxies, "trusted-proxies", "", "comma-separated trusted proxy CIDRs for client IP extraction")
 	fs.StringVar(&dataDir, "data", defaultDataDir(), "compact JSON data directory")
 	fs.StringVar(&analyticsDir, "analytics-dir", "", "directory for analytics.sqlite and session-secret (defaults outside git data dir)")
+	fs.StringVar(&ciResultsDir, "ci-results-dir", os.Getenv("WASMFYI_CI_RESULTS_DIR"), "persistent directory for verified CI submission receipts")
+	fs.StringVar(&ciTrustedRoot, "ci-trusted-root", os.Getenv("WASMFYI_CI_TRUSTED_ROOT"), "local GitHub attestation trusted root for CI submissions")
 	fs.StringVar(&adaptersDir, "adapters", findEnginesDir(), "engines/adapters directory")
 	fs.StringVar(&corporaDir, "corpora", findRepoDir("corpora"), "corpora directory")
 	fs.StringVar(&machinesDir, "machines", findRepoDir("machines"), "machines declaration directory")
@@ -902,6 +906,8 @@ func cmdServe(args []string) {
 		TrustedProxies: trustedProxies,
 		DataDir:        dataDir,
 		AnalyticsDir:   analyticsDir,
+		CIResultsDir:   ciResultsDir,
+		CITrustedRoot:  ciTrustedRoot,
 		AdaptersDir:    adaptersDir,
 		CorporaDir:     corporaDir,
 		MachinesDir:    machinesDir,

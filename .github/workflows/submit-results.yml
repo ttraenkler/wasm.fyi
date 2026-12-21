@@ -1,0 +1,172 @@
+name: Submit Glorp correctness results
+
+on:
+  workflow_call:
+    inputs:
+      adapter:
+        description: A wasm.fyi adapter or canonical adapter-backend ID
+        required: true
+        type: string
+      publish:
+        description: Upload destination (none or wasm.fyi)
+        required: false
+        type: string
+        default: 'none'
+    outputs:
+      receipt_url:
+        description: Verified receipt URL when publish is wasm.fyi
+        value: ${{ jobs.publish.outputs.receipt_url }}
+
+permissions: {}
+
+jobs:
+  capture:
+    if: ${{ github.event.repository.private == false && github.ref_type == 'branch' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.capture-artifact.outputs.artifact-id }}
+      failed: ${{ steps.capture.outputs.failed }}
+    steps:
+      - name: Validate workflow inputs
+        env:
+          ADAPTER: ${{ inputs.adapter }}
+          PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          if [[ ! "$ADAPTER" =~ ^[a-z0-9][a-z0-9-]{0,79}$ || "$ADAPTER" == all ]]; then
+            echo "::error::Use one wasm.fyi adapter or adapter-backend ID."
+            exit 2
+          fi
+          case "$PUBLISH" in
+            none|wasm.fyi) ;;
+            *) echo "::error::Set publish to none or wasm.fyi."; exit 2 ;;
+          esac
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: wasm-fyi/wasm.fyi
+          ref: c779f45f83b073bcd7340052a03d90ec081caf8e
+          path: registry
+          persist-credentials: false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: wasm-fyi/glorp
+          ref: 9f4f76ce5c973c59bdcbaac225a0d22c5be3c100
+          path: glorp
+          sparse-checkout: |
+            /manifest.json
+            /v*/workloads/*/*/out.wasm
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: registry/cli/go.mod
+          cache: false
+      - name: Check Glorp on the requested adapter
+        id: capture
+        env:
+          ADAPTER: ${{ inputs.adapter }}
+        shell: bash
+        run: |
+          (cd registry/cli && go build -trimpath -o "$RUNNER_TEMP/wasmfyi" ./cmd/wasmfyi)
+          "$RUNNER_TEMP/wasmfyi" adapters --adapters registry/engines build "$ADAPTER"
+          status=0
+          "$RUNNER_TEMP/wasmfyi" test -e "$ADAPTER" -c public --adapters registry/engines \
+            --corpora-dir glorp --origin http://127.0.0.1:1 --timeout 30s --json > "$RUNNER_TEMP/checks.json" || status=$?
+          if (( status > 1 )); then exit "$status"; fi
+
+          jq -e --slurpfile manifest glorp/manifest.json '
+            .interrupted == false and (.suites | length) == 1 and
+            ([.suites[0].tests[] | select(.status != "pass" and .status != "fail")] | length) == 0 and
+            .passed + .failed == $manifest[0].count and
+            ([.suites[0].tests[].workload] | sort) == ([$manifest[0].workloads[].id] | sort) and
+            (any(.suites[0].tests[]; (.error // "") | startswith("adapter unavailable") or startswith("artifact:"))) == false
+          ' "$RUNNER_TEMP/checks.json" > /dev/null
+
+          manifest_sha=$(sha256sum glorp/manifest.json | cut -d ' ' -f 1)
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg repository_id "$GITHUB_REPOSITORY_ID" \
+            --arg commit "$GITHUB_SHA" --arg ref "$GITHUB_REF" \
+            --arg registry_commit "$(git -C registry rev-parse HEAD)" --arg corpus_commit "$(git -C glorp rev-parse HEAD)" \
+            --arg manifest_sha256 "$manifest_sha" --arg platform "$RUNNER_OS/$RUNNER_ARCH" \
+            --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            --slurpfile checks "$RUNNER_TEMP/checks.json" \
+            '{schema:1, $repository, $repository_id, $commit, $ref, $registry_commit, $corpus_commit, $manifest_sha256, $platform,
+              $run_id, $run_attempt, adapter:$checks[0].suites[0].engine, results:$checks[0]}' > "$RUNNER_TEMP/report.json"
+          echo "failed=$(jq -r .failed "$RUNNER_TEMP/checks.json")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: capture-artifact
+        with:
+          name: glorp-results-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.adapter }}
+          path: ${{ runner.temp }}/report.json
+          if-no-files-found: error
+
+  publish:
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      receipt_url: ${{ steps.receipt.outputs.url }}
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          artifact-ids: ${{ needs.capture.outputs.artifact_id }}
+          path: sealed-report
+      - name: Attest the exact report bytes
+        id: attest
+        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26 # v4.1.0
+        with:
+          subject-path: sealed-report/report.json
+      - name: Package signed report
+        id: package
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        shell: bash
+        run: |
+          python3 - "$BUNDLE_PATH" <<'PY'
+          import base64
+          import json
+          import sys
+          from pathlib import Path
+
+          report = Path("sealed-report/report.json").read_bytes()
+          bundle = json.loads(Path(sys.argv[1]).read_bytes())
+          Path("sealed-report/submission.json").write_text(json.dumps({
+              "report": base64.b64encode(report).decode("ascii"), "attestation": bundle
+          }))
+          PY
+      - name: Submit to wasm.fyi
+        if: ${{ inputs.publish == 'wasm.fyi' }}
+        id: receipt
+        shell: bash
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 90 --retry 3 \
+            --header 'Content-Type: application/json' --data-binary @sealed-report/submission.json \
+            --output sealed-report/receipt.json https://wasm.fyi/api/v1/ci-results || {
+              if [[ -f sealed-report/receipt.json ]]; then cat sealed-report/receipt.json; fi
+              exit 1
+            }
+          digest=$(sha256sum sealed-report/report.json | cut -d ' ' -f 1)
+          path=$(jq -er --arg digest "$digest" '
+            select(.verified == true and .sha256 == $digest) | .receipt_path |
+            select(. == ("/api/v1/ci-results/" + $digest))
+          ' sealed-report/receipt.json)
+          printf 'url=https://wasm.fyi%s\n' "$path" >> "$GITHUB_OUTPUT"
+          printf '[Verified Glorp results](https://wasm.fyi%s)\n' "$path" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain signed report
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: glorp-proof-${{ github.run_id }}-${{ github.run_attempt }}-${{ inputs.adapter }}
+          path: sealed-report/
+          if-no-files-found: error
+      - name: Mark failed workload checks
+        if: ${{ needs.capture.outputs.failed != '0' }}
+        run: |
+          echo "::error::One or more Glorp checks failed. See the signed report artifact."
+          exit 1

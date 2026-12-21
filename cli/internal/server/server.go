@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -29,6 +30,8 @@ type Config struct {
 	TrustedProxies string
 	DataDir        string
 	AnalyticsDir   string
+	CIResultsDir   string
+	CITrustedRoot  string
 	AdaptersDir    string
 	CorporaDir     string
 	MachinesDir    string
@@ -63,6 +66,7 @@ type Server struct {
 	features  []byte
 	startedAt time.Time
 	dash      *dashboard
+	ci        *ciResults
 }
 
 // New constructs a Server and loads the initial dataset immediately.
@@ -77,6 +81,17 @@ func New(cfg Config) (*Server, error) {
 	}
 	if err := s.enableDashboard(); err != nil {
 		log.Printf("dashboard analytics disabled: %v", err)
+	}
+	if cfg.CIResultsDir != "" {
+		if s.dash == nil {
+			return nil, errors.New("CI submissions require the admin dashboard")
+		}
+		ci, err := newCIResults(cfg.CIResultsDir, cfg.CITrustedRoot)
+		if err != nil {
+			_ = s.Close()
+			return nil, err
+		}
+		s.ci = ci
 	}
 	return s, nil
 }
@@ -247,6 +262,8 @@ func (s *Server) Handler() http.Handler {
 
 	// Live + baked v1 JSON API endpoints for LLMs, bots, CLI, and 3rd parties
 	mux.HandleFunc("/api/v1/", s.handleAPI)
+	mux.HandleFunc(ciPath, s.handleCIResults)
+	mux.HandleFunc(ciPath+"/", s.handleCIResults)
 
 	// Machine-readable LLM summaries, OpenAPI spec, and dynamic sitemap
 	mux.HandleFunc("/openapi.json", func(w http.ResponseWriter, r *http.Request) {
@@ -730,8 +747,8 @@ func geomeanRaw(xs []float64) (float64, bool) {
 	return mathRound2(mathExp(sum / float64(len(xs)))), true
 }
 
-func mathLog(x float64) float64   { return float64(mathLog64(x)) }
-func mathExp(x float64) float64   { return float64(mathExp64(x)) }
+func mathLog(x float64) float64    { return float64(mathLog64(x)) }
+func mathExp(x float64) float64    { return float64(mathExp64(x)) }
 func mathRound2(x float64) float64 { return float64(int64(x*100+0.5)) / 100 }
 
 func buildLLMsTxt(ds *data.Dataset, precomputed map[string]map[string]*data.MachineSummary) (short, full []byte) {
@@ -1207,6 +1224,7 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 
 		p := r.URL.Path
 		skipGzip := strings.HasPrefix(p, "/api/admin/") ||
+			p == ciPath || strings.HasPrefix(p, ciPath+"/") ||
 			strings.HasPrefix(p, "/auth/") ||
 			strings.HasSuffix(p, ".png") ||
 			strings.HasSuffix(p, ".wasm") ||

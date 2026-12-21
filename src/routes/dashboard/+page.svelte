@@ -92,6 +92,50 @@
 	let bw = $state<Bandwidth>({ window: '1d', step: 900000, series: [], down: 0, up: 0, prevDown: 0, prevUp: 0, peakDown: 0 });
 	let sys = $state<SystemInfo | null>(null);
 
+	type CIAllowlist = { enabled: boolean; repositories: { repository: string; id: string; approved_by: string }[] };
+	let ciAllowlist = $state<CIAllowlist | null>(null);
+	let ciRepository = $state('');
+	let ciError = $state('');
+	let ciSaving = $state(false);
+
+	async function readCIAllowlist(signal?: AbortSignal) {
+		const response = await fetch('/api/admin/ci-allowlist', { signal, credentials: 'same-origin', cache: 'no-store' });
+		if (!response.ok) throw new Error('Could not load the CI allowlist.');
+		ciAllowlist = await response.json();
+	}
+
+	$effect(() => {
+		if (!mounted || session.state !== 'in') return;
+		const abort = new AbortController();
+		void readCIAllowlist(abort.signal).catch((err) => {
+			if (!abort.signal.aborted) ciError = err.message;
+		});
+		return () => abort.abort();
+	});
+
+	async function editCIAllowlist(method: 'POST' | 'DELETE', repository: string) {
+		if (ciSaving) return;
+		ciSaving = true;
+		ciError = '';
+		try {
+			const response = await fetch('/api/admin/ci-allowlist', {
+				method,
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ repository })
+			});
+			const result = await response.json();
+			if (!response.ok) throw new Error(result.error || 'Could not update the CI allowlist.');
+			if (method === 'POST') ciRepository = '';
+			await readCIAllowlist();
+		} catch (err) {
+			ciError = err instanceof Error ? err.message : 'Could not update the CI allowlist.';
+		} finally {
+			ciSaving = false;
+		}
+	}
+
+
 	let live = $state<BwPoint[]>([]);
 	let liveRPS = $state<LiveRPS>({ total: 0, website: 0, programmatic: 0, bots: 0, errors: 0 });
 	let mapPings = $state<LivePing[]>([]);
@@ -881,7 +925,49 @@
 	</section>
 {/if}
 
+{#if session.state === 'in'}
+	<section class="panel ci-panel" aria-labelledby="ci-allowlist-title">
+		<h2 id="ci-allowlist-title">CI submission allowlist</h2>
+		<p class="note">Approve public GitHub repositories after reviewing their <a href="https://github.com/wasm-fyi/glorp/issues?q=is%3Aissue%20%22CI%20submission%20request%22">Glorp access request</a>.</p>
+		{#if ciAllowlist && !ciAllowlist.enabled}
+			<p class="note">Submission intake is disabled on this server.</p>
+		{/if}
+		{#if ciError}<p class="warn small" role="alert">{ciError}</p>{/if}
+		{#if ciAllowlist}
+			<form class="row ci-approval" onsubmit={(event) => { event.preventDefault(); void editCIAllowlist('POST', ciRepository.trim()); }}>
+				<label for="ci-repository">GitHub repository</label>
+				<input id="ci-repository" bind:value={ciRepository} placeholder="owner/repository" maxlength="140" required />
+				<button class="btn-small" disabled={ciSaving || !ciRepository.trim()}>Approve</button>
+			</form>
+			{#if ciAllowlist.repositories.length}
+				<ul class="ci-repositories">
+					{#each ciAllowlist.repositories as repo (repo.repository)}
+						<li class="row">
+							<a class="mono" href={'https://github.com/' + repo.repository}>{repo.repository}</a>
+							<span class="note">Approved by {repo.approved_by}</span>
+							<button class="btn-small" disabled={ciSaving} onclick={() => editCIAllowlist('DELETE', repo.repository)}
+								aria-label={'Revoke ' + repo.repository}>Revoke</button>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="note">No repositories approved.</p>
+			{/if}
+		{:else if !ciError}
+			<p class="note" role="status">Loading approved repositories…</p>
+		{:else}
+			<button class="btn-small" onclick={() => { ciError = ''; void readCIAllowlist().catch((err) => { ciError = err.message; }); }}>Retry</button>
+		{/if}
+	</section>
+{/if}
+
 <style>
+	.ci-panel { margin-top: 1rem; }
+	.ci-approval { flex-wrap: wrap; }
+	.ci-approval input { font: inherit; color: inherit; background: transparent; border: 1px solid var(--g5, #888); border-radius: 4px; padding: 0.35rem 0.5rem; }
+	.ci-repositories { list-style: none; padding: 0; margin-bottom: 0; }
+	.ci-repositories li { flex-wrap: wrap; padding: 0.35rem 0; }
+
 	h1 {
 		font-size: 20px;
 		font-weight: 600;
