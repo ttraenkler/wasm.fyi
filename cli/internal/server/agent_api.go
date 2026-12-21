@@ -1062,6 +1062,7 @@ func buildSitemapXML(ds *data.Dataset, adaptersDir string) []byte {
 		{"/", "1.0"},
 		{"/benchmarks/", "0.9"},
 		{"/features/", "0.9"},
+		{"/history/", "0.8"},
 		{"/runtimes/", "0.9"},
 		{"/compare/", "0.8"},
 		{"/health/", "0.5"},

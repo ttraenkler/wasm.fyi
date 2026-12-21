@@ -5,7 +5,14 @@ set -eu
 umask 077
 
 fail() { printf 'wasmfyi: %s\n' "$*" >&2; exit 1; }
-for tool in curl tar awk uname mktemp; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"; done
+for tool in curl tar awk uname mktemp tr; do command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"; done
+if command -v sha256sum >/dev/null 2>&1; then
+  checksum() { sha256sum "$1"; }
+elif command -v shasum >/dev/null 2>&1; then
+  checksum() { shasum -a 256 "$1"; }
+else
+  fail 'sha256sum or shasum is required'
+fi
 
 case "$(uname -s)" in
   Linux)  os=linux ;;
@@ -30,26 +37,22 @@ fetch() { curl --fail --silent --show-error --location --proto '=https' --tlsv1.
 
 fetch "$base/latest.txt" "$work/latest.txt"
 rev=$(tr -d '\r\n' < "$work/latest.txt")
-[ -n "$rev" ] || fail 'Invalid release revision'
+case "$rev" in *[!0-9a-f]*|'') fail 'Invalid release revision' ;; esac
+[ "${#rev}" -eq 40 ] || fail 'Invalid release revision'
 
 fetch "$base/$rev/SHA256SUMS" "$work/SHA256SUMS"
 pkg="wasmfyi-${os}-${arch}.tar.gz"
-fetch "$base/$rev/$pkg" "$work/$pkg"
-
 expected=$(awk -v name="$pkg" '$2 == name {print $1}' "$work/SHA256SUMS")
 [ -n "$expected" ] || fail "Checksum entry missing for $pkg"
-if command -v sha256sum >/dev/null 2>&1; then
-  actual=$(sha256sum "$work/$pkg" | awk '{print $1}')
-else
-  actual=$(shasum -a 256 "$work/$pkg" | awk '{print $1}')
-fi
+fetch "$base/$rev/$pkg" "$work/$pkg"
+actual=$(checksum "$work/$pkg" | awk '{print $1}')
 [ "$actual" = "$expected" ] || fail "Checksum mismatch for $pkg"
 
-tar -xzf "$work/$pkg" -C "$work"
+tar -xzf "$work/$pkg" -C "$work" bin/wasmfyi
 chmod 755 "$work/bin/wasmfyi"
 mv -f "$work/bin/wasmfyi" "$install_root/bin/wasmfyi"
 
 printf '\nInstalled wasmfyi (%s)\n\n' "$("$install_root/bin/wasmfyi" version)"
-printf 'Add to your PATH:\n  export PATH="%s/bin:$PATH"\n\n' "$install_root"
-printf 'Get started:\n  wasmfyi doctor\n  wasmfyi sync\n  wasmfyi run -e v8,wazero -c kernels/image-blur\n'
+printf "Add to your PATH:\n  export PATH=\"%s/bin:\$PATH\"\n\n" "$install_root"
+printf 'Get started:\n  wasmfyi --help\n  wasmfyi doctor\n'
 printf 'Uninstall anytime:\n  wasmfyi uninstall\n'
