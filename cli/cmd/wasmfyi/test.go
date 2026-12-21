@@ -36,12 +36,19 @@ type engineChecks struct {
 	DurationMS float64         `json:"duration_ms"`
 }
 
+type workloadTimes struct {
+	Min  float64 `json:"min"`
+	Mean float64 `json:"mean"`
+	Max  float64 `json:"max"`
+}
+
 type workloadTestReport struct {
-	Suites      []engineChecks `json:"suites"`
-	Passed      int            `json:"passed"`
-	Failed      int            `json:"failed"`
-	Interrupted bool           `json:"interrupted"`
-	DurationMS  float64        `json:"duration_ms"`
+	Suites          []engineChecks `json:"suites"`
+	Passed          int            `json:"passed"`
+	Failed          int            `json:"failed"`
+	Interrupted     bool           `json:"interrupted"`
+	DurationMS      float64        `json:"duration_ms"`
+	WorkloadTimesMS *workloadTimes `json:"workload_times_ms,omitempty"`
 }
 
 func cmdTest(args []string) int {
@@ -154,7 +161,7 @@ func cmdTest(args []string) int {
 func runWorkloadTests(ctx context.Context, targets []adapter.Target, workloads []corpus.Workload, origin string, timeout time.Duration, verbose, jsonOut bool) int {
 	start := time.Now()
 	report := workloadTestReport{Suites: make([]engineChecks, 0, len(targets))}
-	passedSuites, failedSuites := 0, 0
+	passedEngines, failedEngines := 0, 0
 	artifacts := make(map[string]error, len(workloads))
 
 	if !jsonOut {
@@ -216,9 +223,9 @@ func runWorkloadTests(ctx context.Context, targets []adapter.Target, workloads [
 		report.Suites = append(report.Suites, suite)
 		switch suite.Status {
 		case "pass":
-			passedSuites++
+			passedEngines++
 		case "fail":
-			failedSuites++
+			failedEngines++
 		}
 		if !jsonOut {
 			ui.FinishProgress(os.Stdout)
@@ -227,6 +234,7 @@ func runWorkloadTests(ctx context.Context, targets []adapter.Target, workloads [
 	}
 	report.Interrupted = ctx.Err() != nil
 	report.DurationMS = float64(time.Since(start)) / float64(time.Millisecond)
+	report.WorkloadTimesMS = summarizeWorkloadTimes(report.Suites)
 	if jsonOut {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
@@ -234,9 +242,14 @@ func runWorkloadTests(ctx context.Context, targets []adapter.Target, workloads [
 			ui.Fatal("write test report: %v", err)
 		}
 	} else {
-		fmt.Printf("\n%-8s %s\n", ui.Bold("Suites"), testCounts(passedSuites, failedSuites, len(targets)))
-		fmt.Printf("%-8s %s\n", ui.Bold("Tests"), testCounts(report.Passed, report.Failed, len(targets)*len(workloads)))
-		fmt.Printf("%-8s %s\n", ui.Bold("Time"), ui.FormatDurationNs(report.DurationMS*1e6))
+		fmt.Println()
+		printTestSummary("Engines", testCounts(passedEngines, failedEngines, len(targets)))
+		printTestSummary("Workloads", testCounts(report.Passed, report.Failed, len(targets)*len(workloads)))
+		printTestSummary("Time", ui.FormatDurationNs(report.DurationMS*1e6)+" total")
+		if times := report.WorkloadTimesMS; times != nil {
+			printTestSummary("Workload time", fmt.Sprintf("%s min, %s mean, %s max",
+				ui.FormatDurationNs(times.Min*1e6), ui.FormatDurationNs(times.Mean*1e6), ui.FormatDurationNs(times.Max*1e6)))
+		}
 	}
 	if report.Interrupted {
 		return 130
@@ -245,6 +258,35 @@ func runWorkloadTests(ctx context.Context, targets []adapter.Target, workloads [
 		return 1
 	}
 	return 0
+}
+
+func summarizeWorkloadTimes(suites []engineChecks) *workloadTimes {
+	var times workloadTimes
+	var sum float64
+	count := 0
+	for _, suite := range suites {
+		for _, check := range suite.Tests {
+			if check.Status == "interrupted" {
+				continue
+			}
+			if count == 0 {
+				times.Min = check.DurationMS
+			}
+			times.Min = min(times.Min, check.DurationMS)
+			times.Max = max(times.Max, check.DurationMS)
+			sum += check.DurationMS
+			count++
+		}
+	}
+	if count == 0 {
+		return nil
+	}
+	times.Mean = sum / float64(count)
+	return &times
+}
+
+func printTestSummary(label, value string) {
+	fmt.Printf("%s %s\n", ui.Bold(fmt.Sprintf("%-13s", label)), value)
 }
 
 func printEngineChecks(suite engineChecks, verbose bool) {
