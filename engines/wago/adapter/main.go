@@ -62,6 +62,10 @@ func main() {
 	backend := flag.String("backend", "go", "backend id")
 	flag.Parse()
 
+	if os.Getenv("WAGO_GC_PROFILE") == "" {
+		_ = os.Setenv("WAGO_GC_PROFILE", "sluice")
+	}
+
 	cfg := wago.NewRuntimeConfig().
 		WithDeferBoundsChecks(true).
 		WithFunctionWorkers(1)
@@ -130,6 +134,9 @@ func main() {
 				continue
 			}
 			var instOpts wago.InstantiateOptions
+			if p := os.Getenv("WAGO_GC_PROFILE"); p == "" || p == "sluice" {
+				instOpts.GC.Profile = wago.GCProfileSluice
+			}
 			if req.Imports == "host_bench" {
 				imports := wago.NewImports()
 				imports.HostFunc("env", "host_id", func(x int32) int32 { return x })
