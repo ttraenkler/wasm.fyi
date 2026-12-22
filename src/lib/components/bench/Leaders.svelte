@@ -12,9 +12,9 @@
 
 	const rankingNote = 'Places rank measured means; overlapping uncertainty is not a clear lead';
 	const leaders = $derived([
-		{ ...leader(ui.scope, 'Fastest execution', 'lat', 3, 'steady'), overview: null, points: [rankingNote] },
-		{ ...endToEndLeader(ui.scope, 'Fastest cold start'), overview: null, points: [rankingNote, 'Module load + instantiate + first call (bytes → first result); fair across eager and lazy runtimes.'] },
+		{ ...leader(ui.scope, 'Fastest eager compile', 'lat', 0, 'compile'), overview: null, points: [rankingNote, 'Eager compilers only — lazy/tiered backends that defer codegen to first call are excluded. Transpiler timings include native compilation.'] },
 		{ ...leader(ui.scope, 'Fastest instantiation', 'lat', 1, 'inst'), overview: null, points: [rankingNote] },
+		{ ...endToEndLeader(ui.scope, 'Fastest cold start'), overview: null, points: [rankingNote, 'Module load + instantiate + first call (bytes → first result); fair across eager and lazy runtimes.'] },
 		{ ...leader(ui.scope, 'Lowest average RSS', 'mem', 3, 'rss'), overview: 'mem' as OvKey,
 			points: [
                 'Arithmetic mean of available compile, instantiate, first-call and steady run peak RSS measurements',
@@ -22,7 +22,7 @@
                 'Equal weight per measured workload-phase; missing measurements are omitted',
                 'Transpiler compile peaks use max(transpiler, compiler); phase peaks are averaged, not added'
 			] },
-		{ ...leader(ui.scope, 'Fastest eager compile', 'lat', 0, 'compile'), overview: null, points: [rankingNote, 'Eager compilers only — lazy/tiered backends that defer codegen to first call are excluded. Transpiler timings include native compilation.'] }
+		{ ...leader(ui.scope, 'Fastest execution', 'lat', 3, 'steady'), overview: null, points: [rankingNote] }
 	]);
 	const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 	const cards = $derived(leaders.map((l): LeaderCard => {
