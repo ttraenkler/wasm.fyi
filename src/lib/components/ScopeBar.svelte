@@ -13,7 +13,7 @@
 	import { untrack } from 'svelte';
 	import { datasetView } from '$lib/api/view.svelte';
 	import { ui } from '$lib/state.svelte';
-	import { featureSupport } from '$lib/feature-support.svelte';
+	import { featureSupport, type WasmSpec } from '$lib/feature-support.svelte';
 	import Swatch from './Swatch.svelte';
 	import Seg from './Seg.svelte';
 	import { exclusions, resetScope, selectExec, soloRuntime, toggleRuntime } from '$lib/runtime-scope';
@@ -264,6 +264,12 @@
 		{#if langs.length > 1}
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}
+		<Seg
+			options={[['all', 'Any Wasm'], ['1.0', 'Wasm 1.0'], ['2.0', 'Wasm 2.0'], ['3.0', 'Wasm 3.0']] as [WasmSpec, string][]}
+			value={ui.wasmSpec}
+			onselect={(v) => (ui.wasmSpec = v as WasmSpec)}
+			label="Wasm version"
+		/>
 		<span class="tray-acts">
 			{#if ui.order.length}<button class="reset" onclick={() => (ui.order = [])}>Reset order</button>{/if}
 			<button class="reset" onclick={() => (ui.hide = {})}>Show all</button>
