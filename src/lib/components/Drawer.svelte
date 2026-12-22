@@ -16,7 +16,8 @@
 	import { siteHref } from '$lib/links';
 	import { COMPAT, CORPUS_FEATS, FEATURE_ROWS, FLAGS, FT } from '$lib/data/features';
 	import { runtimeFeatureTrack } from '$lib/support';
-	import { CB, CFG, MACH, runtimeRegistry, langOf } from '$lib/data/runtimes';
+	import { CB, CFG, MACH, runtimeRegistry, langOf, isLazyCompile } from '$lib/data/runtimes';
+	import { featurePerf, visibleFeaturePerfEngines } from '$lib/feature-perf.svelte';
 	import { heatCount } from '$lib/heat';
 	import { familyCohort } from '$lib/feature-values';
 	import {featureAverage} from '$lib/feature-values';
@@ -987,6 +988,97 @@
 	const workload = $derived.by(() => {
 		if (d?.type !== 'workload') return null;
 		const s = ui.scope;
+		if (d.b.startsWith('feature-perf/')) {
+			const payload = featurePerf.payload;
+			if (!payload) return null;
+			const parts = d.b.split('/');
+			const fid = parts[1];
+			const wid = parts.slice(2).join('/');
+			const feat = payload.features.find((f) => f.id === fid);
+			const wl = feat?.workloads.find((w) => w.id === wid);
+			if (!feat || !wl) return null;
+			const visible = visibleFeaturePerfEngines(payload, s.hide);
+			const rows = visible.map(({ cfg, row }) => {
+				const cell = row.features[fid]?.workloads[wid];
+				const ok = cell?.status === 'ok';
+				const compile = ok && !isLazyCompile(cfg) && cell.compile_ms != null && cell.compile_ms > 0 ? cell.compile_ms : null;
+				const steady = ok && cell.steady_ms != null && cell.steady_ms > 0 ? cell.steady_ms : null;
+				return { c: cfg, ok, values: { compile, steady, rss: null } as Record<WlMetricId, number | null> };
+			});
+			const passing = rows.filter((r) => r.ok).length;
+			const metrics = WL_METRICS.filter((m) => m.id !== 'rss').map((m) => {
+				const places = rows
+					.flatMap((r) => {
+						const v = r.values[m.id];
+						return v != null && v > 0 ? [{ c: r.c, v, label: fmtU(v, m.unit) }] : [];
+					})
+					.sort((a, z) => a.v - z.v)
+					.map((p, i) => ({ ...p, place: i + 1 }));
+				let plot: {
+					loL: string;
+					hiL: string;
+					q1X: number;
+					boxW: number;
+					medX: number;
+					dots: { c: Cfg; cx: number; label: string }[];
+					bands: { c: Cfg; x: number; w: number; label: string }[];
+				} | null = null;
+				if (places.length) {
+					const lo = places[0].v;
+					const hi = places[places.length - 1].v;
+					const q1 = places[Math.floor(places.length * 0.25)].v;
+					const med = places[Math.floor(places.length * 0.5)].v;
+					const q3 = places[Math.floor(places.length * 0.75)].v;
+					const X = (v: number) => (hi <= lo ? 170 : 10 + 320 * (Math.log(v / lo) / Math.log(hi / lo)));
+					const dots = places.map((p) => ({ c: p.c, cx: X(p.v), label: p.label }));
+					const bands = dots.map((pt, i) => {
+						const x0 = i === 0 ? 0 : (dots[i - 1].cx + pt.cx) / 2;
+						const x1 = i === dots.length - 1 ? 340 : (pt.cx + dots[i + 1].cx) / 2;
+						return { c: pt.c, x: x0, w: Math.max(1, x1 - x0), label: pt.label };
+					});
+					plot = {
+						loL: places[0].label,
+						hiL: places[places.length - 1].label,
+						q1X: X(q1),
+						boxW: Math.max(2, X(q3) - X(q1)),
+						medX: X(med),
+						dots,
+						bands
+					};
+				}
+				return { ...m, places, plot };
+			});
+			const defaultCfg = metrics.find((m) => m.id === 'steady')?.places[0]?.c ?? metrics.find((m) => m.places.length)?.places[0]?.c ?? null;
+			const activeCfg = (workloadHover ? visible.find((x) => x.cfg.id === workloadHover)?.cfg : null) ?? defaultCfg;
+			const repoSubpath = `corpora/feature-perf/${fid}/${wid}`;
+			const folderHref = `${REPO}/tree/main/${repoSubpath}`;
+			const wasmHref = `${REPO}/blob/main/${repoSubpath}/out.wasm`;
+			const metaName = FEATURE_ROWS.find((f) => f.id === fid)?.name ?? feat.name;
+			const about: { k: string; v: string; copy?: string; fine?: boolean; href?: string | null; ext?: boolean }[] = [
+				{ k: 'Feature', v: metaName },
+				{ k: 'Spec', v: feat.spec },
+				{ k: 'Kind', v: wl.kind === 'instruction-stress' ? 'Instruction stress' : 'Real-world kernel' },
+				{ k: 'Passing', v: `${passing} / ${rows.length} shown runtimes` },
+				{ k: 'Source', v: `${repoSubpath}/`, href: folderHref, ext: true },
+				{ k: 'Wasm binary', v: 'out.wasm', href: wasmHref, ext: true },
+				...(wl.bytes > 0 ? [{ k: 'Module size', v: `${(wl.bytes / 1024).toFixed(1)} KiB (${n0(wl.bytes)} B)` }] : [])
+			];
+			return {
+				isFeaturePerf: true,
+				b: { id: d.b, purpose: wl.description || '', artifactSha256: '' },
+				kicker: `${feat.spec} · ${metaName}`,
+				title: wl.name,
+				machine: MACH[s.machine].l,
+				passing,
+				total: rows.length,
+				metrics,
+				activeCfg,
+				folderHref,
+				wasmHref,
+				engines: [],
+				about
+			};
+		}
 		const b = ALLB.find((x) => x.id === d.b) ?? viewData.catalogue.find((x) => x.id === d.b);
 		if (!b) return null;
 		const vis = CFG.filter((c) => isVisible(s, c));
@@ -1065,6 +1157,7 @@
 			source: viewData.hosts[s.machine].configurations[c.id]?.source
 		}));
 		return {
+			isFeaturePerf: false,
 			b,
 			kicker: b.group ? `Workload · ${b.group}` : 'Workload',
 			title: workloadName(b.id),
@@ -1770,7 +1863,7 @@
 												aria-label="{band.c.rt} {band.c.be}: {band.label}"
 												onmouseenter={() => (workloadHover = band.c.id)}
 												onclick={() => {
-													if (m.cellMetric) {
+													if (!workload.isFeaturePerf && m.cellMetric) {
 														ui.drawer = { type: 'cell', b: workload.b.id, c: band.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
 													} else {
 														ui.openProfile(band.c.rt, band.c.id);
@@ -1779,7 +1872,7 @@
 												onkeydown={(e) => {
 													if (e.key === 'Enter' || e.key === ' ') {
 														e.preventDefault();
-														if (m.cellMetric) {
+														if (!workload.isFeaturePerf && m.cellMetric) {
 															ui.drawer = { type: 'cell', b: workload.b.id, c: band.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
 														} else {
 															ui.openProfile(band.c.rt, band.c.id);
@@ -1820,7 +1913,11 @@
 												class:hl={workload.activeCfg?.id === first.c.id}
 												onmouseenter={() => (workloadHover = first.c.id)}
 												onclick={() => {
-													ui.drawer = { type: 'cell', b: workload.b.id, c: first.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+													if (workload.isFeaturePerf) {
+														ui.openProfile(first.c.rt, first.c.id);
+													} else {
+														ui.drawer = { type: 'cell', b: workload.b.id, c: first.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+													}
 												}}
 											>
 												<span class="mono wl-val">{first.label}</span>
@@ -1842,7 +1939,11 @@
 													class:hl={workload.activeCfg?.id === p.c.id}
 													onmouseenter={() => (workloadHover = p.c.id)}
 													onclick={() => {
-														ui.drawer = { type: 'cell', b: workload.b.id, c: p.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+														if (workload.isFeaturePerf) {
+															ui.openProfile(p.c.rt, p.c.id);
+														} else {
+															ui.drawer = { type: 'cell', b: workload.b.id, c: p.c.id, m: m.cellMetric, cf: 1, back: { drawer: { type: 'workload', b: workload.b.id }, label: workload.title } };
+														}
 													}}
 												>
 													<span class="mono micro fg3">{ordinal(p.place)}</span>
@@ -1922,8 +2023,13 @@
 		{/if}
 		{#if workload}
 			<div class="foot">
-				<a class="primary" href={siteHref(benchHref(workload.b.id))}>Open benchmark page</a>
-				<RunLocally workloads={[workload.b.id]} engines={workload.engines} artifact={workload.b.artifactSha256 || undefined} pinned />
+				{#if workload.isFeaturePerf}
+					{#if workload.folderHref}<a class="primary" href={workload.folderHref} target="_blank" rel="noopener noreferrer">Open source on GitHub ↗</a>{/if}
+					{#if workload.wasmHref}<a class="outline" href={workload.wasmHref} target="_blank" rel="noopener noreferrer">View out.wasm ↗</a>{/if}
+				{:else}
+					<a class="primary" href={siteHref(benchHref(workload.b.id))}>Open benchmark page</a>
+					<RunLocally workloads={[workload.b.id]} engines={workload.engines} artifact={workload.b.artifactSha256 || undefined} pinned />
+				{/if}
 			</div>
 		{/if}
 	</div>

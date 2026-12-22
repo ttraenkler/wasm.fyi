@@ -290,7 +290,7 @@
 			{sortBy}
 			onsort={(c) => sortClick(c.id)}
 			align="right"
-			labelWidth="260px"
+			labelWidth="280px"
 			skeleton={loading}
 		>
 			{#each grouped as t (t.tier)}
@@ -334,16 +334,30 @@
 						</tr>
 						{#if expanded[f.g.id]}
 							{#each f.workloadRows as wr (wr.wl.id)}
-								<tr class="subrow">
+								{@const wlKey = `feature-perf/${f.g.id}/${wr.wl.id}`}
+								<tr class="subrow" class:wl-active={ui.drawer?.type === 'workload' && ui.drawer.b === wlKey}>
 									<td class="stick item sub-item">
-										<span class="wname" title={wr.wl.description}>{wr.wl.name}</span>
-										<span class="kind-tag">{wr.wl.kind === 'instruction-stress' ? 'stress' : 'kernel'}</span>
+										<div class="sub-line">
+											<button
+												class="wname-btn"
+												title={wr.wl.description}
+												onclick={() => ui.openWorkload(wlKey)}
+											>
+												<span class="wname">{wr.wl.name}</span>
+											</button>
+											<span class="kind-tag">{wr.wl.kind === 'instruction-stress' ? 'stress' : 'kernel'}</span>
+										</div>
 									</td>
 									{#each wr.cells as x, k (k)}
 										<td class="p0" style:background={x.bg}>
-											<div class="wcell mono sub-val" style:color={x.color} data-tip-card={x.tip}>
+											<button
+												class="cellbtn wcell mono sub-val"
+												style:color={x.color}
+												data-tip-card={x.tip}
+												onclick={() => ui.openWorkload(wlKey)}
+											>
 												{x.text}
-											</div>
+											</button>
 										</td>
 									{/each}
 								</tr>
@@ -457,9 +471,21 @@
 	}
 	.sub-item {
 		padding: 4px 12px 4px 28px;
+	}
+	.sub-line {
 		display: flex;
 		align-items: center;
 		gap: 6px;
+		width: 100%;
+		min-width: 0;
+	}
+	.wname-btn {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		flex: 1;
+		text-align: left;
+		cursor: pointer;
 	}
 	.wname {
 		font-size: 11.5px;
@@ -467,6 +493,15 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.wname-btn:hover .wname,
+	tr.wl-active .wname {
+		color: var(--fg);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	tr.wl-active td.stick {
+		background: var(--bg3);
 	}
 	.kind-tag,
 	.lazy-tag {

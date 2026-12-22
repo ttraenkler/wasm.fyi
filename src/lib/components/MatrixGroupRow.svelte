@@ -67,18 +67,30 @@
 	td.stick.grp {
 		background: var(--bg3);
 		padding: 4px 12px;
+		overflow: hidden;
 	}
 	.grp-btn {
 		display: flex;
 		gap: 8px;
 		align-items: baseline;
 		text-align: left;
+		width: 100%;
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
 	}
 	.caret {
 		width: 10px;
+		flex-shrink: 0;
 	}
 	.w6 {
 		font-weight: 600;
+		flex-shrink: 0;
+	}
+	.cnt {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		min-width: 0;
 	}
 	.gcell {
 		padding: 4px 10px;
