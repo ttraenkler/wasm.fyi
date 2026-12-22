@@ -41,6 +41,13 @@ jobs:
           ./bin/wasmfyi adapters build wazero
           ./bin/wasmfyi test -e v8,wazero -c calls,serialization/json-as-twitter-parse --verbose
 
+      - name: Verify a newly resolved Wazero release
+        run: |
+          python3 -m unittest discover -s scripts/tests -p test_engine_releases.py
+          python3 scripts/engine-releases.py plan --engine wazero --platform linux/amd64 --output "$RUNNER_TEMP/engine-releases.json"
+          python3 scripts/engine-releases.py verify wazero-compiler --lock "$RUNNER_TEMP/engine-releases.json" --output "$RUNNER_TEMP/release-report.json"
+          jq -e '.counts.pass > 0 and .release.version == .runtime_version' "$RUNNER_TEMP/release-report.json"
+
       - name: Type-check & build static frontend
         run: |
           pnpm install --frozen-lockfile

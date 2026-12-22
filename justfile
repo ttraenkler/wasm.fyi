@@ -45,6 +45,14 @@ corpora:
 features *args: cli
     ./bin/wasmfyi features run "$@"
 
+# Resolve the latest upstream releases and write a reproducible engine lock
+update-adapters *args:
+    python3 scripts/engine-releases.py plan --output .wasmfyi/local/engine-releases.json "$@"
+
+# Build one backend from its upstream release and run the feature probes
+verify-release *args: cli
+    python3 scripts/engine-releases.py verify "$@"
+
 # Run Go unit tests, corpus verification, and Svelte type-check
 test: cli
     cd cli && go test -v ./...

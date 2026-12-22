@@ -97,6 +97,22 @@ the live API (`/api/v1/*`, `/llms.txt`, `/corpora/manifest.json`) and the
 static SvelteKit 5 frontend (`build/`), caching and re-baking aggregates from
 compact JSON in `data/` (`wasm-fyi/data`).
 
+## Check upstream engine releases
+
+Resolve the latest upstream releases for the enabled adapters, or verify one
+native backend from its selected release.
+
+```sh
+just update-adapters --engine wazero
+just verify-release wazero-compiler --lock .wasmfyi/local/engine-releases.json
+```
+
+The release lock records the registry revision and upstream selection for each
+engine and platform. The verifier builds the selected adapter in a temporary
+directory, runs the feature probes, and checks the reported engine version and
+probe totals. Tracker uses the same resolver and setup scripts. JavaScriptCore
+uses the Safari milestone and stable WebKitGTK release archive mappings.
+
 ## Build & verify the corpus
 
 The baseline corpus contains **150 pure Wasm 1.0 (MVP) public workloads** (+ 150 private blind-holdout `scorp` workloads = 300 total, plus separate host-call FFI tests) and **34 single-shot Wasm spec feature conformance tests** (`corpora/features/`). Every `.wasm` binary is mechanically gated by `wasm-tools validate` and verified against reference oracles:

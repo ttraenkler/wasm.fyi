@@ -22,6 +22,7 @@
 		status: string;
 		phase?: string;
 		runtime_version?: string;
+		release?: { version?: string; note?: string };
 		detail?: string;
 		report?: { version: string; cases: Record<string, { status: Outcome }> };
 	};
@@ -123,7 +124,12 @@
 						<tr>
 							<th scope="row">{row.target}</th>
 							<td>{row.platform}</td>
-							<td class="version" title={row.runtime_version ?? row.report?.version}>{(row.runtime_version ?? row.report?.version) || '—'}</td>
+							<td class="version" title={row.release?.note ?? row.runtime_version ?? row.report?.version}>
+								{(row.runtime_version ?? row.report?.version) || '—'}
+								{#if row.release?.version && !((row.runtime_version ?? row.report?.version) || '').includes(row.release.version)}
+									<small class="fg2">Selected {row.release.version}</small>
+								{/if}
+							</td>
 							<td title={row.detail}>{statuses[row.status] ?? row.status}{row.phase ? ' · ' + row.phase : ''}</td>
 							<td>{row.report ? counts.pass : '—'}</td>
 							<td>{row.report ? counts.unsupported : '—'}</td>
@@ -150,4 +156,5 @@
 	th, td { padding: 5px 8px; border-bottom: 1px solid var(--line2); text-align: left; white-space: nowrap; }
 	thead { position: sticky; top: 0; background: var(--bg3); }
 	.version { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+	.version small { display: block; }
 </style>
