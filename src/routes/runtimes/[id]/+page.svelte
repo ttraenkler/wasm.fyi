@@ -45,7 +45,7 @@
 			const first = absOf(s, 'lat', c.id, 2)?.v ?? null;
 			const steady = absOf(s, 'lat', c.id, 3)?.v ?? null;
 			const startup = combinedLatency(s, c, [0, 1])?.total ?? null;
-			const e2e = combinedLatency(s, c, [0, 1, 2, 3])?.total ?? null;
+			const e2e = combinedLatency(s, c, [0, 1, 2])?.total ?? null;
 			const rss = absOf(s, 'mem', c.id, 2)?.v ?? absOf(s, 'mem', c.id, 3)?.v ?? null;
 			const cv = cov(c.id, s);
 			const ver = configVersion(s.machine, c.id);
@@ -54,12 +54,12 @@
 				ver,
 				passed: cv[0],
 				metrics: [
-					{ k: 'Compile', v: compile != null ? fmtU(compile, 'ms') : '—', r: rankOf(compile, (x) => absOf(s, 'lat', x.id, 0)?.v ?? null) },
+					{ k: 'Module load', v: compile != null ? fmtU(compile, 'ms') : '—', r: rankOf(compile, (x) => absOf(s, 'lat', x.id, 0)?.v ?? null) },
 					{ k: 'Instantiate', v: inst != null ? fmtU(inst, 'ms') : '—', r: rankOf(inst, (x) => absOf(s, 'lat', x.id, 1)?.v ?? null) },
 					{ k: 'Startup', v: startup != null ? fmtU(startup, 'ms') : '—', r: rankOf(startup, (x) => combinedLatency(s, x, [0, 1])?.total ?? null) },
 					{ k: 'First call', v: first != null ? fmtU(first, 'ms') : '—', r: rankOf(first, (x) => absOf(s, 'lat', x.id, 2)?.v ?? null) },
 					{ k: 'Steady', v: steady != null ? fmtU(steady, 'ms') : '—', r: rankOf(steady, (x) => absOf(s, 'lat', x.id, 3)?.v ?? null) },
-					{ k: 'End-to-end', v: e2e != null ? fmtU(e2e, 'ms') : '—', r: rankOf(e2e, (x) => combinedLatency(s, x, [0, 1, 2, 3])?.total ?? null) },
+					{ k: 'Cold start', v: e2e != null ? fmtU(e2e, 'ms') : '—', r: rankOf(e2e, (x) => combinedLatency(s, x, [0, 1, 2])?.total ?? null) },
 					{ k: 'Peak RSS', v: rss != null ? fmtU(rss, 'MiB') : '—', r: rankOf(rss, (x) => absOf(s, 'mem', x.id, 2)?.v ?? absOf(s, 'mem', x.id, 3)?.v ?? null) }
 				]
 			};

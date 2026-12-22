@@ -244,6 +244,30 @@ export const execOf = (c: Cfg): Exclude<Exec, 'all'> => {
 		: 'compiler';
 };
 
+/**
+ * Backends that defer codegen or bytecode translation out of module load (`compile`)
+ * into `first` call. They are still shown in the Module load column (badged `lazy`)
+ * and compete fairly in Cold start (`load + instantiate + first`), but are excluded
+ * from eager compilation leaderboards.
+ */
+const LAZY_COMPILE_BACKENDS = new Set([
+	'v8:default',
+	'jsc:default',
+	'jsc:omg',
+	'libwasm:jit',
+	'zwasm:jit',
+	'wasm3:interpreter',
+	'graalwasm:truffle-jit'
+]);
+
+export const isLazyCompile = (c: Pick<Cfg, 'rt' | 'be' | 'label'>): boolean => {
+	const be = (c.be || c.label || '').toLowerCase();
+	return LAZY_COMPILE_BACKENDS.has(`${c.rt.toLowerCase()}:${be}`);
+};
+
+export const LAZY_COMPILE_NOTE =
+	'Lazy compilation: this backend only parses/validates during module load and defers codegen to first call. Compare Cold start for an apples-to-apples startup measurement.';
+
 /** Implementation language of a runtime, derived from adapter.json. C and C++ form one group. */
 export const langOf = (c: Pick<Cfg, 'rt'>): string => {
 	const lang = getAdapter(c.rt)?.language ?? runtimeRegistry.find((r) => r.id === c.rt)?.lang ?? 'Other';

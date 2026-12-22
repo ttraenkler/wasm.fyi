@@ -7,7 +7,7 @@ import { aggregate } from './aggregates';
 import { viewCell, viewData } from './view-data';
 // Derived computations over the snapshot. Everything here is pure: callers pass
 // the comparison scope (machine, baseline, visible runtimes) explicitly.
-import { CB, CFG, FEATURE_CFG, MACH, WF, execOf, type Exec } from './data/runtimes';
+import { CB, CFG, FEATURE_CFG, MACH, WF, execOf, isLazyCompile, type Exec } from './data/runtimes';
 import { MET, OTM, UNIT } from './data/snapshot';
 import type { Bench, Cfg, CfgId, MachineId, MetricKey, OtMetricKey, RatioCi, Status } from './data/types';
 import { fmtU, fmtAverage, fmtUGroup, fx, n0, relative, type DeltaFormat } from './format';
@@ -245,7 +245,13 @@ export function seriesFmt(key: OtMetricKey, format: DeltaFormat = 'percent') {
 
 /** Headline leader for one aggregate: clear only when the 95% intervals do not overlap. */
 export function leader(s: Scope, label: string, group: PerfGroup, col: number, metric: MetricKey) {
-	const list = CFG.filter(c => viewData.applicationConfigurations.includes(c.id) && isVisible(s,c))
+	const list = CFG.filter(
+		(c) =>
+			viewData.applicationConfigurations.includes(c.id) &&
+			isVisible(s, c) &&
+			!compileExcluded(s, c, metric) &&
+			!(metric === 'compile' && isLazyCompile(c))
+	)
 		.map((c) => ({ c, x: aggregate(s, group, c.id, col) }))
 		.filter((e): e is { c: Cfg; x: NonNullable<ReturnType<typeof aggregate>> } => e.x != null && Number.isFinite(e.x.v) && e.x.v>0)
 		.sort((a, b) => a.x.v - b.x.v);
@@ -272,21 +278,21 @@ export function leader(s: Scope, label: string, group: PerfGroup, col: number, m
 	};
 }
 
-/** Headline end-to-end leader: compile + instantiate + first call + one steady call. */
-export function endToEndLeader(s: Scope, label = 'Fastest end-to-end') {
-	const dependencies = [...LATENCY_PHASES];
+/** Headline cold-start leader: module load + instantiate + first call (bytes to first result). */
+export function endToEndLeader(s: Scope, label = 'Fastest cold start') {
+	const dependencies: MetricKey[] = ['compile', 'inst', 'first'];
 	const list = CFG.filter((c) => viewData.applicationConfigurations.includes(c.id) && isVisible(s, c))
-		.map((c) => ({ c, x: combinedLatency(s, c, [0, 1, 2, 3]) }))
+		.map((c) => ({ c, x: combinedLatency(s, c, [0, 1, 2]) }))
 		.filter((entry): entry is { c: Cfg; x: NonNullable<ReturnType<typeof combinedLatency>> } => entry.x != null)
 		.sort((a, b) => a.x.total - b.x.total);
 	const values = fmtUGroup(list.map((entry) => entry.x.total), UNIT.lat);
 	const places = list.map(({ c, x }, i) => ({ place: i + 1, cfg: c, value: `~${values[i]}`, ratio: x.total / list[0].x.total }));
-	if (!list.length) return { label, metric: 'steady' as const, dependencies, places, clear: false as const, versus: 'No selected runtime has all four latency phases.' };
+	if (!list.length) return { label, metric: 'first' as const, dependencies, places, clear: false as const, versus: 'No selected runtime has module load, instantiation, and first-call measurements.' };
 	const [first, second] = list;
 	const clear = !!second && !!first.x.interval && !!second.x.interval && first.x.interval[1] < second.x.interval[0];
 	return {
 		label,
-		metric: 'steady' as const,
+		metric: 'first' as const,
 		dependencies,
 		places,
 		clear,

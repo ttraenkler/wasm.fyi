@@ -20,10 +20,10 @@ it('populates fastest cards from absolute values when the baseline is hidden',()
  }
  const e2e=endToEndLeader(scope);
  expect(e2e.places[0].cfg.id).toBe('U');
- expect(e2e.places[0].value).toBe('~4 µs');
+ expect(e2e.places[0].value).toBe('~3 µs');
 });
 
-it('requires every latency phase for the end-to-end card',()=>{
+it('requires load, instantiation, and first call for the cold-start card',()=>{
  const view=emptyView();view.applicationConfigurations=['G','U'];view.configurations.G='wago';view.configurations.U='w2c2-gcc';
  for(const id of ['G','U'] as const)view.hosts.m1.configurations[id]={runtime:id==='G'?'wago':'w2c2',version:'1',backend:'native'};
  datasetView.current=view;datasetView.generation++;
@@ -31,5 +31,5 @@ it('requires every latency phase for the end-to-end card',()=>{
  for(const metric of ['compile','inst','first','steady'])apiView.precomputed[aggregateKey(scope,metric)]={revision:'test',platform:'test',metric,participants:['wago','w2c2-gcc'],cards:[{engine:'wago',version:'1',backend:'native',value:1000,ratio:null,count:143},{engine:'w2c2-gcc',version:'1',backend:'native',value:metric==='first'?null:500,ratio:null,count:metric==='first'?0:143}]} satisfies CompactAggregate;
  const result=endToEndLeader(scope);
  expect(result.places.map((place)=>place.cfg.id)).toEqual(['G']);
- expect(result.places[0].value).toBe('~4 µs');
+ expect(result.places[0].value).toBe('~3 µs');
 });

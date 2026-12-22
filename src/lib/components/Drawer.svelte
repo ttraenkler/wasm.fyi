@@ -551,9 +551,9 @@
 		const e2e = group === 'lat' && col === -1;
  const startup=group==='lat'&&col===-2;
  const combined=e2e||startup;
- const phaseIndices=startup?[0,1]:[0,1,2,3];
+ const phaseIndices=startup?[0,1]:[0,1,2];
 		const unit = AGG_UNIT[group];
-		const label = startup?'Startup latency':e2e ? 'End-to-end' : OV[group].cols[col] ?? '';
+		const label = startup?'Startup latency':e2e ? 'Cold start' : OV[group].cols[col] ?? '';
 		const metric = combined ? null : AGG_METRICS[group][col];
 		const phase = (cid: CfgId, i: number) => (compileExcluded(s, CB[cid], AGG_METRICS.lat[i]!) ? null : (absOf(s, 'lat', cid, i) ?? null));
 		const summary = (cid: CfgId) => {
@@ -695,7 +695,7 @@
 		const value = (c: Cfg, m: (typeof metrics)[number]) => (compileExcluded(s, c, m.metric) ? null : (absOf(s, m.group, c.id, m.col)?.v ?? null));
 		const unit = { lat: 'ms', mem: 'MiB' } as const;
 		const startup = (c: Cfg) => { const parts = [0, 1].map((i) => (compileExcluded(s, c, ['compile', 'inst'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
-		const e2e = (c: Cfg) => { const parts = [0, 1, 2, 3].map((i) => (compileExcluded(s, c, ['compile', 'inst', 'first', 'steady'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
+		const e2e = (c: Cfg) => { const parts = [0, 1, 2].map((i) => (compileExcluded(s, c, ['compile', 'inst', 'first'][i]) ? null : (absOf(s, 'lat', c.id, i)?.v ?? null))); return parts.every((v) => v != null) ? (parts as number[]).reduce((a, b) => a + b, 0) : null; };
 		const place = (mine: number | null, all: (number | null)[]) => {
 			const ok = all.filter((v): v is number => v != null);
 			return mine == null || !ok.length ? null : { n: 1 + ok.filter((v) => v < mine).length, of: ok.length };
@@ -709,7 +709,7 @@
 				return { label: m.label, v: v == null ? '—' : fmtU(v, unit[m.group]), place: p ? `${ordinal(p.n)}/${p.of}` : '', top: p?.n === 1 && p.of > 1 };
 			});
 			const total = e2e(c), tp = place(total, visible.map(e2e));
-			tiles.splice(3, 0, { label: 'End-to-end', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
+			tiles.splice(3, 0, { label: 'Cold start', v: total == null ? '—' : fmtU(total, 'ms'), place: tp ? `${ordinal(tp.n)}/${tp.of}` : '', top: tp?.n === 1 && tp.of > 1 });
 			const sc = host.configurations[c.id]?.scorp;
 			if (sc?.confidence != null) {
 				const score = sc.confidence;
@@ -748,7 +748,7 @@
 			...metrics.slice(0, 2),
 			{ label: 'Startup', group: 'lat' as PerfGroup, col: -1, metric: 'startup', best: 'fastest' },
 			...metrics.slice(2, 3),
-			{ label: 'End-to-end', group: 'lat' as PerfGroup, col: -1, metric: 'e2e', best: 'fastest' },
+			{ label: 'Cold start', group: 'lat' as PerfGroup, col: -1, metric: 'e2e', best: 'fastest' },
 			...metrics.slice(3)
 		].flatMap((m) => {
 			const val = (c: Cfg) => (m.metric === 'startup' ? startup(c) : m.metric === 'e2e' ? e2e(c) : value(c, m));
@@ -969,7 +969,7 @@
 	});
 	type WlMetricId = 'compile' | 'steady' | 'rss';
 	const WL_METRICS: { id: WlMetricId; short: string; leader: string; unit: string; cellMetric: MetricKey }[] = [
-		{ id: 'compile', short: 'Compile', leader: 'Fastest compilation', unit: MET.compile.u, cellMetric: 'compile' },
+		{ id: 'compile', short: 'Load', leader: 'Fastest module load', unit: MET.compile.u, cellMetric: 'compile' },
 		{ id: 'steady', short: 'Steady', leader: 'Fastest execution', unit: MET.steady.u, cellMetric: 'steady' },
 		{ id: 'rss', short: 'Peak RSS', leader: 'Lowest peak RSS', unit: MET.rss.u, cellMetric: 'rss' }
 	];

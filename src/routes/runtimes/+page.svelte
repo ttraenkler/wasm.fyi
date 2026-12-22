@@ -84,8 +84,8 @@
 
 	const SLIDERS: { key: WeightKey; label: string; hint: string }[] = [
 		{ key: 'exec', label: 'Execution', hint: 'Steady-state speed' },
-		{ key: 'compile', label: 'Compilation', hint: 'Compile latency' },
-		{ key: 'startup', label: 'Cold start', hint: 'Compile + instantiate' },
+		{ key: 'compile', label: 'Module load', hint: 'Validation & upfront compile latency' },
+		{ key: 'startup', label: 'Startup', hint: 'Module load + instantiate' },
 		{ key: 'call', label: 'Call latency', hint: 'Host ↔ Wasm boundary call overhead' },
 		{ key: 'rss', label: 'Low memory', hint: 'Peak RSS footprint' },
 		{ key: 'features', label: 'Features', hint: 'Spec test coverage' }
@@ -281,7 +281,7 @@
 			const compile = bestOf((c) => absOf(s, 'lat', c.id, 0)?.v ?? null);
 			const startup = bestOf((c) => combinedLatency(s, c, [0, 1])?.total ?? null);
 			const steady = bestOf((c) => absOf(s, 'lat', c.id, 3)?.v ?? null);
-			const e2e = bestOf((c) => combinedLatency(s, c, [0, 1, 2, 3])?.total ?? null);
+			const e2e = bestOf((c) => combinedLatency(s, c, [0, 1, 2])?.total ?? null);
 			const callLat = bestOf((c) => {
 				const vals = CALL_PATHS.map((p) => viewCell(s.machine, s.snapshot || 's1', p.id, c.id, 'steady'));
 				if (!vals.every((x) => x.st === 'ok' && x.v != null && Number.isFinite(x.v) && x.v > 0)) return null;
@@ -691,7 +691,7 @@
 					<dd>{r.steady != null ? fmtU(r.steady, 'ms') : '—'}</dd>
 				</div>
 				<div>
-					<dt>End-to-end</dt>
+					<dt>Cold start</dt>
 					<dd>{r.e2e != null ? fmtU(r.e2e, 'ms') : '—'}</dd>
 				</div>
 				<div>
