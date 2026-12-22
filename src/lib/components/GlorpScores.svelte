@@ -9,32 +9,67 @@
 	})));
 </script>
 
-<div class="scores" role="group" aria-label="Glorp pass rates">
+<dl class="scores" aria-label="Glorp pass rates">
 	{#each scores as score (score.tier)}
 		<div class="tier">
-			<span class="small fg3">Wasm {score.tier}</span>
-			<strong class="mono" class:full={score.attempted > 0 && score.passed === score.attempted && score.unrun === 0}>{score.label}</strong>
+			<dt class="small fg3">Wasm {score.tier}</dt>
+			<dd class="mono pct" class:full={score.attempted > 0 && score.passed === score.attempted && score.unrun === 0}>{score.label}</dd>
 			{#if score.attempted}
-				<span class="small fg3">{score.passed.toLocaleString('en-US')}/{score.attempted.toLocaleString('en-US')} passed</span>
+				<dd class="mono micro fg3">{score.passed.toLocaleString('en-US')}/{score.attempted.toLocaleString('en-US')}</dd>
 			{/if}
-			{#if score.unrun}<span class="small fg3">{score.unrun.toLocaleString('en-US')} unrun</span>{/if}
+			{#if score.unrun}<dd class="mono micro fg3">{score.unrun.toLocaleString('en-US')} unrun</dd>{/if}
 		</div>
 	{/each}
-</div>
+</dl>
 {#if breakdown && scores.some((score) => score.failures.length)}
 	<details class="small">
-		<summary>Failure breakdown</summary>
+		<summary class="fg2">Failure breakdown</summary>
 		{#each scores.filter((score) => score.failures.length) as score (score.tier)}
-			<p><strong>Wasm {score.tier}</strong> · {score.failures.map(([kind, n]) => `${n.toLocaleString('en-US')} ${kind.replaceAll('-', ' ')}`).join(' · ')}</p>
+			<p class="fg2"><strong class="fg">Wasm {score.tier}</strong> · {score.failures.map(([kind, n]) => `${n.toLocaleString('en-US')} ${kind.replaceAll('-', ' ')}`).join(' · ')}</p>
 		{/each}
 	</details>
 {/if}
 
 <style>
-	.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
-	.tier { min-width: 0; display: grid; align-content: start; gap: 0.15rem; border: 1px solid var(--line); border-radius: 5px; padding: 0.45rem; }
-	.full { color: var(--st-pass); }
-	details { margin-top: 0.45rem; }
-	summary { cursor: pointer; }
-	details p { margin: 0.35rem 0; }
+	.scores {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 8px 12px;
+		margin: 4px 0 0;
+		padding-top: 8px;
+		border-top: 1px solid var(--line);
+	}
+	.tier {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	dt {
+		font-size: 11px;
+		line-height: 1.2;
+	}
+	dd {
+		margin: 0;
+		line-height: 1.25;
+	}
+	.pct {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--fg);
+	}
+	.full {
+		color: var(--st-pass);
+	}
+	details {
+		margin-top: 6px;
+		padding-top: 6px;
+		border-top: 1px solid var(--line);
+	}
+	summary {
+		cursor: pointer;
+	}
+	details p {
+		margin: 4px 0 0;
+	}
 </style>

@@ -44,11 +44,7 @@
 <div class="leader-panel">
 <div class="tiles leaders" {id} style:--n={cards.length} style:--mid={mid}>
 	{#each cards as l (l.label)}
-		<button
-			class="leader hoverbg"
-			onclick={l.onselect}
-			data-tip-card={tipCard({ title: l.label, chips: l.chips ?? [], points: l.points ?? [], action: 'see the underlying results' })}
-		>
+		<div class="leader">
 			{#if l.loading && !l.places.length}
 				<span class="results" aria-busy="true">
 					<span class="lead">
@@ -67,11 +63,19 @@
 			{:else if l.places.length}
 				{@const first = l.places[0]}
 				{@const fw = confWarnOf(first.who.id)}
-				<span class="results">
+				<div class="results">
 					<!-- Label sits in the leader column so the runner-up list can start at the top. -->
-					<span class="lead">
-						<span class="kicker">{l.label}</span>
-						<span class="first" data-tip-card={first.tip}>
+					<div class="lead">
+						<button
+							class="kicker kicker-btn"
+							onclick={l.onselect}
+							data-tip-card={tipCard({ title: l.label, chips: l.chips ?? [], points: l.points ?? [], action: 'see the underlying results' })}
+						>{l.label}</button>
+						<button
+							class="first first-btn hoverbg"
+							onclick={() => ui.openProfile(first.who.rt, first.who.id as CfgId)}
+							data-tip-card={first.tip}
+						>
 							<span class="mono value">{first.value}</span>
 							<span class="who">
 								<Swatch marker={first.who} size={9} />
@@ -79,25 +83,35 @@
 								<span class="mono small fg3 backend">{first.who.be}</span>
 								{#if fw}<span class="conf-warn" style:color={fw.color} data-tip={fw.tip} aria-label={fw.tip}>⚠</span>{/if}
 							</span>
-						</span>
-					</span>
-					<span class="places" aria-label="Next places">
+						</button>
+					</div>
+					<div class="places" aria-label="Next places">
 						{#each l.places.slice(1, expanded ? undefined : 6) as p (p.who.id)}
 							{@const pw = confWarnOf(p.who.id)}
-							<span class="place" data-tip-card={p.tip}>
+							<button
+								class="place place-btn hoverbg"
+								onclick={() => ui.openProfile(p.who.rt, p.who.id as CfgId)}
+								data-tip-card={p.tip}
+							>
 								<span class="mono small fg3">{ordinal(p.place)}</span>
 								<span class="entrant"><span class="who small"><Swatch marker={p.who} size={6} /><span>{p.who.rt}</span></span><span class="mono micro fg3 backend">{p.who.be}</span>{#if pw}<span class="conf-warn sm" style:color={pw.color} data-tip={pw.tip} aria-label={pw.tip}>⚠</span>{/if}</span>
 								<span class="mono small result-value">{p.value}</span>
-							</span>
+							</button>
 						{/each}
-					</span>
-				</span>
+					</div>
+				</div>
 			{:else}
-				<span class="kicker">{l.label}</span>
-				<span class="unclear">{l.empty?.title ?? 'No clear leader'}</span>
-				<span class="small fg3">{l.empty?.sub ?? ''}</span>
+				<button
+					class="empty-btn hoverbg"
+					onclick={l.onselect}
+					data-tip-card={tipCard({ title: l.label, chips: l.chips ?? [], points: l.points ?? [], action: 'see the underlying results' })}
+				>
+					<span class="kicker">{l.label}</span>
+					<span class="unclear">{l.empty?.title ?? 'No clear leader'}</span>
+					<span class="small fg3">{l.empty?.sub ?? ''}</span>
+				</button>
 			{/if}
-		</button>
+		</div>
 	{/each}
 </div>
 <button class="expand-bar hoverbg small" aria-expanded={expanded} aria-controls={id} onclick={() => (expanded = !expanded)}>
@@ -155,6 +169,39 @@
 		gap: 5px;
 		min-width: 0;
 		text-align: left;
+	}
+	.kicker-btn {
+		text-align: left;
+		cursor: pointer;
+		padding: 0;
+		width: fit-content;
+	}
+	.kicker-btn:hover {
+		color: var(--fg);
+	}
+	.first-btn {
+		text-align: left;
+		cursor: pointer;
+		padding: 3px 4px;
+		margin: -3px -4px;
+		border-radius: 0;
+	}
+	.place-btn {
+		text-align: left;
+		cursor: pointer;
+		padding: 2px 4px;
+		margin: 0 -4px;
+		width: calc(100% + 8px);
+		border-radius: 0;
+	}
+	.empty-btn {
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		text-align: left;
+		cursor: pointer;
+		padding: 0;
+		width: 100%;
 	}
 	.value {
 		font-size: 20px;

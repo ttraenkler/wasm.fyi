@@ -17,7 +17,7 @@
 	import { COMPAT, CORPUS_FEATS, FEATURE_ROWS, FLAGS, FT } from '$lib/data/features';
 	import { runtimeFeatureTrack } from '$lib/support';
 	import { CB, CFG, MACH, runtimeRegistry, langOf, isLazyCompile } from '$lib/data/runtimes';
-	import { featurePerf, visibleFeaturePerfEngines } from '$lib/feature-perf.svelte';
+	import { featurePerf, matchFeaturePerfEngine, visibleFeaturePerfEngines } from '$lib/feature-perf.svelte';
 	import { heatCount } from '$lib/heat';
 	import { familyCohort } from '$lib/feature-values';
 	import {featureAverage} from '$lib/feature-values';
@@ -672,6 +672,7 @@
 	$effect(() => {
 		if (d?.type === 'profile') {
 			const s = ui.scope;
+			void featurePerf.ensure(s.machine);
 			if (!apiHistory.active[s.machine + '|exec'] && !apiHistory.loading) {
 				loadHistory({ ...s, metric: ui.metric, snapshot: s.snapshot ?? 's1' }, 'exec');
 			}
@@ -933,6 +934,111 @@
 		}
 
 		const fams = COMPAT[1]?.fams ?? [];
+		// Feature support (spec tests) & feature performance summary for this backend
+		let featurePerfSummary: {
+			specPassed: number;
+			specTotal: number;
+			fullFams: number;
+			totalFams: number;
+			perfPassed: number;
+			perfTotal: number;
+			tiers: { label: string; v: string; sub: string; top: boolean }[];
+			rows: { id: string; name: string; spec: string; support: 'full' | 'partial' | 'none'; supportText: string; steady: string; perfSub: string }[];
+		} | null = null;
+		if (chosen) {
+			let specPassed = 0, specTotal = 0, fullFams = 0, totalFams = 0;
+			const fpPayload = featurePerf.payload;
+			const fpRow = fpPayload ? matchFeaturePerfEngine(fpPayload, chosen) : null;
+			const fpVisible = visibleFeaturePerfEngines(fpPayload, s.hide);
+			const avgVals = (vals: number[]) =>
+				!vals.length ? null : s.average === 'mean' ? vals.reduce((a, b) => a + b, 0) / vals.length : Math.exp(vals.reduce((a, b) => a + Math.log(b), 0) / vals.length);
+
+			const tierStat = (label: string, prefix: string) => {
+				if (!fpPayload || !fpRow) return null;
+				const groups = fpPayload.features.filter((g) => g.spec.startsWith(prefix));
+				const wls = groups.flatMap((g) => g.workloads.map((w) => ({ fid: g.id, wid: w.id })));
+				if (!wls.length) return null;
+				const myVals: number[] = [];
+				for (const { fid, wid } of wls) {
+					const wc = fpRow.features[fid]?.workloads[wid];
+					if (wc?.status === 'ok' && wc.steady_ms != null && wc.steady_ms > 0) myVals.push(wc.steady_ms);
+				}
+				if (myVals.length < wls.length) {
+					return { label, v: `${myVals.length}/${wls.length}`, sub: 'workloads passed', top: false };
+				}
+				const mine = avgVals(myVals)!;
+				const peerAvgs = fpVisible
+					.map(({ cfg, row }) => {
+						const vs: number[] = [];
+						for (const { fid, wid } of wls) {
+							const wc = row.features[fid]?.workloads[wid];
+							if (wc?.status === 'ok' && wc.steady_ms != null && wc.steady_ms > 0) vs.push(wc.steady_ms);
+						}
+						return vs.length === wls.length ? { id: cfg.id, v: avgVals(vs)! } : null;
+					})
+					.filter((x): x is { id: CfgId; v: number } => x != null)
+					.sort((a, b) => a.v - b.v);
+				const place = peerAvgs.findIndex((p) => p.id === chosen.id) + 1;
+				return {
+					label,
+					v: `~${fmtU(mine, 'ms')}`,
+					sub: place > 0 ? `${ordinal(place)} of ${peerAvgs.length}` : `${wls.length}/${wls.length}`,
+					top: place === 1
+				};
+			};
+
+			type ProfileFeatureRow = { id: string; name: string; spec: string; support: 'full' | 'partial' | 'none'; supportText: string; steady: string; perfSub: string };
+			const featureRows: ProfileFeatureRow[] = [];
+			for (const f of FEATURE_ROWS) {
+				const st = runtimeFeatureTrack(d.rt, f, s, 'stable', undefined, chosen.id);
+				const tr = st.configurations.length ? st : runtimeFeatureTrack(d.rt, f, s, 'development', undefined, chosen.id);
+				const hasSpec = tr.expected > 0 && tr.configurations.length > 0;
+				if (hasSpec) {
+					totalFams++;
+					specTotal += tr.expected;
+					specPassed += tr.pass;
+					if (tr.pass === tr.expected) fullFams++;
+				}
+				const fpGrp = fpPayload?.features.find((g) => g.id === f.id);
+				const fpCell = fpRow?.features[f.id];
+				if (!hasSpec && !fpGrp) continue;
+				const support: 'full' | 'partial' | 'none' = hasSpec ? (tr.pass === tr.expected ? 'full' : tr.pass > 0 ? 'partial' : 'none') : 'none';
+				const supportText = hasSpec ? `${tr.pass}/${tr.expected}` : '—';
+				let steady = '—';
+				let perfSub = '';
+				if (fpGrp && fpCell) {
+					const vals = fpGrp.workloads
+						.map((w) => fpCell.workloads[w.id])
+						.filter((wc) => wc?.status === 'ok' && wc.steady_ms != null && wc.steady_ms > 0)
+						.map((wc) => wc!.steady_ms!);
+					if (vals.length === fpGrp.workloads.length && vals.length > 0) {
+						steady = `~${fmtU(avgVals(vals)!, 'ms')}`;
+						perfSub = `${vals.length}/${fpGrp.workloads.length}`;
+					} else if (vals.length > 0) {
+						steady = `${vals.length}/${fpGrp.workloads.length}`;
+					}
+				}
+				featureRows.push({ id: f.id, name: f.name, spec: f.phase, support, supportText, steady, perfSub });
+			}
+
+			const tiers = [
+				...(specTotal > 0 ? [{ label: 'Spec tests', v: `${specPassed}/${specTotal}`, sub: `${fullFams}/${totalFams} families`, top: fullFams === totalFams && totalFams > 0 }] : []),
+				...[tierStat('Wasm 2.0 perf', 'Wasm 2.0'), tierStat('Wasm 3.0 perf', 'Wasm 3.0')].filter((x): x is NonNullable<typeof x> => x != null)
+			];
+			if (tiers.length || featureRows.length) {
+				featurePerfSummary = {
+					specPassed,
+					specTotal,
+					fullFams,
+					totalFams,
+					perfPassed: fpRow?.passed ?? 0,
+					perfTotal: fpRow?.total ?? 0,
+					tiers,
+					rows: featureRows
+				};
+			}
+		}
+
 		const repo = info?.repo ? 'https://' + info.repo.replace(/^https?:\/\//, '') : '';
 		const site = info?.website && info.website.replace(/\/$/, '') !== repo.replace(/\/$/, '') ? info.website : '';
 		return {
@@ -953,6 +1059,7 @@
 			compare,
 			corpusCompare,
 			highlights,
+			featurePerfSummary,
 			features: fams.length ? cfgs.map((c) => ({ be: c.be, v: `${fams.filter((f) => { const x = compatCell(f.id, c.id, s); return x.run && x.total > 0 && x.pass === x.total; }).length}/${fams.length}` })) : [],
 			about: info ? [
 				{ k: 'Language', v: info.lang },
@@ -1675,6 +1782,40 @@
 					<h3 class="kicker">Glorp correctness</h3>
 					<GlorpRuntime runtime={profile.rt} target={profile.glorpTarget} compact />
 				</section>
+				{#if profile.featurePerfSummary}
+					{@const fs = profile.featurePerfSummary}
+					<section class="sect">
+						<div class="between">
+							<h3 class="kicker">Feature support &amp; perf <span class="fg3">· {profile.machine}</span></h3>
+							<a class="small rlink" href={siteHref('/features#feature-perf')}>Features →</a>
+						</div>
+						{#if fs.tiers.length}
+							<dl class="tiles ptiles" style:grid-template-columns={`repeat(${fs.tiers.length}, minmax(0, 1fr))`}>
+								{#each fs.tiers as t (t.label)}
+									<div class:lead-tile={t.top}>
+										<dt class="small fg3">{t.label}</dt>
+										<dd class="mono">{t.v}</dd>
+										<dd class="mono micro fg3">{t.sub}</dd>
+									</div>
+								{/each}
+							</dl>
+						{/if}
+						{#if fs.rows.length}
+							<details class="fp-prof-details">
+								<summary class="small fg2">Per-feature breakdown ({fs.rows.length} features{fs.perfTotal ? ` · ${fs.perfPassed}/${fs.perfTotal} perf workloads` : ''})</summary>
+								<ul class="contracts fp-prof-list">
+									{#each fs.rows as r (r.id)}
+										<li class="fp-prof-row">
+											<span class="fp-prof-name">{r.name}</span>
+											<span class="mono micro" style:color={r.support === 'full' ? 'var(--st-pass)' : r.support === 'partial' ? 'var(--st-warn)' : 'var(--fg3)'}>{r.supportText}</span>
+											<span class="mono small" style:color={r.steady === '—' ? 'var(--fg3)' : 'var(--fg)'}>{r.steady}</span>
+										</li>
+									{/each}
+								</ul>
+							</details>
+						{/if}
+					</section>
+				{/if}
 				<section class="sect">
 					<h3 class="kicker">This backend <span class="fg3">· {profile.machine} · place among shown runtimes</span></h3>
 					{#if !profile.configs.length}<p class="small fg3">No measured configuration on this machine.</p>{/if}
@@ -2930,5 +3071,35 @@
 		border-radius: 0;
 		background: var(--bg2);
 		color: var(--fg3);
+	}
+	.fp-prof-details {
+		margin-top: 8px;
+	}
+	.fp-prof-details summary {
+		cursor: pointer;
+		padding: 2px 0;
+	}
+	.fp-prof-list {
+		margin-top: 6px;
+	}
+	.fp-prof-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 48px 72px;
+		gap: 8px;
+		align-items: baseline;
+		padding: 4px 2px;
+		border-bottom: 1px solid var(--line);
+		font-size: 12px;
+	}
+	.fp-prof-row > span:nth-child(2),
+	.fp-prof-row > span:nth-child(3) {
+		text-align: right;
+		white-space: nowrap;
+	}
+	.fp-prof-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--fg2);
 	}
 </style>
