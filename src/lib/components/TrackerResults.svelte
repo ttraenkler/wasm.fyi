@@ -10,6 +10,7 @@
 		'build-error': 'Build error',
 		'probe-error': 'Probe error',
 		timeout: 'Timed out',
+		disabled: 'Registry disabled',
 		'not-run': 'No capture'
 	};
 
@@ -20,6 +21,7 @@
 		platform: string;
 		status: string;
 		phase?: string;
+		runtime_version?: string;
 		detail?: string;
 		report?: { version: string; cases: Record<string, { status: Outcome }> };
 	};
@@ -121,7 +123,7 @@
 						<tr>
 							<th scope="row">{row.target}</th>
 							<td>{row.platform}</td>
-							<td class="version" title={row.report?.version}>{row.report?.version || '—'}</td>
+							<td class="version" title={row.runtime_version ?? row.report?.version}>{(row.runtime_version ?? row.report?.version) || '—'}</td>
 							<td title={row.detail}>{statuses[row.status] ?? row.status}{row.phase ? ' · ' + row.phase : ''}</td>
 							<td>{row.report ? counts.pass : '—'}</td>
 							<td>{row.report ? counts.unsupported : '—'}</td>

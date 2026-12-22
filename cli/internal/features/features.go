@@ -143,6 +143,10 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 			_, _ = s.Close()
 			return err
 		}
+		if !info.OK {
+			_, _ = s.Close()
+			return fmt.Errorf("adapter rejected info: %s", trimErr(info.Error))
+		}
 		if rep.Version == "" && info.Version != "" {
 			rep.Version = info.Version
 		}

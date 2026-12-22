@@ -4,7 +4,7 @@ mkdir -p bin lib
 VER="2.5.0"
 python3 - "$VER" <<'PY'
 import os, sys, urllib.request, xml.etree.ElementTree as ET
-base = "https://repo1.maven.org/maven2"
+base = "https://repo.maven.apache.org/maven2"
 ver = sys.argv[1]
 seen = set()
 def fetch_deps(g, a, v):
