@@ -50,7 +50,7 @@ if command -v tinygo >/dev/null 2>&1 && [ "${GOOS:-}" = "" ]; then
   if [ "$(uname -s)" = "Linux" ]; then
     TG_EXTLDFLAGS="--icf=all --gc-sections"
   fi
-  TG_FLAGS=(-opt=z -gc=precise -no-debug -panic=trap -ldflags="${VERSION_LDFLAG} -extldflags='${TG_EXTLDFLAGS}'")
+  TG_FLAGS=(-opt=z -gc=precise -no-debug -panic=trap -ldflags="${VERSION_LDFLAG} -extldflags '${TG_EXTLDFLAGS}'")
   if [ -n "$TG_GOROOT" ]; then
     GOTOOLCHAIN=local GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" tinygo build -tags "wago_guardpage,${WAGO_BASE_TAGS}" "${TG_FLAGS[@]}" -o bin/wasmfyi-wago-tinygo . \
       || GOTOOLCHAIN=local GOROOT="$TG_GOROOT" PATH="$TG_GOROOT/bin:$PATH" tinygo build -tags "${WAGO_BASE_TAGS}" "${TG_FLAGS[@]}" -o bin/wasmfyi-wago-tinygo . \
