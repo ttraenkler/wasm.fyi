@@ -84,7 +84,7 @@ export function matchFeaturePerfEngine(payload: FeaturePerfPayload, c: Cfg): Fea
 	for (const e of payload.engines) {
 		const eb = e.backend.toLowerCase();
 		const er = e.engine.toLowerCase();
-		if (er === rt && (eb === be || (eb === 'cc' && be === 'gcc'))) return e;
+		if (er === rt && (eb === be || (eb === 'cc' && be === 'gcc') || (eb === 'railshot' && be === 'go'))) return e;
 		if (e.id.toLowerCase() === `${rt}-${be}`) return e;
 	}
 	return null;
