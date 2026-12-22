@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -103,6 +104,23 @@ def host_platform():
     return f"{platform.system().lower()}/{arch}"
 
 
+def run_bounded(command, env, timeout, *, capture=False):
+    stdout = subprocess.PIPE if capture else sys.stderr
+    with subprocess.Popen(command, env=env, stdout=stdout, start_new_session=True) as child:
+        try:
+            output, _ = child.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            child.communicate()
+            raise
+        if child.returncode:
+            raise subprocess.CalledProcessError(child.returncode, command)
+        return output
+
+
 def prepare_environment(root, env, source, backend, platform_id):
     sdk = root / "sdk"
     sdk.mkdir()
@@ -111,8 +129,7 @@ def prepare_environment(root, env, source, backend, platform_id):
     output_env.touch()
     output_path.touch()
     env.update(RUNNER_TEMP=str(sdk), GITHUB_ENV=str(output_env), GITHUB_PATH=str(output_path))
-    subprocess.run(["bash", str(source / "scripts/prepare-engine.sh"), backend, platform_id],
-                   env=env, check=True, timeout=500)
+    run_bounded(["bash", str(source / "scripts/prepare-engine.sh"), backend, platform_id], env, 500)
     for line in output_env.read_text(encoding="utf-8").splitlines():
         key, value = line.split("=", 1)
         env[key] = value
@@ -150,12 +167,11 @@ def verify_release(args):
         shutil.copy2(catalog, adapters / catalog.name)
         env = {**os.environ, **engine_releases.apply(engine, release, root)}
         prepare_environment(root, env, source, args.backend, platform_id)
-        subprocess.run([str(cli), "adapters", "--adapters", str(adapters), "build", args.backend],
-                       env=env, check=True, timeout=690)
-        output = subprocess.check_output(
+        run_bounded([str(cli), "adapters", "--adapters", str(adapters), "build", args.backend], env, 690)
+        output = run_bounded(
             [str(cli), "features", "run", "-e", args.backend, "--adapters", str(adapters),
              "--corpora-dir", str(corpora), "--machine-id", machine, "--no-save", "--json"],
-            env=env, timeout=180,
+            env, 180, capture=True,
         )
         actual = env.get("WASMFYI_TRACKER_RUNTIME_VERSION")
         report, counts = engine_releases.check_report(json.loads(output), args.backend, machine, cases, release, actual)
@@ -163,6 +179,7 @@ def verify_release(args):
         "schema": 1, "source_revision": source_revision, "platform": platform_id,
         "release": release, "runtime_version": actual or report["version"], "counts": counts, "report": report,
     }, args.output)
+    return 1 if counts.get("fail") or counts.get("error") else 0
 
 
 def main():
@@ -193,11 +210,10 @@ def main():
         command.add_argument("--source", type=Path, default=ROOT)
     args = parser.parse_args()
     try:
-        args.func(args)
+        return args.func(args) or 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         print(f"engine-releases: {error}", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

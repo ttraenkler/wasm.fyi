@@ -110,7 +110,8 @@ just verify-release wazero-compiler --lock .wasmfyi/local/engine-releases.json
 The release lock records the registry revision and upstream selection for each
 engine and platform. The verifier builds the selected adapter in a temporary
 directory, runs the feature probes, and checks the reported engine version and
-probe totals. Tracker uses the same resolver and setup scripts. JavaScriptCore
+probe totals. An incorrect result or probe error makes verification fail.
+Rejections remain visible in the report. Tracker uses the same resolver and setup scripts. JavaScriptCore
 uses the Safari milestone and stable WebKitGTK release archive mappings.
 
 ## Build & verify the corpus
