@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import GlorpPlatform from '$lib/components/GlorpPlatform.svelte';
+	import GlorpScores from '$lib/components/GlorpScores.svelte';
+	import { glorpFeed, loadGlorpFeed } from '$lib/api/glorp-feed.svelte';
+	import { glorpPlatforms, glorpRunLink } from '$lib/api/glorp-results';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import PageHead from '$lib/components/PageHead.svelte';
@@ -19,6 +24,15 @@
 	import { supportOf } from '$lib/support';
 	import { inspectWasmBinary, type WasmInspection } from '$lib/wasm-inspect';
 	import featureCatalog from '../../../engines/features-catalog.json';
+
+	let selectedGlorpPlatform = $state('');
+	const glorpRows = $derived(glorpFeed.snapshot?.results ?? []);
+	const glorpPlatformOptions = $derived(glorpPlatforms(glorpRows));
+	const glorpPlatform = $derived(glorpPlatformOptions.includes(selectedGlorpPlatform)
+		? selectedGlorpPlatform : glorpPlatformOptions[0] ?? '');
+	const glorpByTarget = $derived(new Map(glorpRows.filter((row) => row.platform === glorpPlatform)
+		.map((row) => [row.target, row])));
+	onMount(() => { void loadGlorpFeed(); });
 
 	type WasmSpecFilter = 'any' | '1.0' | '2.0' | '3.0';
 	type WasiFilter = 'any' | 'wasi-p1' | 'wasi-p2' | 'wasi-p3';
@@ -629,8 +643,19 @@
 	</div>
 </section>
 
+{#if glorpFeed.snapshot}
+	<div class="glorp-toolbar">
+		<span class="small fg3">Glorp correctness · pass rate among attempted workloads</span>
+		<GlorpPlatform platforms={glorpPlatformOptions} platform={glorpPlatform} onchange={(value) => selectedGlorpPlatform = value} />
+		<a class="link small" href={glorpRunLink(glorpFeed.snapshot)}>Tracker run ↗</a>
+	</div>
+{:else if glorpFeed.status === 'error'}
+	<p class="small fg3">Glorp results unavailable. <button class="link" onclick={loadGlorpFeed}>Retry</button></p>
+{/if}
 <div class="grid">
 	{#each rows as r (r.key)}
+		{@const backend = r.a.backends?.find((b) => b.default) ?? r.a.backends?.[0]}
+		{@const glorp = backend && glorpByTarget.get(`${r.a.id}-${backend.id}`)}
 		<article class="card">
 			<div class="chead">
 				<div class="ctitle">
@@ -707,6 +732,17 @@
 					<dd>{r.feat ? `${r.feat.passed}/${r.feat.total}` : '—'}</dd>
 				</div>
 			</dl>
+			{#if glorp}
+				<div class="glorp-card">
+					<a class="link small" href={siteHref(`/runtimes/${r.a.id}#glorp`)}>
+						Glorp · {backend?.name}{glorp.runtime_version ? ` · ${glorp.runtime_version}` : ''}
+					</a>
+					{#if glorp.status !== 'reported' && glorp.status !== 'reused'}
+						<span class="small fg3">{glorp.status.replaceAll('-', ' ')}</span>
+					{/if}
+					<GlorpScores row={glorp} />
+				</div>
+			{/if}
 			<div class="cfoot">
 				<a class="link small" href={siteHref(`/runtimes/${r.a.id}`)}>Profile →</a>
 				{#if r.primary}
@@ -720,6 +756,9 @@
 </div>
 
 <style>
+	.glorp-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 1rem 0; }
+	.glorp-card { display: grid; gap: 0.35rem; padding: 0.6rem 0; }
+
 	.drop-overlay {
 		position: fixed;
 		inset: 0;

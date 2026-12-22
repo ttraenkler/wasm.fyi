@@ -11,6 +11,8 @@
  import {shortVersion} from '$lib/version-identity';
  import VersionLink from './VersionLink.svelte';
  import { configVersion } from '$lib/data/runtimes';
+	import GlorpRuntime from './GlorpRuntime.svelte';
+	import { getAdapter, uiEngineIdFor } from '$lib/data/adapters';
 	import { siteHref } from '$lib/links';
 	import { COMPAT, CORPUS_FEATS, FEATURE_ROWS, FLAGS, FT } from '$lib/data/features';
 	import { runtimeFeatureTrack } from '$lib/support';
@@ -683,6 +685,14 @@
 		// One backend per profile: the requested configuration, or the runtime's first on this machine.
 		const backends = CFG.filter((c) => c.rt === d.rt && host.configurations[c.id]);
 		const chosen = (d.c && backends.find((c) => c.id === d.c)) || backends[0];
+		const adapterBackends = getAdapter(d.rt)?.backends ?? [];
+		const engine = d.c ? viewData.configurations[d.c] : chosen && viewData.configurations[chosen.id];
+		const exactBackend = adapterBackends.find((backend) => engine === `${d.rt}-${backend.id}`);
+		const aliases = exactBackend ? [] : adapterBackends.filter((backend) => engine === uiEngineIdFor(d.rt, backend.id));
+		const matchedBackend = exactBackend ?? (aliases.length === 1 ? aliases[0] : undefined);
+		const glorpBackend = matchedBackend ?? (!d.c && !chosen
+			? adapterBackends.find((backend) => backend.default) ?? adapterBackends[0] : undefined);
+		const glorpTarget = glorpBackend && `${d.rt}-${glorpBackend.id}`;
 		const cfgs = chosen ? [chosen] : [];
 		const visible = CFG.filter((c) => isVisible(s, c));
 		// Each tile: this configuration's aggregate and its place among the visible configurations.
@@ -928,6 +938,7 @@
 			title: `${info?.name ?? d.rt}${chosen ? ' · ' + chosen.be : ''}`,
 			rt: d.rt,
 			be: chosen?.be ?? '',
+			glorpTarget,
 			siblings: backends.filter((c) => c.id !== chosen?.id).map((c) => ({ id: c.id, be: c.be, col: c.col, hollow: c.hollow, pattern: c.pattern })),
 			lang: info ? langOf({ rt: d.rt }) : '',
 			license: info?.lic && info.lic !== 'not reviewed' ? info.lic : '',
@@ -1567,6 +1578,10 @@
 						{/each}
 					</div>
 				{/if}
+				<section class="sect">
+					<h3 class="kicker">Glorp correctness</h3>
+					<GlorpRuntime runtime={profile.rt} target={profile.glorpTarget} compact />
+				</section>
 				<section class="sect">
 					<h3 class="kicker">This backend <span class="fg3">· {profile.machine} · place among shown runtimes</span></h3>
 					{#if !profile.configs.length}<p class="small fg3">No measured configuration on this machine.</p>{/if}

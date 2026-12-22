@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GlorpRuntime from '$lib/components/GlorpRuntime.svelte';
 	import PageHead from '$lib/components/PageHead.svelte';
 	import Swatch from '$lib/components/Swatch.svelte';
 	import FlagIcon from '$lib/components/FlagIcon.svelte';
@@ -179,6 +180,11 @@
 		No benchmark snapshot for {adapter.name} on the selected host ({peerCount} other configurations measured). Switch hosts in the top bar or see declared feature support below.
 	</div>
 {/if}
+
+<section class="sec">
+	<h2 id="glorp">Glorp correctness</h2>
+	<GlorpRuntime runtime={data.id} />
+</section>
 
 <section class="sec">
 	<h2>Feature conformance &amp; declared support</h2>
