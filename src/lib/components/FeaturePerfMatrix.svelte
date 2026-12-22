@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { FEATURE_ROWS } from '$lib/data/features';
-	import { fmtU } from '$lib/format';
+	import { FEATURE_CFG, isLazyCompile, LAZY_COMPILE_NOTE } from '$lib/data/runtimes';
+	import type { Cfg } from '$lib/data/types';
+	import { fmtU, fmtUGroup } from '$lib/format';
 	import { heatFields } from '$lib/heat';
 	import { ui } from '$lib/state.svelte';
-	import { tipCard } from '$lib/tip';
+	import { rankRows, tipCard, tipWho } from '$lib/tip';
+	import MatrixGroupRow from './MatrixGroupRow.svelte';
+	import MatrixTable, { type MatrixCol } from './MatrixTable.svelte';
+	import Seg from './Seg.svelte';
 
 	interface WorkloadMeta {
 		id: string;
@@ -45,16 +50,40 @@
 		engines: EngineRow[];
 	}
 
+	type MetricMode = 'steady' | 'compile';
+	type KindFilter = 'all' | 'instruction-stress' | 'real-world-kernel';
+	type TierFilter = 'all' | 'Wasm 2.0' | 'Wasm 3.0' | 'Proposals';
+
+	const METRIC_OPTS: [MetricMode, string][] = [
+		['steady', 'Steady execution'],
+		['compile', 'Module load']
+	];
+	const KIND_OPTS: [KindFilter, string][] = [
+		['all', 'All kinds'],
+		['instruction-stress', 'Stress'],
+		['real-world-kernel', 'Real-world']
+	];
+	const TIER_OPTS: [TierFilter, string][] = [
+		['all', 'All tiers'],
+		['Wasm 2.0', 'Wasm 2.0'],
+		['Wasm 3.0', 'Wasm 3.0'],
+		['Proposals', 'Proposals']
+	];
+
 	const MACHINE_TO_PLATFORM: Record<string, string> = {
 		m1: 'darwin-arm64',
 		m2: 'linux-amd64-5950x',
 		m3: 'linux-amd64-5950x'
 	};
-	const FEATURE_LABELS = new Map(FEATURE_ROWS.map((f) => [f.id, f.name]));
+	const FEATURE_META = new Map(FEATURE_ROWS.map((f) => [f.id, f]));
 
 	let payload = $state<FeaturePerfPayload | null>(null);
 	let loading = $state(true);
+	let metric = $state<MetricMode>('steady');
+	let kindFilter = $state<KindFilter>('all');
+	let tierFilter = $state<TierFilter>('all');
 	let expanded = $state<Record<string, boolean>>({});
+	let sortBy = $state<{ id: string; dir: 1 | -1 } | null>(null);
 	let lastPlatform = '';
 
 	async function load(machine: string) {
@@ -68,7 +97,7 @@
 				payload = (await res.json()) as FeaturePerfPayload;
 			}
 		} catch {
-			// Live API unavailable during static-only preview; keep empty gracefully.
+			// Live API unavailable during static-only preview.
 		} finally {
 			loading = false;
 		}
@@ -82,126 +111,341 @@
 		void load(ui.machine);
 	});
 
-	const activeEngines = $derived.by(() => {
-		if (!payload) return [];
-		return [...payload.engines]
-			.filter((e) => e.passed > 0)
-			.sort((a, b) => b.passed - a.passed || a.id.localeCompare(b.id));
-	});
-
-	const featureGroups = $derived(payload?.features ?? []);
-	const totalWorkloads = $derived(featureGroups.reduce((s, g) => s + g.workloads.length, 0));
-
-	function rowHeat(vals: (number | null)[]) {
-		return heatFields(vals);
+	function tierOf(spec: string): Exclude<TierFilter, 'all'> {
+		if (spec.startsWith('Wasm 2.0')) return 'Wasm 2.0';
+		if (spec.startsWith('Wasm 3.0')) return 'Wasm 3.0';
+		return 'Proposals';
 	}
 
-	function toggle(fid: string) {
-		expanded = { ...expanded, [fid]: !expanded[fid] };
+	function averageValues(vals: number[]): number | null {
+		if (!vals.length) return null;
+		if (ui.average === 'mean') return vals.reduce((a, b) => a + b, 0) / vals.length;
+		return Math.exp(vals.reduce((a, b) => a + Math.log(b), 0) / vals.length);
+	}
+
+	// Match API engine rows against FEATURE_CFG so top-bar scope filters, swatches,
+	// engine order, and drag-to-reorder stay 100% synced with the Spec Support matrix.
+	type MatchedCol = MatrixCol & { cfg?: Cfg; row: EngineRow; lazy: boolean };
+
+	const engineLookup = $derived.by(() => {
+		const byId = new Map<string, EngineRow>();
+		const byPair = new Map<string, EngineRow>();
+		for (const e of payload?.engines ?? []) {
+			byId.set(e.id.toLowerCase(), e);
+			byPair.set(`${e.engine.toLowerCase()}|${e.backend.toLowerCase()}`, e);
+			// Handle gcc/cc alias for w2c2 and wasm2c
+			if (e.backend === 'cc') byPair.set(`${e.engine.toLowerCase()}|gcc`, e);
+		}
+		return { byId, byPair };
+	});
+
+	const cols = $derived.by((): MatchedCol[] => {
+		if (!payload) return [];
+		const out: MatchedCol[] = [];
+		const used = new Set<string>();
+		for (const c of FEATURE_CFG) {
+			if (ui.scope.hide[c.id]) continue;
+			const be = (c.be || c.label || '').toLowerCase();
+			const rt = c.rt.toLowerCase();
+			const row =
+				engineLookup.byPair.get(`${rt}|${be}`) ??
+				engineLookup.byId.get(`${rt}-${be}`) ??
+				engineLookup.byId.get(`${rt}-${(c.label || '').toLowerCase()}`);
+			if (!row || row.passed <= 0 || used.has(row.id)) continue;
+			used.add(row.id);
+			out.push({
+				id: c.id,
+				rt: c.rt,
+				be: c.be,
+				col: c.col,
+				hollow: c.hollow,
+				pattern: c.pattern,
+				cfg: c,
+				row,
+				lazy: isLazyCompile(c),
+				tip: `${c.rt} ${c.be} · ${row.passed}/${row.total} passed · Click to sort · drag to move`
+			});
+		}
+		return out;
+	});
+
+	function workloadMetric(e: EngineRow, fid: string, wid: string): { status: string; v: number | null } {
+		const wc = e.features[fid]?.workloads[wid];
+		if (!wc) return { status: 'missing', v: null };
+		if (wc.status !== 'ok') return { status: wc.status, v: null };
+		const v = metric === 'compile' ? wc.compile_ms ?? null : wc.steady_ms ?? null;
+		return { status: 'ok', v: v != null && v > 0 ? v : null };
+	}
+
+	const sortClick = (id: string) => {
+		sortBy = sortBy && sortBy.id === id ? (sortBy.dir > 0 ? { id, dir: -1 } : null) : { id, dir: 1 };
+	};
+
+	const grouped = $derived.by(() => {
+		if (!payload) return [];
+		const q = ui.q.trim().toLowerCase();
+		const tiers: Exclude<TierFilter, 'all'>[] = ['Wasm 2.0', 'Wasm 3.0', 'Proposals'];
+		const activeTiers = tierFilter === 'all' ? tiers : [tierFilter];
+
+		return activeTiers
+			.map((tier) => {
+				let features = payload!.features
+					.filter((g) => tierOf(g.spec) === tier)
+					.map((g) => {
+						const meta = FEATURE_META.get(g.id);
+						const label = meta?.name ?? g.name;
+						const featureMatchesQ =
+							!q ||
+							g.id.toLowerCase().includes(q) ||
+							label.toLowerCase().includes(q) ||
+							tier.toLowerCase().includes(q);
+						const workloads = g.workloads.filter((wl) => {
+							if (kindFilter !== 'all' && wl.kind !== kindFilter) return false;
+							if (featureMatchesQ) return true;
+							return (
+								wl.id.toLowerCase().includes(q) ||
+								wl.name.toLowerCase().includes(q) ||
+								(wl.description || '').toLowerCase().includes(q)
+							);
+						});
+						if (!workloads.length) return null;
+
+						// Per-engine feature aggregate over filtered workloads
+						const perCol = cols.map((col) => {
+							let passed = 0;
+							const vals: number[] = [];
+							for (const wl of workloads) {
+								const m = workloadMetric(col.row, g.id, wl.id);
+								if (m.status === 'ok' && m.v != null) {
+									passed++;
+									vals.push(m.v);
+								}
+							}
+							const full = passed === workloads.length && workloads.length > 0;
+							const avg = full ? averageValues(vals) : null;
+							return { passed, total: workloads.length, full, avg };
+						});
+
+						const heatVals = perCol.map((x, k) => (metric === 'compile' && cols[k].lazy ? null : x.avg));
+						const formatted = fmtUGroup(
+							perCol.map((x) => x.avg),
+							'ms'
+						);
+						const colors = heatFields(heatVals);
+						const names = cols.map((c) => `${c.rt} ${c.be}`);
+						const ranks = rankRows(heatVals, names, (v) => fmtU(v, 'ms'), 'fastest');
+
+						const cells = cols.map((col, k) => {
+							const pc = perCol[k];
+							const lazy = metric === 'compile' && col.lazy;
+							const text = pc.avg != null ? `~${formatted[k]}` : pc.passed > 0 ? `${pc.passed}/${pc.total}` : '—';
+							const bg = lazy || pc.avg == null ? 'transparent' : colors[k];
+							const color = pc.avg != null ? (lazy ? 'var(--fg2)' : 'var(--fg)') : pc.passed > 0 ? 'var(--fg2)' : 'var(--fg3)';
+							const tip = tipCard({
+								kicker: `${label} · ${tier}`,
+								who: col.cfg ? tipWho(col.cfg) : { rt: col.rt, be: col.be, col: col.col, hollow: col.hollow, ver: col.row.version },
+								value: pc.avg != null ? `~${fmtU(pc.avg, 'ms')}` : pc.passed > 0 ? `${pc.passed}/${pc.total} passed` : 'unsupported',
+								heat: bg === 'transparent' ? '' : bg,
+								stats: ranks[k],
+								note: lazy
+									? LAZY_COMPILE_NOTE
+									: pc.avg != null
+										? `${ui.average === 'mean' ? 'Arithmetic' : 'Geometric'} mean ${metric === 'compile' ? 'module load' : 'steady execution'} across all ${pc.total} matching workloads.`
+										: `${pc.passed} of ${pc.total} matching workloads passed.`
+							});
+							return { text, bg, color, lazy, avg: pc.avg, passed: pc.passed, tip };
+						});
+
+						// Expanded workload rows
+						const workloadRows = workloads.map((wl) => {
+							const wVals = cols.map((col) => workloadMetric(col.row, g.id, wl.id));
+							const heatW = wVals.map((x, k) => (metric === 'compile' && cols[k].lazy ? null : x.v));
+							const wFmt = fmtUGroup(
+								wVals.map((x) => x.v),
+								'ms'
+							);
+							const wColors = heatFields(heatW);
+							const wRanks = rankRows(heatW, names, (v) => fmtU(v, 'ms'), 'fastest');
+							const wCells = cols.map((col, k) => {
+								const wm = wVals[k];
+								const lazy = metric === 'compile' && col.lazy;
+								const bg = lazy || wm.v == null ? 'transparent' : wColors[k];
+								const color = wm.v != null ? (lazy ? 'var(--fg2)' : 'var(--fg)') : 'var(--fg3)';
+								const text = wm.v != null ? wFmt[k] : '—';
+								const tip = tipCard({
+									kicker: `${wl.id} · ${wl.kind === 'instruction-stress' ? 'instruction stress' : 'real-world kernel'}`,
+									who: col.cfg ? tipWho(col.cfg) : { rt: col.rt, be: col.be, col: col.col, hollow: col.hollow, ver: col.row.version },
+									value: wm.v != null ? fmtU(wm.v, 'ms') : wm.status,
+									heat: bg === 'transparent' ? '' : bg,
+									stats: wRanks[k],
+									note: lazy ? LAZY_COMPILE_NOTE : wl.description || ''
+								});
+								return { text, bg, color, lazy, tip };
+							});
+							return { wl, cells: wCells };
+						});
+
+						return { g, label, workloads, cells, workloadRows };
+					})
+					.filter((x): x is NonNullable<typeof x> => x != null);
+
+				if (sortBy) {
+					const idx = cols.findIndex((c) => c.id === sortBy!.id);
+					if (idx >= 0) {
+						const dir = sortBy.dir;
+						features = [...features].sort((a, b) => {
+							const av = a.cells[idx].avg;
+							const bv = b.cells[idx].avg;
+							if (av != null && bv != null) return (av - bv) * dir;
+							if (av != null) return -1;
+							if (bv != null) return 1;
+							return (b.cells[idx].passed - a.cells[idx].passed) * dir;
+						});
+					}
+				}
+
+				const groupKey = 'fp:' + tier;
+				const groupCells = cols.map((col, k) => {
+					const fullVals = features.map((f) => f.cells[k].avg).filter((v): v is number => v != null);
+					const fullCount = fullVals.length;
+					const avg = fullCount === features.length && fullCount > 0 ? averageValues(fullVals) : null;
+					return {
+						text: avg != null ? `~${fmtU(avg, 'ms')}` : `${fullCount}/${features.length}`,
+						tip: tipCard({
+							title: tier,
+							who: col.cfg ? tipWho(col.cfg) : { rt: col.rt, be: col.be, col: col.col, hollow: col.hollow, ver: col.row.version },
+							value: avg != null ? `~${fmtU(avg, 'ms')}` : `${fullCount}/${features.length} features`,
+							sub: avg != null ? `all ${features.length} features passed` : 'complete features'
+						})
+					};
+				});
+
+				return {
+					tier,
+					groupKey,
+					open: !ui.collapsed[groupKey],
+					features,
+					cells: groupCells,
+					workloadCount: features.reduce((s, f) => s + f.workloads.length, 0)
+				};
+			})
+			.filter((t) => t.features.length > 0);
+	});
+
+	const shownFeatures = $derived(grouped.reduce((s, g) => s + g.features.length, 0));
+	const shownWorkloads = $derived(grouped.reduce((s, g) => s + g.workloadCount, 0));
+	const allExpanded = $derived(
+		shownFeatures > 0 && grouped.every((t) => t.features.every((f) => expanded[f.g.id]))
+	);
+
+	function toggleAll() {
+		const next = !allExpanded;
+		const map: Record<string, boolean> = {};
+		for (const t of grouped) {
+			for (const f of t.features) map[f.g.id] = next;
+		}
+		expanded = map;
 	}
 </script>
 
-{#if !loading && activeEngines.length > 0 && featureGroups.length > 0}
+{#if !loading && payload && payload.features.length > 0}
 	<section class="fp-section" aria-labelledby="fp-heading">
 		<div class="fp-head">
-			<div>
-				<h2 id="fp-heading">Feature Performance</h2>
-				<p class="fp-sub">
-					{totalWorkloads} original source-built workloads across {featureGroups.length} post-MVP features
-					({payload?.machine}). Cells show per-feature geometric mean steady execution when every workload in the feature passes; click any feature row to inspect individual kernels.
-				</p>
-			</div>
+			<h2 id="fp-heading">Feature Performance</h2>
+			<span class="small fg3 mono">
+				{shownFeatures} features · {shownWorkloads} workloads · {cols.length} runtimes ({payload.machine})
+			</span>
 		</div>
 
-		<div class="tbl-wrap">
-			<table class="mx fp-tbl">
-				<thead>
-					<tr>
-						<th class="stick th-label">Feature</th>
-						{#each activeEngines as eng (eng.id)}
-							<th class="colh fp-eng">
-								<span class="fp-rt">{eng.engine}</span>
-								<span class="fp-be">{eng.backend}</span>
-								<span class="fp-cov mono">{eng.passed}/{eng.total}</span>
-							</th>
-						{/each}
-					</tr>
-				</thead>
-				<tbody>
-					{#each featureGroups as g (g.id)}
-						{@const vals = activeEngines.map((e) => e.features[g.id]?.steady_ms ?? null)}
-						{@const colors = rowHeat(vals)}
-						<tr class="fp-row">
-							<td class="stick fp-feat">
-								<button class="fp-toggle" onclick={() => toggle(g.id)} aria-expanded={!!expanded[g.id]}>
-									<span class="fp-chev">{expanded[g.id] ? '▾' : '▸'}</span>
-									<span class="fp-fname">{FEATURE_LABELS.get(g.id) ?? g.name}</span>
-									<span class="fp-meta mono">{g.workloads.length}</span>
-								</button>
+		<div class="fp-controls">
+			<Seg label="Metric" options={METRIC_OPTS} value={metric} onselect={(v) => (metric = v)} />
+			<Seg label="Workload kind" options={KIND_OPTS} value={kindFilter} onselect={(v) => (kindFilter = v)} />
+			<Seg label="Spec tier" options={TIER_OPTS} value={tierFilter} onselect={(v) => (tierFilter = v)} />
+			<button class="fp-btn" onclick={toggleAll}>
+				{allExpanded ? 'Collapse all' : 'Expand all'}
+			</button>
+		</div>
+
+		<div class="phase-note">
+			Per-feature {ui.average === 'mean' ? 'arithmetic' : 'geometric'} mean {metric === 'compile' ? 'module load (lazy compilers badged lazy and unranked)' : 'steady execution'} when all matching workloads pass; partial passes show <code>k/n</code>. Uses the top bar’s runtime filters, search, and engine order — click headers to sort, click any feature row to expand individual kernels.
+		</div>
+
+		<MatrixTable
+			label="Feature"
+			{cols}
+			dragGroup="feature-cols"
+			{sortBy}
+			onsort={(c) => sortClick(c.id)}
+			align="right"
+			labelWidth="260px"
+			skeleton={loading}
+		>
+			{#each grouped as t (t.tier)}
+				<MatrixGroupRow
+					name={t.tier}
+					count="{t.features.length} features · {t.workloadCount} workloads"
+					open={t.open}
+					cells={t.cells}
+					align="right"
+					ontoggle={() => (ui.collapsed = { ...ui.collapsed, [t.groupKey]: t.open })}
+				/>
+				{#if t.open}
+					{#each t.features as f (f.g.id)}
+						<tr>
+							<td class="stick item">
+								<div class="item-line">
+									<button
+										class="corpus-toggle mono"
+										aria-label="{expanded[f.g.id] ? 'Hide' : 'Show'} workloads for {f.label}"
+										aria-expanded={!!expanded[f.g.id]}
+										onclick={() => (expanded = { ...expanded, [f.g.id]: !expanded[f.g.id] })}
+									>
+										{expanded[f.g.id] ? '▾' : '▸'}
+									</button>
+									<button
+										class="name-btn"
+										onclick={() => (expanded = { ...expanded, [f.g.id]: !expanded[f.g.id] })}
+									>
+										<span class="name">{f.label}</span>
+										<span class="fp-cnt mono">{f.workloads.length}</span>
+									</button>
+								</div>
 							</td>
-							{#each activeEngines as eng, ei (eng.id)}
-								{@const cell = eng.features[g.id]}
-								{@const ms = cell?.steady_ms ?? null}
-								{@const bg = ms != null ? colors[ei] : 'transparent'}
-								<td
-									class="fp-cell mono"
-									style:background={bg}
-									data-tip-card={tipCard({
-										kicker: `${FEATURE_LABELS.get(g.id) ?? g.id} · ${g.spec}`,
-										title: `${eng.engine} ${eng.backend}`,
-										value: ms != null ? `~${fmtU(ms, 'ms')}` : cell && cell.passed > 0 ? `${cell.passed}/${cell.total} passed` : 'unsupported',
-										note: ms != null ? `Geometric mean steady latency across all ${cell.total} workloads.` : cell ? `${cell.passed} of ${cell.total} workloads passed.` : ''
-									})}
-								>
-									{#if ms != null}
-										~{fmtU(ms, 'ms')}
-									{:else if cell && cell.passed > 0}
-										<span class="fp-part">{cell.passed}/{cell.total}</span>
-									{:else}
-										<span class="fp-na">—</span>
-									{/if}
+							{#each f.cells as x, k (k)}
+								<td class="p0" style:background={x.bg}>
+									<div class="wcell mono" style:color={x.color} data-tip-card={x.tip}>
+										{x.text}{#if x.lazy && x.avg != null}<span class="lazy-tag">lazy</span>{/if}
+									</div>
 								</td>
 							{/each}
 						</tr>
-						{#if expanded[g.id]}
-							{#each g.workloads as wl (wl.id)}
-								{@const wvals = activeEngines.map((e) => {
-									const wc = e.features[g.id]?.workloads[wl.id];
-									return wc?.status === 'ok' && wc.steady_ms != null ? wc.steady_ms : null;
-								})}
-								{@const wcolors = rowHeat(wvals)}
-								<tr class="fp-subrow">
-									<td class="stick fp-wl">
-										<span class="fp-wname">{wl.name}</span>
-										<span class="fp-kind">{wl.kind === 'instruction-stress' ? 'stress' : 'kernel'}</span>
+						{#if expanded[f.g.id]}
+							{#each f.workloadRows as wr (wr.wl.id)}
+								<tr class="subrow">
+									<td class="stick item sub-item">
+										<span class="wname" title={wr.wl.description}>{wr.wl.name}</span>
+										<span class="kind-tag">{wr.wl.kind === 'instruction-stress' ? 'stress' : 'kernel'}</span>
 									</td>
-									{#each activeEngines as eng, ei (eng.id)}
-										{@const wc = eng.features[g.id]?.workloads[wl.id]}
-										{@const wms = wc?.status === 'ok' ? wc.steady_ms ?? null : null}
-										<td
-											class="fp-cell mono"
-											style:background={wms != null ? wcolors[ei] : 'transparent'}
-											data-tip-card={tipCard({
-												kicker: wl.id,
-												title: `${eng.engine} ${eng.backend}`,
-												value: wms != null ? fmtU(wms, 'ms') : wc?.status || 'unsupported',
-												note: wl.description || ''
-											})}
-										>
-											{#if wms != null}
-												{fmtU(wms, 'ms')}
-											{:else}
-												<span class="fp-na">—</span>
-											{/if}
+									{#each wr.cells as x, k (k)}
+										<td class="p0" style:background={x.bg}>
+											<div class="wcell mono sub-val" style:color={x.color} data-tip-card={x.tip}>
+												{x.text}
+											</div>
 										</td>
 									{/each}
 								</tr>
 							{/each}
 						{/if}
 					{/each}
-				</tbody>
-			</table>
-		</div>
+				{/if}
+			{:else}
+				<tr>
+					<td colspan={Math.max(cols.length + 1, 2)} class="empty small fg3">
+						No feature-performance workloads match the current filters.
+					</td>
+				</tr>
+			{/each}
+		</MatrixTable>
 	</section>
 {/if}
 
@@ -210,112 +454,131 @@
 		margin-top: 28px;
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 10px;
+	}
+	.fp-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 	.fp-head h2 {
-		margin: 0 0 4px;
+		margin: 0;
 		font-size: 16px;
 		font-weight: 600;
 	}
-	.fp-sub {
-		margin: 0;
-		font-size: 12.5px;
+	.fp-controls {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.fp-btn {
+		margin-left: auto;
+		padding: 3px 9px;
+		font-size: 12px;
 		color: var(--fg2);
-		max-width: 78ch;
+		border: 1px solid var(--line2);
+		background: transparent;
+		cursor: pointer;
 	}
-	.fp-tbl {
-		min-width: 720px;
-	}
-	.fp-eng {
-		text-align: center;
-		padding: 6px 8px;
-		line-height: 1.25;
-	}
-	.fp-rt {
-		display: block;
-		font-weight: 600;
-		font-size: 11.5px;
+	.fp-btn:hover {
 		color: var(--fg);
+		background: var(--bg3);
 	}
-	.fp-be {
-		display: block;
-		font-size: 10.5px;
+	.phase-note {
+		font-size: 12px;
 		color: var(--fg2);
+		border-left: 2px solid var(--line2);
+		padding-left: 10px;
 	}
-	.fp-cov {
-		display: block;
-		font-size: 10px;
-		color: var(--fg3);
-		margin-top: 2px;
+	.item {
+		padding: 5px 12px;
 	}
-	.fp-feat {
-		padding: 0;
+	.item-line {
+		display: grid;
+		grid-template-columns: 14px minmax(0, 1fr);
+		column-gap: 6px;
+		align-items: center;
 	}
-	.fp-toggle {
+	.corpus-toggle {
+		font-size: 12px;
+		width: 14px;
+		flex-shrink: 0;
+		color: var(--fg2);
+		cursor: pointer;
+	}
+	.name-btn {
 		display: flex;
 		align-items: center;
 		gap: 6px;
 		width: 100%;
-		padding: 6px 10px;
-		background: transparent;
-		border: 0;
-		color: var(--fg);
-		font: inherit;
-		font-size: 12.5px;
+		min-width: 0;
 		text-align: left;
 		cursor: pointer;
 	}
-	.fp-toggle:hover {
-		background: var(--bg3);
-	}
-	.fp-chev {
-		color: var(--fg3);
-		width: 10px;
-		flex-shrink: 0;
-	}
-	.fp-fname {
-		font-weight: 500;
-	}
-	.fp-meta {
-		margin-left: auto;
-		font-size: 10.5px;
-		color: var(--fg3);
-	}
-	.fp-cell {
-		text-align: right;
-		padding: 5px 8px;
-		font-size: 11.5px;
-		white-space: nowrap;
-	}
-	.fp-part {
-		color: var(--fg2);
-		font-size: 11px;
-	}
-	.fp-na {
-		color: var(--fg3);
-	}
-	.fp-subrow .fp-wl {
-		padding: 4px 10px 4px 26px;
-		font-size: 11.5px;
-		color: var(--fg2);
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.fp-wname {
+	.name {
+		font-size: 12.5px;
+		color: var(--fg);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.fp-kind {
+	.fp-cnt {
 		margin-left: auto;
-		font-size: 9.5px;
-		text-transform: uppercase;
+		font-size: 10.5px;
+		color: var(--fg3);
+		flex-shrink: 0;
+	}
+	.wcell {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		padding: 5px 10px;
+		min-height: 30px;
+		width: 100%;
+		box-sizing: border-box;
+		font-size: 11.5px;
+		white-space: nowrap;
+	}
+	.sub-item {
+		padding: 4px 12px 4px 28px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.wname {
+		font-size: 11.5px;
+		color: var(--fg2);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.kind-tag,
+	.lazy-tag {
+		font-size: 9px;
+		line-height: 1.4;
 		letter-spacing: 0.03em;
+		text-transform: uppercase;
 		padding: 0 4px;
 		border: 1px solid var(--line2);
 		border-radius: 3px;
 		color: var(--fg3);
 		flex-shrink: 0;
+	}
+	.kind-tag {
+		margin-left: auto;
+	}
+	.lazy-tag {
+		margin-left: 5px;
+	}
+	.sub-val {
+		font-size: 11px;
+		min-height: 26px;
+	}
+	.empty {
+		padding: 18px 12px;
+		text-align: center;
 	}
 </style>
