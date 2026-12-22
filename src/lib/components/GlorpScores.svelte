@@ -1,8 +1,26 @@
 <script lang="ts">
 	import { GLORP_TIERS, glorpScore, type GlorpResult } from '$lib/api/glorp-results';
-	import { heatColor, heatPassRate } from '$lib/heat';
 
 	let { row, breakdown = false }: { row: GlorpResult; breakdown?: boolean } = $props();
+
+	/** Readable foreground heatmap color for a pass rate in [0, 1]: green (100%) → amber → red (0%). */
+	function passTextColor(passed: number, total: number): string {
+		if (total <= 0) return 'var(--fg3)';
+		const r = Math.max(0, Math.min(1, passed / total));
+		// Emphasize the top end (80%–100%) so 99.9%, 94.7%, 83.1% are visually distinct.
+		const t = Math.pow(r, 3);
+		const hue = 28 + 132 * t;
+		return `oklch(0.78 0.14 ${hue.toFixed(1)})`;
+	}
+
+	/** Readable foreground heatmap color for failure counts: mild amber → strong red. */
+	function failTextColor(n: number, max: number): string {
+		if (n <= 0) return '';
+		const s = Math.min(1, Math.sqrt(n / Math.max(1, max)));
+		const hue = 75 - 47 * s;
+		return `oklch(0.76 0.14 ${hue.toFixed(1)})`;
+	}
+
 	const scores = $derived(GLORP_TIERS.map((tier) => {
 		const s = glorpScore(row.tiers[tier]);
 		const failures = Object.fromEntries(
@@ -12,7 +30,7 @@
 		return {
 			tier,
 			...s,
-			bg: s.attempted > 0 ? heatPassRate(s.passed, s.attempted) : 'transparent',
+			color: s.attempted > 0 ? passTextColor(s.passed, s.attempted) : 'var(--fg3)',
 			failures
 		};
 	}));
@@ -38,9 +56,9 @@
 
 <dl class="tiles scores" aria-label="Glorp pass rates">
 	{#each scores as score (score.tier)}
-		<div class="tier" style:background={score.bg}>
+		<div class="tier">
 			<dt class="small fg3">Wasm {score.tier}</dt>
-			<dd class="mono pct">{score.label}</dd>
+			<dd class="mono pct" style:color={score.color}>{score.label}</dd>
 			{#if score.attempted}
 				<dd class="mono micro fg3">{score.passed.toLocaleString('en-US')}/{score.attempted.toLocaleString('en-US')}</dd>
 			{/if}
@@ -70,7 +88,7 @@
 								<td
 									class="mono r"
 									class:fg3={n === 0}
-									style:background={n > 0 ? heatColor('bad', 0.06 + 0.24 * Math.sqrt(n / maxFailure)) : 'transparent'}
+									style:color={n > 0 ? failTextColor(n, maxFailure) : undefined}
 								>
 									{n > 0 ? n.toLocaleString('en-US') : '—'}
 								</td>

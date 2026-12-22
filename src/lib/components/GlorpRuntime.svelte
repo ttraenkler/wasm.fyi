@@ -47,7 +47,8 @@
 </div>
 
 <style>
-	.context { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
+	.context { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+	.context a { width: fit-content; }
 	.context:empty { display: none; }
 	.result { margin-top: 0.6rem; }
 	p { margin: 0.4rem 0; }
