@@ -265,7 +265,7 @@
 			<Seg options={[['all', 'Any language'], ...langs.map((l): [string, string] => [l, l])]} value={ui.lang} onselect={(v) => (ui.lang = v)} label="Implementation language" />
 		{/if}
 		<Seg
-			options={[['all', 'Any Wasm'], ['1.0', 'Wasm 1.0'], ['2.0', 'Wasm 2.0'], ['3.0', 'Wasm 3.0']] as [WasmSpec, string][]}
+			options={[['all', 'Any'], ['1.0', 'Wasm 1.0'], ['2.0', 'Wasm 2.0'], ['3.0', 'Wasm 3.0']] as [WasmSpec, string][]}
 			value={ui.wasmSpec}
 			onselect={(v) => (ui.wasmSpec = v as WasmSpec)}
 			label="Wasm version"
