@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { FEATURE_ROWS } from '$lib/data/features';
-	import { FEATURE_CFG, isLazyCompile, LAZY_COMPILE_NOTE } from '$lib/data/runtimes';
+	import { isLazyCompile, LAZY_COMPILE_NOTE } from '$lib/data/runtimes';
 	import type { Cfg } from '$lib/data/types';
+	import { featurePerf, visibleFeaturePerfEngines, type FeaturePerfEngineRow } from '$lib/feature-perf.svelte';
 	import { fmtU, fmtUGroup } from '$lib/format';
 	import { heatFields } from '$lib/heat';
 	import { ui } from '$lib/state.svelte';
@@ -10,45 +11,6 @@
 	import MatrixGroupRow from './MatrixGroupRow.svelte';
 	import MatrixTable, { type MatrixCol } from './MatrixTable.svelte';
 	import Seg from './Seg.svelte';
-
-	interface WorkloadMeta {
-		id: string;
-		name: string;
-		kind: string;
-		description?: string;
-		bytes: number;
-	}
-	interface FeatureGroup {
-		id: string;
-		name: string;
-		spec: string;
-		workloads: WorkloadMeta[];
-	}
-	interface WorkloadCell {
-		status: string;
-		steady_ms?: number;
-		compile_ms?: number;
-	}
-	interface FeatureSummaryCell {
-		passed: number;
-		total: number;
-		steady_ms?: number;
-		workloads: Record<string, WorkloadCell>;
-	}
-	interface EngineRow {
-		id: string;
-		engine: string;
-		backend: string;
-		version: string;
-		passed: number;
-		total: number;
-		features: Record<string, FeatureSummaryCell>;
-	}
-	interface FeaturePerfPayload {
-		machine: string;
-		features: FeatureGroup[];
-		engines: EngineRow[];
-	}
 
 	type MetricMode = 'steady' | 'compile';
 	type KindFilter = 'all' | 'instruction-stress' | 'real-world-kernel';
@@ -70,46 +32,24 @@
 		['Proposals', 'Proposals']
 	];
 
-	const MACHINE_TO_PLATFORM: Record<string, string> = {
-		m1: 'darwin-arm64',
-		m2: 'linux-amd64-5950x',
-		m3: 'linux-amd64-5950x'
-	};
 	const FEATURE_META = new Map(FEATURE_ROWS.map((f) => [f.id, f]));
 
-	let payload = $state<FeaturePerfPayload | null>(null);
-	let loading = $state(true);
 	let metric = $state<MetricMode>('steady');
 	let kindFilter = $state<KindFilter>('all');
 	let tierFilter = $state<TierFilter>('all');
 	let expanded = $state<Record<string, boolean>>({});
 	let sortBy = $state<{ id: string; dir: 1 | -1 } | null>(null);
-	let lastPlatform = '';
-
-	async function load(machine: string) {
-		const platform = MACHINE_TO_PLATFORM[machine] || 'darwin-arm64';
-		if (platform === lastPlatform && payload) return;
-		lastPlatform = platform;
-		loading = true;
-		try {
-			const res = await fetch(`/api/feature-perf?platform=${encodeURIComponent(platform)}`);
-			if (res.ok) {
-				payload = (await res.json()) as FeaturePerfPayload;
-			}
-		} catch {
-			// Live API unavailable during static-only preview.
-		} finally {
-			loading = false;
-		}
-	}
 
 	onMount(() => {
-		void load(ui.machine);
+		void featurePerf.ensure(ui.machine);
 	});
 
 	$effect(() => {
-		void load(ui.machine);
+		void featurePerf.ensure(ui.machine);
 	});
+
+	const payload = $derived(featurePerf.payload);
+	const loading = $derived(featurePerf.loading && !featurePerf.payload);
 
 	function tierOf(spec: string): Exclude<TierFilter, 'all'> {
 		if (spec.startsWith('Wasm 2.0')) return 'Wasm 2.0';
@@ -125,51 +65,24 @@
 
 	// Match API engine rows against FEATURE_CFG so top-bar scope filters, swatches,
 	// engine order, and drag-to-reorder stay 100% synced with the Spec Support matrix.
-	type MatchedCol = MatrixCol & { cfg?: Cfg; row: EngineRow; lazy: boolean };
+	type MatchedCol = MatrixCol & { cfg: Cfg; row: FeaturePerfEngineRow; lazy: boolean };
 
-	const engineLookup = $derived.by(() => {
-		const byId = new Map<string, EngineRow>();
-		const byPair = new Map<string, EngineRow>();
-		for (const e of payload?.engines ?? []) {
-			byId.set(e.id.toLowerCase(), e);
-			byPair.set(`${e.engine.toLowerCase()}|${e.backend.toLowerCase()}`, e);
-			// Handle gcc/cc alias for w2c2 and wasm2c
-			if (e.backend === 'cc') byPair.set(`${e.engine.toLowerCase()}|gcc`, e);
-		}
-		return { byId, byPair };
-	});
+	const cols = $derived.by((): MatchedCol[] =>
+		visibleFeaturePerfEngines(payload, ui.scope.hide).map(({ cfg: c, row }) => ({
+			id: c.id,
+			rt: c.rt,
+			be: c.be,
+			col: c.col,
+			hollow: c.hollow,
+			pattern: c.pattern,
+			cfg: c,
+			row,
+			lazy: isLazyCompile(c),
+			tip: `${c.rt} ${c.be} · ${row.passed}/${row.total} passed · Click to sort · drag to move · Alt+←/→`
+		}))
+	);
 
-	const cols = $derived.by((): MatchedCol[] => {
-		if (!payload) return [];
-		const out: MatchedCol[] = [];
-		const used = new Set<string>();
-		for (const c of FEATURE_CFG) {
-			if (ui.scope.hide[c.id]) continue;
-			const be = (c.be || c.label || '').toLowerCase();
-			const rt = c.rt.toLowerCase();
-			const row =
-				engineLookup.byPair.get(`${rt}|${be}`) ??
-				engineLookup.byId.get(`${rt}-${be}`) ??
-				engineLookup.byId.get(`${rt}-${(c.label || '').toLowerCase()}`);
-			if (!row || row.passed <= 0 || used.has(row.id)) continue;
-			used.add(row.id);
-			out.push({
-				id: c.id,
-				rt: c.rt,
-				be: c.be,
-				col: c.col,
-				hollow: c.hollow,
-				pattern: c.pattern,
-				cfg: c,
-				row,
-				lazy: isLazyCompile(c),
-				tip: `${c.rt} ${c.be} · ${row.passed}/${row.total} passed · Click to sort · drag to move`
-			});
-		}
-		return out;
-	});
-
-	function workloadMetric(e: EngineRow, fid: string, wid: string): { status: string; v: number | null } {
+	function workloadMetric(e: FeaturePerfEngineRow, fid: string, wid: string): { status: string; v: number | null } {
 		const wc = e.features[fid]?.workloads[wid];
 		if (!wc) return { status: 'missing', v: null };
 		if (wc.status !== 'ok') return { status: wc.status, v: null };
@@ -349,7 +262,7 @@
 </script>
 
 {#if !loading && payload && payload.features.length > 0}
-	<section class="fp-section" aria-labelledby="fp-heading">
+	<section class="fp-section" id="feature-perf" aria-labelledby="fp-heading">
 		<div class="fp-head">
 			<h2 id="fp-heading">Feature Performance</h2>
 			<span class="small fg3 mono">
