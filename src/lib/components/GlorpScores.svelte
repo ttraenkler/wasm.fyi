@@ -1,19 +1,25 @@
 <script lang="ts">
 	import { GLORP_TIERS, glorpScore, type GlorpResult } from '$lib/api/glorp-results';
+	import { heatPassRate } from '$lib/heat';
 
 	let { row, breakdown = false }: { row: GlorpResult; breakdown?: boolean } = $props();
-	const scores = $derived(GLORP_TIERS.map((tier) => ({
-		tier, ...glorpScore(row.tiers[tier]),
-		failures: Object.entries(row.tiers[tier]).filter(([outcome, count]) =>
-			outcome !== 'pass' && outcome !== 'not-run' && count > 0)
-	})));
+	const scores = $derived(GLORP_TIERS.map((tier) => {
+		const s = glorpScore(row.tiers[tier]);
+		return {
+			tier,
+			...s,
+			bg: s.attempted > 0 ? heatPassRate(s.passed, s.attempted) : 'transparent',
+			failures: Object.entries(row.tiers[tier]).filter(([outcome, count]) =>
+				outcome !== 'pass' && outcome !== 'not-run' && count > 0)
+		};
+	}));
 </script>
 
-<dl class="scores" aria-label="Glorp pass rates">
+<dl class="tiles scores" aria-label="Glorp pass rates">
 	{#each scores as score (score.tier)}
-		<div class="tier">
+		<div class="tier" style:background={score.bg}>
 			<dt class="small fg3">Wasm {score.tier}</dt>
-			<dd class="mono pct" class:full={score.attempted > 0 && score.passed === score.attempted && score.unrun === 0}>{score.label}</dd>
+			<dd class="mono pct">{score.label}</dd>
 			{#if score.attempted}
 				<dd class="mono micro fg3">{score.passed.toLocaleString('en-US')}/{score.attempted.toLocaleString('en-US')}</dd>
 			{/if}
@@ -34,16 +40,14 @@
 	.scores {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 8px 12px;
 		margin: 4px 0 0;
-		padding-top: 8px;
-		border-top: 1px solid var(--line);
 	}
 	.tier {
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+		padding: 6px 8px;
 	}
 	dt {
 		font-size: 11px;
@@ -57,9 +61,6 @@
 		font-size: 13px;
 		font-weight: 500;
 		color: var(--fg);
-	}
-	.full {
-		color: var(--st-pass);
 	}
 	details {
 		margin-top: 6px;
