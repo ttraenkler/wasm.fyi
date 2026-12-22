@@ -172,8 +172,8 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		if err != nil {
 			// Protocol/crash error: restart session for subsequent tests.
 			resetSession()
-			rep.Cases[tc.ID] = CaseResult{Status: "unsupported", Error: trimErr(err.Error())}
-			rep.Unsupported++
+			rep.Cases[tc.ID] = CaseResult{Status: "error", Error: trimErr(err.Error())}
+			rep.Failed++
 			continue
 		}
 		if !comp.OK {
@@ -184,8 +184,8 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		inst, err := sess.Send(map[string]any{"op": "instantiate", "module_id": comp.ModuleID})
 		if err != nil {
 			resetSession()
-			rep.Cases[tc.ID] = CaseResult{Status: "unsupported", Error: trimErr(err.Error())}
-			rep.Unsupported++
+			rep.Cases[tc.ID] = CaseResult{Status: "error", Error: trimErr(err.Error())}
+			rep.Failed++
 			continue
 		}
 		if !inst.OK {
@@ -222,8 +222,8 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 			})
 			if serr != nil {
 				resetSession()
-				rep.Cases[tc.ID] = CaseResult{Status: "unsupported", ExpectTrap: true, Error: "sanity check crashed: " + trimErr(serr.Error())}
-				rep.Unsupported++
+				rep.Cases[tc.ID] = CaseResult{Status: "error", ExpectTrap: true, Error: "sanity check transport error: " + trimErr(serr.Error())}
+				rep.Failed++
 				continue
 			}
 			if !sanityResp.OK || !matchesExpected(sanityResp.Results, sanityWant) {
@@ -252,16 +252,17 @@ func RunTarget(ctx context.Context, t adapter.Target, machineID, corporaDir stri
 		})
 		if err != nil {
 			resetSession()
-			if tc.ExpectTrap {
-				rep.Cases[tc.ID] = CaseResult{Status: "fail", ExpectTrap: true, Error: "process exited on trap: " + trimErr(err.Error())}
-				rep.Failed++
-			} else {
-				rep.Cases[tc.ID] = CaseResult{Status: "fail", Error: trimErr(err.Error())}
-				rep.Failed++
-			}
+			rep.Cases[tc.ID] = CaseResult{Status: "error", ExpectTrap: tc.ExpectTrap, Error: trimErr(err.Error())}
+			rep.Failed++
 			continue
 		}
 		_, _ = sess.Send(map[string]any{"op": "drop", "module_id": comp.ModuleID, "instance_id": inst.InstanceID})
+
+		if !callResp.OK && callResp.Status == "timeout" {
+			rep.Cases[tc.ID] = CaseResult{Status: "error", ExpectTrap: tc.ExpectTrap, Error: "call timed out: " + trimErr(callResp.Error)}
+			rep.Failed++
+			continue
+		}
 
 		if tc.ExpectTrap {
 			if !callResp.OK {

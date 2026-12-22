@@ -8,6 +8,7 @@
 	import FlagIcon from '$lib/components/FlagIcon.svelte';
 	import FeatureLeaders from '$lib/components/FeatureLeaders.svelte';
 	import FeatureCorpora from '$lib/components/FeatureCorpora.svelte';
+	import TrackerResults from '$lib/components/TrackerResults.svelte';
 	import { siteHref } from '$lib/links';
 	import { FEATURE_ROWS } from '$lib/data/features';
 	import { FEATURE_CFG } from '$lib/data/runtimes';
@@ -379,6 +380,8 @@
 <div class="note">
 	Fast single-shot spec conformance tests with exact oracles and trap assertions, not full official WebAssembly spec test-suite certification. Engine maintainers can declare <code>default</code>, <code>flag</code>, <code>plugin</code>, <code>partial</code>, <code>in-progress</code>, <code>unsupported</code>, or <code>not-planned</code> support in <code>engines/&lt;engine&gt;/manifest.json</code> (and per-backend overrides in <code>backends/&lt;backend&gt;.json</code>). See <a href="/api/v1/features.json">/api/v1/features.json</a>.
 </div>
+
+<TrackerResults />
 
 <style>
 	.chip {
