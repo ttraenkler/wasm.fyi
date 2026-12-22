@@ -1,0 +1,16 @@
+(module
+  (func $chain (param $n i32) (param $x i64) (param $y i64) (result i64 i64)
+    (if (i32.eqz (local.get $n))
+      (then (return (local.get $x) (local.get $y))))
+    (return_call $chain
+      (i32.sub (local.get $n) (i32.const 1))
+      (i64.xor (i64.rotl (local.get $x) (i64.const 5)) (local.get $y))
+      (i64.add (local.get $y) (i64.mul (local.get $x) (i64.const 3))))
+  )
+  (func (export "run") (result i32)
+    (local $a i64) (local $b i64)
+    (call $chain (i32.const 400000) (i64.const 0x123456789abcdef) (i64.const 0xfedcba987654321))
+    (local.set $b) (local.set $a)
+    (i32.xor (i32.wrap_i64 (local.get $a)) (i32.wrap_i64 (local.get $b)))
+  )
+)

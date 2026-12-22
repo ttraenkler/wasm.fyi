@@ -1,0 +1,52 @@
+(module
+  (rec
+    (type $expr (sub (struct)))
+    (type $lit (sub final $expr (struct (field i32))))
+    (type $add (sub final $expr (struct (field (ref $expr)) (field (ref $expr)))))
+    (type $mul (sub final $expr (struct (field (ref $expr)) (field (ref $expr)))))
+  )
+
+  (func $build (param $d i32) (param $seed i32) (result (ref $expr))
+    (if (i32.eqz (local.get $d))
+      (then (return (struct.new $lit (i32.or (i32.and (local.get $seed) (i32.const 15)) (i32.const 1))))))
+    (if (i32.and (local.get $d) (i32.const 1))
+      (then
+        (return (struct.new $add
+          (call $build (i32.sub (local.get $d) (i32.const 1)) (i32.add (local.get $seed) (i32.const 3)))
+          (call $build (i32.sub (local.get $d) (i32.const 1)) (i32.add (local.get $seed) (i32.const 7)))))))
+    (struct.new $mul
+      (call $build (i32.sub (local.get $d) (i32.const 1)) (i32.add (local.get $seed) (i32.const 5)))
+      (call $build (i32.sub (local.get $d) (i32.const 1)) (i32.add (local.get $seed) (i32.const 11))))
+  )
+
+  (func $eval (param $e (ref $expr)) (result i32)
+    (local $l (ref $lit)) (local $a (ref $add)) (local $m (ref $mul))
+    (block $is_lit (result (ref $lit))
+      (block $is_add (result (ref $add))
+        (block $is_mul (result (ref $mul))
+          (drop (br_on_cast $is_lit (ref $expr) (ref $lit)
+            (br_on_cast $is_add (ref $expr) (ref $add)
+              (br_on_cast $is_mul (ref $expr) (ref $mul) (local.get $e)))))
+          (return (i32.const 0))
+        )
+        (local.set $m)
+        (return (i32.mul (call $eval (struct.get $mul 0 (local.get $m))) (call $eval (struct.get $mul 1 (local.get $m)))))
+      )
+      (local.set $a)
+      (return (i32.add (call $eval (struct.get $add 0 (local.get $a))) (call $eval (struct.get $add 1 (local.get $a)))))
+    )
+    (local.set $l)
+    (struct.get $lit 0 (local.get $l))
+  )
+
+  (func (export "run") (result i32)
+    (local $tree (ref $expr)) (local $i i32) (local $acc i32)
+    (local.set $tree (call $build (i32.const 11) (i32.const 1)))
+    (loop $L
+      (local.set $acc (i32.add (i32.rotl (local.get $acc) (i32.const 1)) (call $eval (local.get $tree))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 48)))
+    )
+    (local.get $acc)
+  )
+)

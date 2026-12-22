@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/i8x16-ascii-utf8-scan",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD i8x16 ASCII & Delimiter Scanner",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "Scans 32 KiB JSON-like byte buffers 64 times counting quotes, commas, newlines, and non-ASCII bytes using i8x16.eq, i8x16.bitmask, and v128.any_true.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "162200"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i8x16.eq",
+    "i8x16.bitmask",
+    "v128.or",
+    "v128.any_true"
+  ],
+  "license": "MIT"
+}

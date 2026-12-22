@@ -1,0 +1,20 @@
+(module
+  (func (export "run") (result i32)
+    (local $i i32) (local $z v128) (local $m1 v128) (local $m2 v128) (local $acc v128)
+    (local.set $z (v128.const i64x2 0x9e3779b97f4a7c15 0xbf58476d1ce4e5b9))
+    (local.set $m1 (v128.const i64x2 0xbf58476d1ce4e5b9 0x94d049bb133111eb))
+    (local.set $m2 (v128.const i64x2 0x94d049bb133111eb 0x9e3779b97f4a7c15))
+    (local.set $acc (v128.const i64x2 0 0))
+    (loop $L
+      (local.set $z (i64x2.add (local.get $z) (v128.const i64x2 0x9e3779b97f4a7c15 0x517cc1b727220a95)))
+      (local.set $z (i64x2.mul (v128.xor (local.get $z) (i64x2.shr_u (local.get $z) (i32.const 30))) (local.get $m1)))
+      (local.set $z (i64x2.mul (v128.xor (local.get $z) (i64x2.shr_u (local.get $z) (i32.const 27))) (local.get $m2)))
+      (local.set $acc (v128.xor (local.get $acc) (v128.bitselect (local.get $z) (i64x2.shl (local.get $acc) (i32.const 1)) (local.get $m1))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 40000)))
+    )
+    (i32.xor
+      (i32.wrap_i64 (i64x2.extract_lane 0 (local.get $acc)))
+      (i32.wrap_i64 (i64x2.extract_lane 1 (local.get $acc))))
+  )
+)

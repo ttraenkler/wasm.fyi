@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/wide-arithmetic/u256-limb-multiply
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=wide-arithmetic out.wasm
+
+test: build
+    wasm-tools validate --features=wide-arithmetic out.wasm
+    @echo "OK: feature-perf/wide-arithmetic/u256-limb-multiply"
+
+clean:
+    rm -f out.wasm

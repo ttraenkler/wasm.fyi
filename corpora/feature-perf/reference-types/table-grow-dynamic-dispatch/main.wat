@@ -1,0 +1,25 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (table $reg 4 256 funcref)
+  (elem declare func $f0 $f1)
+  (func $f0 (type $fn) (i32.add (i32.mul (local.get 0) (i32.const 3)) (i32.const 1)))
+  (func $f1 (type $fn) (i32.xor (local.get 0) (i32.const 0x27d4eb2d)))
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $sz i32) (local $acc i32)
+    ;; Ensure table is grown to 128 entries (idempotent across repeated run() calls)
+    (if (i32.lt_u (table.size $reg) (i32.const 128))
+      (then
+        (drop (table.grow $reg (ref.func $f0) (i32.sub (i32.const 128) (table.size $reg))))))
+    (table.fill $reg (i32.const 0) (ref.func $f0) (i32.const 64))
+    (table.fill $reg (i32.const 64) (ref.func $f1) (i32.const 64))
+    (local.set $sz (table.size $reg))
+    (local.set $acc (local.get $sz))
+    (loop $L
+      (local.set $acc (call_indirect $reg (type $fn) (local.get $acc) (i32.and (local.get $i) (i32.const 127))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 400000)))
+    )
+    (local.get $acc)
+  )
+)

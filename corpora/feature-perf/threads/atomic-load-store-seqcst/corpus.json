@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/threads/atomic-load-store-seqcst",
+  "feature": "threads",
+  "feature_name": "Threads & Atomics",
+  "spec": "Proposal (Phase 4)",
+  "name": "SeqCst Atomic Load/Store & Fence Overhead",
+  "family": "threads",
+  "kind": "instruction-stress",
+  "category": "feature-perf/threads",
+  "description": "Sequentially-consistent i32.atomic.load, i32.atomic.store, and atomic.fence across a 4 KiB shared ring.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3762960"
+  ],
+  "validate_features": "threads",
+  "spec_ops": [
+    "i32.atomic.load",
+    "i32.atomic.store",
+    "atomic.fence"
+  ],
+  "license": "MIT"
+}

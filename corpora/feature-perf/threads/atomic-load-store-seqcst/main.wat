@@ -1,0 +1,23 @@
+(module
+  (memory 1 1 shared)
+  (func (export "run") (result i32)
+    (local $i i32) (local $off i32) (local $v i32) (local $acc i32)
+    (loop $init
+      (i32.atomic.store (local.get $i) (i32.add (local.get $i) (i32.const 7)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 4096)))
+    )
+    (local.set $i (i32.const 0))
+    (loop $L
+      (local.set $off (i32.and (i32.shl (local.get $i) (i32.const 2)) (i32.const 4092)))
+      (local.set $v (i32.atomic.load (local.get $off)))
+      (i32.atomic.store (local.get $off) (i32.xor (i32.add (local.get $v) (local.get $i)) (i32.const 0x55aa)))
+      (if (i32.eqz (i32.and (local.get $i) (i32.const 15)))
+        (then (atomic.fence)))
+      (local.set $acc (i32.xor (local.get $acc) (local.get $v)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 350000)))
+    )
+    (local.get $acc)
+  )
+)

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/wide-arithmetic/i64-add128-chain",
+  "feature": "wide-arithmetic",
+  "feature_name": "Wide Arithmetic",
+  "spec": "Proposal (Phase 4)",
+  "name": "i64.add128 / i64.sub128 Carry-Chain Throughput",
+  "family": "wide-arithmetic",
+  "kind": "instruction-stress",
+  "category": "feature-perf/wide-arithmetic",
+  "description": "Tight 128-bit addition and subtraction carry/borrow chain using i64.add128 and i64.sub128.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3902167262"
+  ],
+  "validate_features": "wide-arithmetic",
+  "spec_ops": [
+    "i64.add128",
+    "i64.sub128"
+  ],
+  "license": "MIT"
+}

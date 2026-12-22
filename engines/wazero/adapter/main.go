@@ -60,10 +60,10 @@ func main() {
 	var cfg wazero.RuntimeConfig
 	kind := "jit"
 	if *backend == "interpreter" {
-		cfg = wazero.NewRuntimeConfigInterpreter()
+		cfg = wazero.NewRuntimeConfigInterpreter().WithCoreFeatures(api.CoreFeaturesV2)
 		kind = "interpreter"
 	} else {
-		cfg = wazero.NewRuntimeConfigCompiler()
+		cfg = wazero.NewRuntimeConfigCompiler().WithCoreFeatures(api.CoreFeaturesV2)
 	}
 
 	rt := wazero.NewRuntimeWithConfig(ctx, cfg)

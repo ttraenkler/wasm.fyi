@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/multi-value/loop-carried-fib-matrix",
+  "feature": "multi-value",
+  "feature_name": "Multi-Value",
+  "spec": "Wasm 2.0",
+  "name": "Loop-Carried Multi-Value Recurrence",
+  "family": "multi-value",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-value",
+  "description": "4-value loop (param i64 i64 i64 i32) carrying Fibonacci/Lucas state purely across multi-value loop back-edges.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "733799104"
+  ],
+  "validate_features": "multi-value",
+  "spec_ops": [
+    "loop (param i64 i64 i64 i32) (result i64)"
+  ],
+  "license": "MIT"
+}

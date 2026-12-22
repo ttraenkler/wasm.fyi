@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/relaxed-simd/i8x16-relaxed-swizzle-lut",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Relaxed SIMD i8x16.relaxed_swizzle Nibble LUT",
+  "family": "relaxed-simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Vectorized nibble-table popcount over 32 KiB x 64 passes using i8x16.relaxed_swizzle (in-range indices [0..15] for cross-ISA determinism).",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "10499680"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "i8x16.relaxed_swizzle"
+  ],
+  "license": "MIT"
+}

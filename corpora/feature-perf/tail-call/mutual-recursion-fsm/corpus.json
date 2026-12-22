@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/tail-call/mutual-recursion-fsm",
+  "feature": "tail-call",
+  "feature_name": "Tail Call",
+  "spec": "Wasm 3.0",
+  "name": "4-State Mutual-Recursion FSM via return_call",
+  "family": "tail-call",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/tail-call",
+  "description": "4-state finite-state machine scanning a 64 KiB byte stream where every state transition is a mutual return_call.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "432712174"
+  ],
+  "validate_features": "tail-call",
+  "spec_ops": [
+    "return_call (mutual)"
+  ],
+  "license": "MIT"
+}

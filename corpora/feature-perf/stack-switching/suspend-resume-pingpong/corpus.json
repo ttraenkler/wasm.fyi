@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/stack-switching/suspend-resume-pingpong",
+  "feature": "stack-switching",
+  "feature_name": "Stack Switching",
+  "spec": "Proposal (Phase 3)",
+  "name": "Coroutine suspend / resume Ping-Pong",
+  "family": "stack-switching",
+  "kind": "instruction-stress",
+  "category": "feature-perf/stack-switching",
+  "description": "Tight 25,000-step suspend/resume loop measuring single-coroutine stack-switching context-switch latency.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "313369285"
+  ],
+  "validate_features": "stack-switching,function-references,exceptions",
+  "spec_ops": [
+    "cont.new",
+    "resume",
+    "suspend"
+  ],
+  "license": "MIT"
+}

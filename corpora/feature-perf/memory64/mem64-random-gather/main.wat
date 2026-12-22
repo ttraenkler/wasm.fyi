@@ -1,0 +1,21 @@
+(module
+  (memory i64 4)
+  (func (export "run") (result i32)
+    (local $p i64) (local $i i32) (local $x i64) (local $idx i64) (local $acc i32)
+    (loop $init
+      (i32.store (local.get $p) (i32.wrap_i64 (i64.mul (local.get $p) (i64.const 2654435761))))
+      (local.set $p (i64.add (local.get $p) (i64.const 4)))
+      (br_if $init (i64.lt_u (local.get $p) (i64.const 262144)))
+    )
+    (local.set $x (i64.const 0x9e3779b97f4a7c15))
+    (loop $L
+      (local.set $x (i64.add (i64.mul (local.get $x) (i64.const 6364136223846793005)) (i64.const 1442695040888963407)))
+      (local.set $idx (i64.and (i64.shr_u (local.get $x) (i64.const 32)) (i64.const 262140)))
+      (local.set $acc (i32.xor (local.get $acc) (i32.load (local.get $idx))))
+      (i32.store (local.get $idx) (i32.add (local.get $acc) (local.get $i)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 180000)))
+    )
+    (local.get $acc)
+  )
+)

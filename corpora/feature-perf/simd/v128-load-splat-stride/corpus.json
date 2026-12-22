@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/v128-load-splat-stride",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD Splat & Lane Load/Store Gather-Scatter",
+  "family": "simd",
+  "kind": "instruction-stress",
+  "category": "feature-perf/simd",
+  "description": "Exercises v128.load32_splat, v128.load16_splat, v128.load32_lane, and v128.store32_lane over strided memory.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "20340736"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "v128.load32_splat",
+    "v128.load16_splat",
+    "v128.load32_lane",
+    "v128.store32_lane"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/simd/i64x2-bitmix-hash",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD i64x2 SplitMix64 & Bitselect Hash",
+  "family": "simd",
+  "kind": "instruction-stress",
+  "category": "feature-perf/simd",
+  "description": "2-wide 64-bit integer multiply-shift-xor mixing with i64x2.mul, i64x2.shr_u, i64x2.shl, and v128.bitselect.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3267614050"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i64x2.mul",
+    "i64x2.add",
+    "i64x2.shr_u",
+    "v128.xor",
+    "v128.bitselect"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/mutable-globals/fp-pid-controller",
+  "feature": "mutable-globals",
+  "feature_name": "Import/Export Mutable Globals",
+  "spec": "Wasm 2.0",
+  "name": "Floating-Point PID Controller in Globals",
+  "family": "mutable-globals",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/mutable-globals",
+  "description": "Closed-loop f32/f64 PID control simulation updating exported mutable floating-point globals across 200k timesteps.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2350165504"
+  ],
+  "validate_features": "mutable-global",
+  "spec_ops": [
+    "export (mut f32)",
+    "export (mut f64)",
+    "global.get",
+    "global.set"
+  ],
+  "license": "MIT"
+}

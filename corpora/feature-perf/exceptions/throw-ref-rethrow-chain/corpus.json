@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/exceptions/throw-ref-rethrow-chain",
+  "feature": "exceptions",
+  "feature_name": "Exception Handling (exnref)",
+  "spec": "Wasm 3.0",
+  "name": "exnref Catch-Cleanup-Rethrow Chain",
+  "family": "exceptions",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/exceptions",
+  "description": "Multi-layer catch_all_ref + cleanup + throw_ref rethrow chain testing first-class exnref propagation.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "12527772"
+  ],
+  "validate_features": "exceptions",
+  "spec_ops": [
+    "catch_all_ref",
+    "exnref",
+    "throw_ref",
+    "catch"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/multi-memory/mem-sandbox-checksum",
+  "feature": "multi-memory",
+  "feature_name": "Multiple Memories",
+  "spec": "Wasm 3.0",
+  "name": "Isolated Untrusted Buffer Validator",
+  "family": "multi-memory",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-memory",
+  "description": "Validates byte ranges in an untrusted memory $untrusted and computes CRC/FNV into a separate private memory $priv.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1400677800"
+  ],
+  "validate_features": "multi-memory",
+  "spec_ops": [
+    "i32.load8_u $untrusted",
+    "i32.store $priv"
+  ],
+  "license": "MIT"
+}

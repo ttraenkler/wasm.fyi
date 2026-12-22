@@ -1,0 +1,33 @@
+{
+  "id": "feature-perf/reference-types/externref-slot-ring",
+  "feature": "reference-types",
+  "feature_name": "Reference Types",
+  "spec": "Wasm 2.0",
+  "name": "externref Table Fill, Copy & Null-Check",
+  "family": "reference-types",
+  "kind": "instruction-stress",
+  "category": "feature-perf/reference-types",
+  "description": "Manages a 256-slot externref table using ref.null extern, table.fill, table.copy, table.get, and ref.is_null.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "76800"
+  ],
+  "validate_features": "reference-types",
+  "spec_ops": [
+    "externref",
+    "ref.null extern",
+    "table.fill",
+    "table.copy",
+    "table.get",
+    "ref.is_null"
+  ],
+  "license": "MIT"
+}

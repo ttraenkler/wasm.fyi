@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/binary-tree-build-sum",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Binary-Trees Allocation & Traversal",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Classic GC binary-trees kernel: recursively builds balanced GC struct trees of depth 13, sums nodes, and releases across 4 iterations.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "6"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "struct.new",
+    "struct.get",
+    "ref.is_null",
+    "ref.as_non_null"
+  ],
+  "license": "MIT"
+}

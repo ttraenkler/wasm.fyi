@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/bulk-memory/memory-fill-large-buf",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Large-Buffer memory.fill Bandwidth",
+  "family": "bulk-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/bulk-memory",
+  "description": "Repeated 128 KiB memory.fill operations measuring vectorized memset lowering throughput.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "714497433"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "memory.fill"
+  ],
+  "license": "MIT"
+}

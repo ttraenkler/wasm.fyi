@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/multi-memory/quad-mem-interleaved-access",
+  "feature": "multi-memory",
+  "feature_name": "Multiple Memories",
+  "spec": "Wasm 3.0",
+  "name": "4-Memory Interleaved Load/Store Pressure",
+  "family": "multi-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/multi-memory",
+  "description": "Interleaves i32.load/i32.store across 4 distinct linear memories in a single hot loop to stress memory-base register caching.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4228272128"
+  ],
+  "validate_features": "multi-memory",
+  "spec_ops": [
+    "4 memories",
+    "i32.load $m0..$m3",
+    "i32.store $m0..$m3"
+  ],
+  "license": "MIT"
+}

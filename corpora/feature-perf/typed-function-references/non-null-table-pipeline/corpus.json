@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/typed-function-references/non-null-table-pipeline",
+  "feature": "typed-function-references",
+  "feature_name": "Typed Function References",
+  "spec": "Wasm 3.0",
+  "name": "Non-Nullable Typed Function Table Pipeline",
+  "family": "typed-function-references",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/typed-function-references",
+  "description": "4-stage transform pipeline stored in a non-nullable (table 4 (ref $stage) (ref.func $s0)) table, eliminating null checks.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2623133138"
+  ],
+  "validate_features": "function-references",
+  "spec_ops": [
+    "table (ref $stage) init",
+    "table.get",
+    "call_ref"
+  ],
+  "license": "MIT"
+}

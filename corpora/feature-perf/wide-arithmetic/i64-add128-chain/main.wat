@@ -1,0 +1,20 @@
+(module
+  (func (export "run") (result i32)
+    (local $i i32) (local $alo i64) (local $ahi i64) (local $blo i64) (local $bhi i64)
+    (local.set $alo (i64.const 0x9e3779b97f4a7c15))
+    (local.set $ahi (i64.const 0x0123456789abcdef))
+    (local.set $blo (i64.const 0xfedcba9876543211))
+    (local.set $bhi (i64.const 0x517cc1b727220a95))
+    (loop $L
+      (i64.add128 (local.get $alo) (local.get $ahi) (local.get $blo) (local.get $bhi))
+      (local.set $ahi) (local.set $alo)
+      (i64.sub128 (local.get $blo) (local.get $bhi) (local.get $alo) (i64.const 1))
+      (local.set $bhi) (local.set $blo)
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 300000)))
+    )
+    (i32.xor
+      (i32.xor (i32.wrap_i64 (local.get $alo)) (i32.wrap_i64 (local.get $ahi)))
+      (i32.xor (i32.wrap_i64 (local.get $blo)) (i32.wrap_i64 (local.get $bhi))))
+  )
+)

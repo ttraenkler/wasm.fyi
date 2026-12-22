@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/memory64/mem64-random-gather",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Memory64 Random-Access Bounds-Check Stress",
+  "family": "memory64",
+  "kind": "instruction-stress",
+  "category": "feature-perf/memory64",
+  "description": "PRNG-indexed random loads and stores across a 256 KiB memory64 buffer preventing static bounds-check elimination.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2282695172"
+  ],
+  "validate_features": "memory64",
+  "spec_ops": [
+    "memory i64",
+    "i32.load (i64 addr)",
+    "i32.store (i64 addr)"
+  ],
+  "license": "MIT"
+}

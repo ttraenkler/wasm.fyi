@@ -1,0 +1,23 @@
+(module
+  (tag $err (param i32))
+  (func $work (param $x i32) (result i32)
+    (if (i32.eq (local.get $x) (i32.const -1))
+      (then (throw $err (local.get $x))))
+    (i32.xor (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223))
+  )
+  (func (export "run") (result i32)
+    (local $i i32) (local $acc i32)
+    (local.set $acc (i32.const 1))
+    (loop $L
+      (local.set $acc
+        (block $caught (result i32)
+          (try_table (result i32) (catch $err $caught)
+            (call $work (i32.add (local.get $acc) (local.get $i)))
+          )
+        ))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 200000)))
+    )
+    (local.get $acc)
+  )
+)

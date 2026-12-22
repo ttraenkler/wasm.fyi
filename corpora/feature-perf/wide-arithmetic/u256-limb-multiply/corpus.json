@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/wide-arithmetic/u256-limb-multiply",
+  "feature": "wide-arithmetic",
+  "feature_name": "Wide Arithmetic",
+  "spec": "Proposal (Phase 4)",
+  "name": "256-bit Multi-Limb BigInt Multiplication",
+  "family": "wide-arithmetic",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/wide-arithmetic",
+  "description": "4-limb x 4-limb (256-bit) schoolbook big-integer multiplication kernel built from i64.mul_wide_u and i64.add128.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1512863901"
+  ],
+  "validate_features": "wide-arithmetic",
+  "spec_ops": [
+    "i64.mul_wide_u",
+    "i64.add128"
+  ],
+  "license": "MIT"
+}

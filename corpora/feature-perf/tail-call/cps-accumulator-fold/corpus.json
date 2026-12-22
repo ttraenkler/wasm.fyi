@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/tail-call/cps-accumulator-fold",
+  "feature": "tail-call",
+  "feature_name": "Tail Call",
+  "spec": "Wasm 3.0",
+  "name": "CPS Multi-Argument Accumulator Fold",
+  "family": "tail-call",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/tail-call",
+  "description": "Continuation-passing fold over an 8-parameter state tuple via return_call, stressing tail-call argument shuffling.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3914324697"
+  ],
+  "validate_features": "tail-call",
+  "spec_ops": [
+    "return_call (8 params)"
+  ],
+  "license": "MIT"
+}

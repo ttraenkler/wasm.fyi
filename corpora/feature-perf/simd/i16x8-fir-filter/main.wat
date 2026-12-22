@@ -1,0 +1,36 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $x i32) (local $pass i32)
+    (local $k0 v128) (local $k1 v128) (local $s0 v128) (local $s1 v128) (local $acc v128)
+    (local.set $k0 (v128.const i16x8 12 -34 78 -120 256 -120 78 -34))
+    (local.set $k1 (v128.const i16x8 -16 48 -96 192 192 -96 48 -16))
+    (local.set $x (i32.const 0x10203040))
+    (loop $init
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223)))
+      (i32.store (local.get $i) (local.get $x))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 32768)))
+    )
+    (local.set $acc (v128.const i32x4 0 0 0 0))
+    (loop $outer
+      (local.set $i (i32.const 0))
+      (loop $inner
+        (local.set $s0 (v128.load (local.get $i)))
+        (local.set $s1 (v128.load (i32.add (local.get $i) (i32.const 2))))
+        (local.set $acc (i32x4.add (local.get $acc)
+          (i32x4.shr_s
+            (i32x4.add (i32x4.dot_i16x8_s (local.get $s0) (local.get $k0))
+                       (i32x4.dot_i16x8_s (local.get $s1) (local.get $k1)))
+            (i32.const 8))))
+        (local.set $i (i32.add (local.get $i) (i32.const 16)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 32752)))
+      )
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 64)))
+    )
+    (i32.xor
+      (i32.xor (i32x4.extract_lane 0 (local.get $acc)) (i32x4.extract_lane 1 (local.get $acc)))
+      (i32.xor (i32x4.extract_lane 2 (local.get $acc)) (i32x4.extract_lane 3 (local.get $acc))))
+  )
+)

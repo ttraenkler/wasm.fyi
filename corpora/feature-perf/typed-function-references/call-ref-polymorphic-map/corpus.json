@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/typed-function-references/call-ref-polymorphic-map",
+  "feature": "typed-function-references",
+  "feature_name": "Typed Function References",
+  "spec": "Wasm 3.0",
+  "name": "Higher-Order Array Map-Reduce via call_ref",
+  "family": "typed-function-references",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/typed-function-references",
+  "description": "Generic map-reduce function over a 4096-element i32 buffer parameterized by a typed (ref $op) callback.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "112601177"
+  ],
+  "validate_features": "function-references",
+  "spec_ops": [
+    "(param (ref $op))",
+    "call_ref"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/exceptions/throw-catch-shallow
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=exceptions out.wasm
+
+test: build
+    wasm-tools validate --features=exceptions out.wasm
+    @echo "OK: feature-perf/exceptions/throw-catch-shallow"
+
+clean:
+    rm -f out.wasm

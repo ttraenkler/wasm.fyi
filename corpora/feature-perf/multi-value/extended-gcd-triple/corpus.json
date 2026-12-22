@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/multi-value/extended-gcd-triple",
+  "feature": "multi-value",
+  "feature_name": "Multi-Value",
+  "spec": "Wasm 2.0",
+  "name": "Extended Euclidean GCD Returning Triples",
+  "family": "multi-value",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-value",
+  "description": "Recursive extended GCD returning (gcd, x, y) as a multi-value (result i64 i64 i64) triple over 25k coprime pairs.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "190749"
+  ],
+  "validate_features": "multi-value",
+  "spec_ops": [
+    "func (result i64 i64 i64)"
+  ],
+  "license": "MIT"
+}

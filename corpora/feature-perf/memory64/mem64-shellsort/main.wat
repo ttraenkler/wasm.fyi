@@ -1,0 +1,45 @@
+(module
+  (memory i64 1)
+  (func (export "run") (result i32)
+    (local $n i64) (local $i i64) (local $j i64) (local $gap i64) (local $tmp i32) (local $x i32) (local $chk i32)
+    (local.set $n (i64.const 8192))
+    (local.set $x (i32.const 0x31415926))
+    (loop $init
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223)))
+      (i32.store (i64.shl (local.get $i) (i64.const 2)) (local.get $x))
+      (local.set $i (i64.add (local.get $i) (i64.const 1)))
+      (br_if $init (i64.lt_u (local.get $i) (local.get $n)))
+    )
+    (local.set $gap (i64.shr_u (local.get $n) (i64.const 1)))
+    (loop $gaps
+      (if (i64.gt_u (local.get $gap) (i64.const 0))
+        (then
+          (local.set $i (local.get $gap))
+          (loop $outer
+            (local.set $tmp (i32.load (i64.shl (local.get $i) (i64.const 2))))
+            (local.set $j (local.get $i))
+            (block $done_shift
+              (loop $shift
+                (br_if $done_shift (i64.lt_u (local.get $j) (local.get $gap)))
+                (br_if $done_shift (i32.le_s (i32.load (i64.shl (i64.sub (local.get $j) (local.get $gap)) (i64.const 2))) (local.get $tmp)))
+                (i32.store (i64.shl (local.get $j) (i64.const 2)) (i32.load (i64.shl (i64.sub (local.get $j) (local.get $gap)) (i64.const 2))))
+                (local.set $j (i64.sub (local.get $j) (local.get $gap)))
+                (br $shift)
+              )
+            )
+            (i32.store (i64.shl (local.get $j) (i64.const 2)) (local.get $tmp))
+            (local.set $i (i64.add (local.get $i) (i64.const 1)))
+            (br_if $outer (i64.lt_u (local.get $i) (local.get $n)))
+          )
+          (local.set $gap (i64.shr_u (local.get $gap) (i64.const 1)))
+          (br $gaps)))
+    )
+    (local.set $i (i64.const 0))
+    (loop $sum
+      (local.set $chk (i32.xor (i32.rotl (local.get $chk) (i32.const 1)) (i32.load (i64.shl (local.get $i) (i64.const 2)))))
+      (local.set $i (i64.add (local.get $i) (i64.const 1)))
+      (br_if $sum (i64.lt_u (local.get $i) (local.get $n)))
+    )
+    (local.get $chk)
+  )
+)

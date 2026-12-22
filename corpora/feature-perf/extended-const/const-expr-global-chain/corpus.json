@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/extended-const/const-expr-global-chain",
+  "feature": "extended-const",
+  "feature_name": "Extended Constant Expressions",
+  "spec": "Wasm 3.0",
+  "name": "Extended-Const Global Chain & Verification",
+  "family": "extended-const",
+  "kind": "instruction-stress",
+  "category": "feature-perf/extended-const",
+  "description": "Defines 24 chained globals initialized with i32.add/sub/mul and i64.add/mul extended-const expressions and folds them at runtime.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2595039264"
+  ],
+  "validate_features": "extended-const",
+  "spec_ops": [
+    "global (i32.add)",
+    "global (i32.sub)",
+    "global (i32.mul)",
+    "global (i64.add)",
+    "global (i64.mul)"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/relaxed-simd/i32x4-dot-i8x16-quantized",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Quantized Int8 Neural-Net Dot Product",
+  "family": "relaxed-simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Quantized int8/uint7 inference dot-product kernel using i32x4.relaxed_dot_i8x16_i7x16_add_s and i16x8.relaxed_dot_i8x16_i7x16_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2534744176"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "i32x4.relaxed_dot_i8x16_i7x16_add_s",
+    "i16x8.relaxed_dot_i8x16_i7x16_s"
+  ],
+  "license": "MIT"
+}

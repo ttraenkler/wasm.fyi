@@ -1,0 +1,22 @@
+(module
+  (memory $tiny 4096 4096 (pagesize 1))
+  (memory $std 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $chk i32)
+    (loop $init
+      (i32.store $tiny (local.get $i) (i32.mul (local.get $i) (i32.const 1664525)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 4096)))
+    )
+    (local.set $i (i32.const 0))
+    (loop $L
+      (memory.copy $std $tiny (i32.const 0) (i32.const 0) (i32.const 4096))
+      (i32.store $std (i32.const 0) (i32.add (i32.load $std (i32.const 0)) (local.get $i)))
+      (memory.copy $tiny $std (i32.const 0) (i32.const 0) (i32.const 4096))
+      (local.set $chk (i32.xor (local.get $chk) (i32.load $tiny (i32.and (i32.mul (local.get $i) (i32.const 101)) (i32.const 4092)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 2000)))
+    )
+    (local.get $chk)
+  )
+)

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/tail-call/tail-call-multi-value",
+  "feature": "tail-call",
+  "feature_name": "Tail Call",
+  "spec": "Wasm 3.0",
+  "name": "Multi-Value return_call Chain",
+  "family": "tail-call",
+  "kind": "instruction-stress",
+  "category": "feature-perf/tail-call",
+  "description": "Tail-call chain combining return_call with multi-value (result i64 i64) returns.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1820308822"
+  ],
+  "validate_features": "tail-call,multi-value",
+  "spec_ops": [
+    "return_call",
+    "func (result i64 i64)"
+  ],
+  "license": "MIT"
+}

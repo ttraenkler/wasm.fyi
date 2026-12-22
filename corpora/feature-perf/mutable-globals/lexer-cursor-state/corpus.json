@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/mutable-globals/lexer-cursor-state",
+  "feature": "mutable-globals",
+  "feature_name": "Import/Export Mutable Globals",
+  "spec": "Wasm 2.0",
+  "name": "Byte-Stream Lexer with Global Cursor",
+  "family": "mutable-globals",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/mutable-globals",
+  "description": "Synthesizes a 32 KiB structured text buffer and tokenizes it while tracking cursor, line, column, and token count in exported mutable globals.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2010629422"
+  ],
+  "validate_features": "mutable-global",
+  "spec_ops": [
+    "export (mut i32)",
+    "global.get",
+    "global.set"
+  ],
+  "license": "MIT"
+}

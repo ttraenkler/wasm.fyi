@@ -1,0 +1,23 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (global $tbase i32 (i32.const 4))
+  (global $tstep i32 (i32.const 4))
+  (table 16 funcref)
+  (elem (i32.add (global.get $tbase) (i32.mul (global.get $tstep) (i32.const 0))) func $f0 $f1 $f2 $f3)
+  (elem (i32.add (global.get $tbase) (i32.mul (global.get $tstep) (i32.const 1))) func $f3 $f2 $f1 $f0)
+  (func $f0 (type $fn) (i32.add (local.get 0) (i32.const 5)))
+  (func $f1 (type $fn) (i32.xor (local.get 0) (i32.const 0x37)))
+  (func $f2 (type $fn) (i32.mul (local.get 0) (i32.const 3)))
+  (func $f3 (type $fn) (i32.sub (local.get 0) (i32.const 9)))
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $acc i32)
+    (local.set $acc (i32.const 19))
+    (loop $L
+      (local.set $acc (call_indirect (type $fn) (local.get $acc) (i32.add (i32.const 4) (i32.and (local.get $i) (i32.const 7)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 350000)))
+    )
+    (local.get $acc)
+  )
+)

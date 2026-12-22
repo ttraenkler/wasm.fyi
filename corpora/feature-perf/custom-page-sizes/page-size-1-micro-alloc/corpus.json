@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/custom-page-sizes/page-size-1-micro-alloc",
+  "feature": "custom-page-sizes",
+  "feature_name": "Custom Page Sizes",
+  "spec": "Proposal (Phase 3)",
+  "name": "Custom Page-Size-1 Dynamic Grow & Access",
+  "family": "custom-page-sizes",
+  "kind": "instruction-stress",
+  "category": "feature-perf/custom-page-sizes",
+  "description": "Byte-granular (pagesize 1) linear memory grown in small increments and accessed with bounds-checked loads/stores.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "16384"
+  ],
+  "validate_features": "custom-page-sizes",
+  "spec_ops": [
+    "memory (pagesize 1)",
+    "memory.grow",
+    "memory.size"
+  ],
+  "license": "MIT"
+}

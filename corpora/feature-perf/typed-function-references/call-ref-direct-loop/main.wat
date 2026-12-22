@@ -1,0 +1,18 @@
+(module
+  (type $fn (func (param i32 i32) (result i32)))
+  (elem declare func $mix)
+  (func $mix (type $fn) (param $a i32) (param $b i32) (result i32)
+    (i32.xor (i32.rotl (i32.add (local.get $a) (local.get $b)) (i32.const 5)) (i32.const 0x9e3779b9))
+  )
+  (func (export "run") (result i32)
+    (local $f (ref $fn)) (local $i i32) (local $acc i32)
+    (local.set $f (ref.func $mix))
+    (local.set $acc (i32.const 0x12345678))
+    (loop $L
+      (local.set $acc (call_ref $fn (local.get $acc) (local.get $i) (local.get $f)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 180000)))
+    )
+    (local.get $acc)
+  )
+)

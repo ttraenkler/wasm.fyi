@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/bulk-memory/memory-copy-nonoverlap",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Large Non-Overlapping memory.copy Bandwidth",
+  "family": "bulk-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/bulk-memory",
+  "description": "Repeated 64 KiB ping-pong memory.copy between disjoint buffers measuring memcpy lowering throughput.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "984951824"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "memory.copy",
+    "memory.fill"
+  ],
+  "license": "MIT"
+}

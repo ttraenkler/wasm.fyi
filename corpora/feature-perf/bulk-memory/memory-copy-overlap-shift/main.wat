@@ -1,0 +1,23 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $chk i32)
+    (loop $init
+      (i32.store8 (local.get $i) (i32.xor (local.get $i) (i32.shr_u (local.get $i) (i32.const 5))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 16384)))
+    )
+    (local.set $i (i32.const 0))
+    (loop $L
+      ;; Shift 4096 bytes right by 13 (overlapping dst > src)
+      (memory.copy (i32.const 1013) (i32.const 1000) (i32.const 4096))
+      (i32.store8 (i32.const 1000) (local.get $i))
+      ;; Shift 4096 bytes left by 13 (overlapping dst < src)
+      (memory.copy (i32.const 1000) (i32.const 1013) (i32.const 4096))
+      (local.set $chk (i32.xor (i32.rotl (local.get $chk) (i32.const 3)) (i32.load (i32.add (i32.const 1000) (i32.and (i32.shl (local.get $i) (i32.const 2)) (i32.const 4092))))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 2500)))
+    )
+    (local.get $chk)
+  )
+)

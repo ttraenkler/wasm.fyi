@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/reference-types/funcref-select-pipeline
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=reference-types out.wasm
+
+test: build
+    wasm-tools validate --features=reference-types out.wasm
+    @echo "OK: feature-perf/reference-types/funcref-select-pipeline"
+
+clean:
+    rm -f out.wasm

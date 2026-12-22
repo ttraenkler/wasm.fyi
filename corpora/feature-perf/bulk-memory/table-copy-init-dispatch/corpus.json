@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/bulk-memory/table-copy-init-dispatch",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Bulk Table Init & Copy Dispatch",
+  "family": "bulk-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/bulk-memory",
+  "description": "Re-initializes and copies slices of a 64-entry function table via table.init and table.copy, dispatching indirect calls.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1281131895"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "passive elem",
+    "table.init",
+    "table.copy"
+  ],
+  "license": "MIT"
+}

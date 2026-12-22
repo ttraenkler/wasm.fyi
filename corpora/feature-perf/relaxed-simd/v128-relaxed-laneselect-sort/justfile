@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/relaxed-simd/v128-relaxed-laneselect-sort
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=simd,relaxed-simd out.wasm
+
+test: build
+    wasm-tools validate --features=simd,relaxed-simd out.wasm
+    @echo "OK: feature-perf/relaxed-simd/v128-relaxed-laneselect-sort"
+
+clean:
+    rm -f out.wasm

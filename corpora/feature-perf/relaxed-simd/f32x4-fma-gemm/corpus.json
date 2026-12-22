@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/relaxed-simd/f32x4-fma-gemm",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Relaxed SIMD f32x4 FMA 4x4 GEMM",
+  "family": "relaxed-simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Batch 4x4 float32 matrix-vector multiply using f32x4.relaxed_madd and f32x4.relaxed_nmadd fused multiply-add.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "273710"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "f32x4.relaxed_madd",
+    "f32x4.relaxed_nmadd"
+  ],
+  "license": "MIT"
+}

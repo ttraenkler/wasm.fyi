@@ -1,0 +1,16 @@
+(module
+  (func (export "run") (result i32)
+    (local $i i32) (local $f f32) (local $acc i64)
+    (local.set $f (f32.const -1e10))
+    (loop $L
+      (local.set $acc (i64.xor (local.get $acc) (i64.extend_i32_u (i32.trunc_sat_f32_s (local.get $f)))))
+      (local.set $acc (i64.add (local.get $acc) (i64.extend_i32_u (i32.trunc_sat_f32_u (local.get $f)))))
+      (local.set $acc (i64.xor (local.get $acc) (i64.trunc_sat_f32_s (f32.mul (local.get $f) (f32.const 1e9)))))
+      (local.set $acc (i64.add (local.get $acc) (i64.trunc_sat_f32_u (f32.neg (local.get $f)))))
+      (local.set $f (f32.add (f32.mul (local.get $f) (f32.const -0.99993)) (f32.const 123456.75)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 200000)))
+    )
+    (i32.xor (i32.wrap_i64 (local.get $acc)) (i32.wrap_i64 (i64.shr_u (local.get $acc) (i64.const 32))))
+  )
+)

@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/multi-memory/dual-mem-stream-filter
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=multi-memory out.wasm
+
+test: build
+    wasm-tools validate --features=multi-memory out.wasm
+    @echo "OK: feature-perf/multi-memory/dual-mem-stream-filter"
+
+clean:
+    rm -f out.wasm

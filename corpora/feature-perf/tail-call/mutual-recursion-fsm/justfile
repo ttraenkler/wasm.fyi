@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/tail-call/mutual-recursion-fsm
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=tail-call out.wasm
+
+test: build
+    wasm-tools validate --features=tail-call out.wasm
+    @echo "OK: feature-perf/tail-call/mutual-recursion-fsm"
+
+clean:
+    rm -f out.wasm

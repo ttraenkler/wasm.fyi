@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/exceptions/try-table-zero-cost-happy",
+  "feature": "exceptions",
+  "feature_name": "Exception Handling (exnref)",
+  "spec": "Wasm 3.0",
+  "name": "Zero-Cost try_table Happy-Path Overhead",
+  "family": "exceptions",
+  "kind": "instruction-stress",
+  "category": "feature-perf/exceptions",
+  "description": "Enters and exits a try_table block 200k times without throwing, measuring zero-cost exception-handling happy-path overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "658430305"
+  ],
+  "validate_features": "exceptions",
+  "spec_ops": [
+    "tag",
+    "try_table",
+    "catch"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/multi-memory/cross-mem-bulk-copy
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=multi-memory,bulk-memory out.wasm
+
+test: build
+    wasm-tools validate --features=multi-memory,bulk-memory out.wasm
+    @echo "OK: feature-perf/multi-memory/cross-mem-bulk-copy"
+
+clean:
+    rm -f out.wasm

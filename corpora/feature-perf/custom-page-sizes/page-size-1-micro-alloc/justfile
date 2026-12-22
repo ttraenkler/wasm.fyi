@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/custom-page-sizes/page-size-1-micro-alloc
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=custom-page-sizes out.wasm
+
+test: build
+    wasm-tools validate --features=custom-page-sizes out.wasm
+    @echo "OK: feature-perf/custom-page-sizes/page-size-1-micro-alloc"
+
+clean:
+    rm -f out.wasm

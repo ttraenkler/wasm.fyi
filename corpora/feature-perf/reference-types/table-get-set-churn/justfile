@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/reference-types/table-get-set-churn
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=reference-types out.wasm
+
+test: build
+    wasm-tools validate --features=reference-types out.wasm
+    @echo "OK: feature-perf/reference-types/table-get-set-churn"
+
+clean:
+    rm -f out.wasm

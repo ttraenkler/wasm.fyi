@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/bulk-memory/memory-fill-small-chunks
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=bulk-memory out.wasm
+
+test: build
+    wasm-tools validate --features=bulk-memory out.wasm
+    @echo "OK: feature-perf/bulk-memory/memory-fill-small-chunks"
+
+clean:
+    rm -f out.wasm

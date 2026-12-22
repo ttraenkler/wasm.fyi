@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/stack-switching/suspend-resume-pingpong
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=stack-switching,function-references,exceptions out.wasm
+
+test: build
+    wasm-tools validate --features=stack-switching,function-references,exceptions out.wasm
+    @echo "OK: feature-perf/stack-switching/suspend-resume-pingpong"
+
+clean:
+    rm -f out.wasm

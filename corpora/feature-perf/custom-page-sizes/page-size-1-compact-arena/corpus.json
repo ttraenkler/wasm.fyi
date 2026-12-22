@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/custom-page-sizes/page-size-1-compact-arena",
+  "feature": "custom-page-sizes",
+  "feature_name": "Custom Page Sizes",
+  "spec": "Proposal (Phase 3)",
+  "name": "Compact 1-Byte-Page Embedded Ring Buffer",
+  "family": "custom-page-sizes",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/custom-page-sizes",
+  "description": "Tightly-sized 4096-byte (pagesize 1) embedded ring buffer with dynamic bounds checking on random accesses.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "521979864"
+  ],
+  "validate_features": "custom-page-sizes",
+  "spec_ops": [
+    "memory 4096 4096 (pagesize 1)",
+    "i32.load",
+    "i32.store"
+  ],
+  "license": "MIT"
+}

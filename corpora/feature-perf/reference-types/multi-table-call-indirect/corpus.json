@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/reference-types/multi-table-call-indirect",
+  "feature": "reference-types",
+  "feature_name": "Reference Types",
+  "spec": "Wasm 2.0",
+  "name": "Multi-Table Plugin Pipeline Dispatch",
+  "family": "reference-types",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/reference-types",
+  "description": "Dispatches data through 3 separate funcref tables (decode, transform, hash) using call_indirect with explicit table indices.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3575621533"
+  ],
+  "validate_features": "reference-types",
+  "spec_ops": [
+    "multiple tables",
+    "call_indirect (table $t)"
+  ],
+  "license": "MIT"
+}

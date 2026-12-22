@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/simd/f32x4-matmul-4x4",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD 4x4 Matrix-Vector Batch Transform",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "Transforms 2048 4D vertices through a 4x4 projection matrix across 48 frames using f32x4.splat, f32x4.mul, and f32x4.add.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2161432630"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "f32x4.splat",
+    "f32x4.mul",
+    "f32x4.add",
+    "v128.load",
+    "v128.store"
+  ],
+  "license": "MIT"
+}

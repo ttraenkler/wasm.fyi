@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/simd/f64x2-nbody-step",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD f64x2 Gravitational Pairwise Kernel",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "2-wide double-precision N-body pairwise gravity step exercising f64x2.sub, f64x2.mul, f64x2.sqrt, and f64x2.div.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1441009784"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "f64x2.sub",
+    "f64x2.mul",
+    "f64x2.add",
+    "f64x2.sqrt",
+    "f64x2.div"
+  ],
+  "license": "MIT"
+}

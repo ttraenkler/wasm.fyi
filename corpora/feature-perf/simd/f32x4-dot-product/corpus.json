@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/f32x4-dot-product",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD f32x4 Vector Dot Product",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "Computes 4-wide float32 dot products over two 16 KiB vectors across 64 passes using v128.load, f32x4.mul, and f32x4.add.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3348979111"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "v128.load",
+    "f32x4.mul",
+    "f32x4.add",
+    "f32x4.extract_lane"
+  ],
+  "license": "MIT"
+}

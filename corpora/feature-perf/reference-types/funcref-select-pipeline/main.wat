@@ -1,0 +1,23 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (table $slot 1 funcref)
+  (elem declare func $a $b $c $d)
+  (func $a (type $fn) (i32.add (local.get 0) (i32.const 7)))
+  (func $b (type $fn) (i32.xor (local.get 0) (i32.const 0x1337)))
+  (func $c (type $fn) (i32.rotl (local.get 0) (i32.const 5)))
+  (func $d (type $fn) (i32.sub (local.get 0) (i32.const 3)))
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $v i32) (local $r1 funcref) (local $r2 funcref)
+    (local.set $v (i32.const 42))
+    (loop $L
+      (local.set $r1 (select (result funcref) (ref.func $a) (ref.func $b) (i32.and (local.get $v) (i32.const 1))))
+      (local.set $r2 (select (result funcref) (ref.func $c) (ref.func $d) (i32.and (local.get $v) (i32.const 2))))
+      (table.set $slot (i32.const 0) (select (result funcref) (local.get $r1) (local.get $r2) (i32.and (local.get $i) (i32.const 1))))
+      (local.set $v (call_indirect $slot (type $fn) (local.get $v) (i32.const 0)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 100000)))
+    )
+    (local.get $v)
+  )
+)

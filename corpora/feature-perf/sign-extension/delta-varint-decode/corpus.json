@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/sign-extension/delta-varint-decode",
+  "feature": "sign-extension",
+  "feature_name": "Sign-Extension Operators",
+  "spec": "Wasm 2.0",
+  "name": "Signed Delta Time-Series Decoder",
+  "family": "sign-extension",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/sign-extension",
+  "description": "Decodes mixed 8/16/32-bit signed deltas into a 64-bit cumulative time-series using i64.extend8_s, i64.extend16_s, and i64.extend32_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2585559966"
+  ],
+  "validate_features": "sign-extension",
+  "spec_ops": [
+    "i64.extend8_s",
+    "i64.extend16_s",
+    "i64.extend32_s"
+  ],
+  "license": "MIT"
+}

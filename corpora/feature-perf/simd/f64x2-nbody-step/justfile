@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/simd/f64x2-nbody-step
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=simd out.wasm
+
+test: build
+    wasm-tools validate --features=simd out.wasm
+    @echo "OK: feature-perf/simd/f64x2-nbody-step"
+
+clean:
+    rm -f out.wasm

@@ -1,0 +1,33 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (type $ct (cont $fn))
+  (tag $yield (param i32) (result i32))
+  (elem declare func $worker)
+
+  (func $worker (type $fn) (param $n i32) (result i32)
+    (local $acc i32)
+    (local.set $acc (i32.const 1))
+    (loop $L
+      (local.set $acc (suspend $yield (i32.add (local.get $acc) (local.get $n))))
+      (local.set $n (i32.sub (local.get $n) (i32.const 1)))
+      (br_if $L (i32.gt_s (local.get $n) (i32.const 0)))
+    )
+    (local.get $acc)
+  )
+
+  (func (export "run") (result i32)
+    (local $k (ref $ct)) (local $v i32)
+    (local.set $k (cont.new $ct (ref.func $worker)))
+    (local.set $v (i32.const 25000))
+    (loop $L
+      (block $on_yield (result i32 (ref $ct))
+        (return (resume $ct (on $yield $on_yield) (local.get $v) (local.get $k)))
+      )
+      (local.set $k)
+      (local.set $v)
+      (local.set $v (i32.xor (local.get $v) (i32.const 0x5a5a)))
+      (br $L)
+    )
+    (i32.const 0)
+  )
+)

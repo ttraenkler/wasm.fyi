@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/simd/v128-shuffle-transpose",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD 4x4 i32 Matrix Transpose via Shuffle",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "In-place 4x4 block matrix transpose over 512 blocks x 64 passes using i8x16.shuffle.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1681461960"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i8x16.shuffle",
+    "v128.load",
+    "v128.store"
+  ],
+  "license": "MIT"
+}

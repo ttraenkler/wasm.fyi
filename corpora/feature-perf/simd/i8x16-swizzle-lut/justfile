@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/simd/i8x16-swizzle-lut
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=simd out.wasm
+
+test: build
+    wasm-tools validate --features=simd out.wasm
+    @echo "OK: feature-perf/simd/i8x16-swizzle-lut"
+
+clean:
+    rm -f out.wasm

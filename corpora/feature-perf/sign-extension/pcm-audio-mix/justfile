@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/sign-extension/pcm-audio-mix
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=sign-extension out.wasm
+
+test: build
+    wasm-tools validate --features=sign-extension out.wasm
+    @echo "OK: feature-perf/sign-extension/pcm-audio-mix"
+
+clean:
+    rm -f out.wasm

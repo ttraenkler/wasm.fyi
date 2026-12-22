@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/multi-value/divmod-pair-calls",
+  "feature": "multi-value",
+  "feature_name": "Multi-Value",
+  "spec": "Wasm 2.0",
+  "name": "Multi-Return DivMod Pair Calls",
+  "family": "multi-value",
+  "kind": "instruction-stress",
+  "category": "feature-perf/multi-value",
+  "description": "Tight loop calling a multi-value (result i32 i32) divmod/mix helper to measure multi-return calling convention overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1313914416"
+  ],
+  "validate_features": "multi-value",
+  "spec_ops": [
+    "func (result i32 i32)"
+  ],
+  "license": "MIT"
+}

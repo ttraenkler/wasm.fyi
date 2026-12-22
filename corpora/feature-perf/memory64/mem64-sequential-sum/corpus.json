@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/memory64/mem64-sequential-sum",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Memory64 Sequential 64-bit Indexed Load/Sum",
+  "family": "memory64",
+  "kind": "instruction-stress",
+  "category": "feature-perf/memory64",
+  "description": "Sequential i64-indexed i64.load checksum over a 256 KiB memory64 buffer x 16 passes, measuring 64-bit bounds-check overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3099573476"
+  ],
+  "validate_features": "memory64",
+  "spec_ops": [
+    "memory i64",
+    "i64.load (i64 addr)",
+    "i64.store (i64 addr)"
+  ],
+  "license": "MIT"
+}

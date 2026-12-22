@@ -1,0 +1,23 @@
+(module
+  (type $stage (func (param i32) (result i32)))
+  (table $pipe 4 (ref $stage) (ref.func $s0))
+  (elem (i32.const 0) (ref $stage) (ref.func $s0) (ref.func $s1) (ref.func $s2) (ref.func $s3))
+  (func $s0 (type $stage) (i32.add (local.get 0) (i32.const 17)))
+  (func $s1 (type $stage) (i32.mul (local.get 0) (i32.const 2654435761)))
+  (func $s2 (type $stage) (i32.xor (local.get 0) (i32.shr_u (local.get 0) (i32.const 13))))
+  (func $s3 (type $stage) (i32.rotl (local.get 0) (i32.const 7)))
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $v i32)
+    (local.set $v (i32.const 123456))
+    (loop $L
+      (local.set $v (call_ref $stage (local.get $v) (table.get $pipe (i32.const 0))))
+      (local.set $v (call_ref $stage (local.get $v) (table.get $pipe (i32.const 1))))
+      (local.set $v (call_ref $stage (local.get $v) (table.get $pipe (i32.const 2))))
+      (local.set $v (call_ref $stage (local.get $v) (table.get $pipe (i32.const 3))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 50000)))
+    )
+    (local.get $v)
+  )
+)

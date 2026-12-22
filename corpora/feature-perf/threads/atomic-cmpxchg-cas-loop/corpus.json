@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/threads/atomic-cmpxchg-cas-loop",
+  "feature": "threads",
+  "feature_name": "Threads & Atomics",
+  "spec": "Proposal (Phase 4)",
+  "name": "Lock-Free Compare-And-Swap (CAS) Loop",
+  "family": "threads",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/threads",
+  "description": "Lock-free atomic state update loop using i32.atomic.rmw.cmpxchg and i64.atomic.rmw.cmpxchg.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2932595664"
+  ],
+  "validate_features": "threads",
+  "spec_ops": [
+    "i32.atomic.rmw.cmpxchg",
+    "i64.atomic.rmw.cmpxchg"
+  ],
+  "license": "MIT"
+}

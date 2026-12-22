@@ -1,0 +1,16 @@
+(module
+  (type $rec (struct (field (mut i32)) (field (mut i8)) (field (mut i16)) (field (mut i64))))
+  (func (export "run") (result i32)
+    (local $i i32) (local $r (ref $rec))
+    (local.set $r (struct.new $rec (i32.const 17) (i32.const -5) (i32.const 300) (i64.const 1000)))
+    (loop $L
+      (struct.set $rec 0 (local.get $r) (i32.add (struct.get $rec 0 (local.get $r)) (struct.get_s $rec 1 (local.get $r))))
+      (struct.set $rec 1 (local.get $r) (i32.add (struct.get_u $rec 1 (local.get $r)) (i32.const 7)))
+      (struct.set $rec 2 (local.get $r) (i32.xor (struct.get_s $rec 2 (local.get $r)) (struct.get $rec 0 (local.get $r))))
+      (struct.set $rec 3 (local.get $r) (i64.add (struct.get $rec 3 (local.get $r)) (i64.extend_i32_s (struct.get_s $rec 2 (local.get $r)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 200000)))
+    )
+    (i32.xor (struct.get $rec 0 (local.get $r)) (i32.wrap_i64 (struct.get $rec 3 (local.get $r))))
+  )
+)

@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/i8x16-swizzle-lut",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD i8x16.swizzle Nibble Popcount LUT",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "Vectorized Harley-Seal / nibble-LUT byte popcount over 32 KiB x 64 passes using i8x16.swizzle and i16x8.extadd_pairwise_i8x16_u.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "8396288"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i8x16.swizzle",
+    "v128.and",
+    "i8x16.shr_u",
+    "i16x8.extadd_pairwise_i8x16_u"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/gc/struct-alloc-churn",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Short-Lived Struct Allocation Churn",
+  "family": "gc",
+  "kind": "instruction-stress",
+  "category": "feature-perf/gc",
+  "description": "Allocates 100k short-lived 4-field GC structs in a tight loop to measure bump-pointer allocation and minor GC overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4293567308"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "struct.new",
+    "struct.get"
+  ],
+  "license": "MIT"
+}

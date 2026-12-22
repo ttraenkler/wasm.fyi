@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/array-i32-shellsort",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC i32 Array Shellsort",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Allocates a 4096-element GC (array (mut i32)) via array.new_default and sorts it in-place with Shellsort using array.get/array.set/array.len.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2942604"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.new_default",
+    "array.get",
+    "array.set",
+    "array.len"
+  ],
+  "license": "MIT"
+}

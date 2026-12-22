@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/relaxed-simd/f32x4-relaxed-minmax-clamp",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Relaxed SIMD Fast Clamping & Truncation",
+  "family": "relaxed-simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Fast non-NaN audio/image clamping and integer conversion using f32x4.relaxed_min, f32x4.relaxed_max, and i32x4.relaxed_trunc_f32x4_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4290630688"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "f32x4.relaxed_min",
+    "f32x4.relaxed_max",
+    "i32x4.relaxed_trunc_f32x4_s"
+  ],
+  "license": "MIT"
+}

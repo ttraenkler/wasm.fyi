@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/exceptions/throw-catch-shallow",
+  "feature": "exceptions",
+  "feature_name": "Exception Handling (exnref)",
+  "spec": "Wasm 3.0",
+  "name": "Shallow throw / catch Latency",
+  "family": "exceptions",
+  "kind": "instruction-stress",
+  "category": "feature-perf/exceptions",
+  "description": "Throws and immediately catches a tagged i32 exception 10,000 times to measure exception creation and shallow catch latency.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "225067512"
+  ],
+  "validate_features": "exceptions",
+  "spec_ops": [
+    "tag",
+    "throw",
+    "try_table",
+    "catch"
+  ],
+  "license": "MIT"
+}

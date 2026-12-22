@@ -1,0 +1,15 @@
+(module
+  (memory i64 4)
+  (func (export "run") (result i32)
+    (local $i i32) (local $chk i32)
+    (loop $L
+      (memory.fill (i64.const 0) (i32.xor (local.get $i) (i32.const 0x5a)) (i64.const 65536))
+      (memory.copy (i64.const 65536) (i64.const 0) (i64.const 65536))
+      (local.set $chk (i32.add (i32.rotl (local.get $chk) (i32.const 1))
+        (i32.load (i64.add (i64.const 65536) (i64.extend_i32_u (i32.and (i32.mul (local.get $i) (i32.const 1021)) (i32.const 65532)))))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 120)))
+    )
+    (local.get $chk)
+  )
+)

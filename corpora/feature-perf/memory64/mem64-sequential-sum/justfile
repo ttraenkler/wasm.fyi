@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/memory64/mem64-sequential-sum
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=memory64 out.wasm
+
+test: build
+    wasm-tools validate --features=memory64 out.wasm
+    @echo "OK: feature-perf/memory64/mem64-sequential-sum"
+
+clean:
+    rm -f out.wasm

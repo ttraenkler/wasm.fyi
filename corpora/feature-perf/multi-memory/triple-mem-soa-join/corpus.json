@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/multi-memory/triple-mem-soa-join",
+  "feature": "multi-memory",
+  "feature_name": "Multiple Memories",
+  "spec": "Wasm 3.0",
+  "name": "3-Memory Columnar Join (Keys / Values / Output)",
+  "family": "multi-memory",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-memory",
+  "description": "Columnar join across 3 separate memories: keys in $keys, lookup table in $vals, joined output in $dst.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3396853482"
+  ],
+  "validate_features": "multi-memory",
+  "spec_ops": [
+    "3 memories",
+    "i32.load $keys",
+    "i32.load $vals",
+    "i32.store $dst"
+  ],
+  "license": "MIT"
+}

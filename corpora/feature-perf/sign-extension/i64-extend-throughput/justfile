@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/sign-extension/i64-extend-throughput
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=sign-extension out.wasm
+
+test: build
+    wasm-tools validate --features=sign-extension out.wasm
+    @echo "OK: feature-perf/sign-extension/i64-extend-throughput"
+
+clean:
+    rm -f out.wasm

@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/i31-tagged-values",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC i31ref Tagged Dynamic-Value Dispatch",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Dynamic-language tagged value array mixing unboxed i31ref integers and boxed f64 GC structs, dispatched with br_on_cast.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "332759040"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "ref.i31",
+    "i31.get_s",
+    "br_on_cast (ref any) (ref i31)",
+    "ref.cast"
+  ],
+  "license": "MIT"
+}

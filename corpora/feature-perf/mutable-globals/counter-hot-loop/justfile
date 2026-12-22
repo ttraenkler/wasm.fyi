@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/mutable-globals/counter-hot-loop
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=mutable-global out.wasm
+
+test: build
+    wasm-tools validate --features=mutable-global out.wasm
+    @echo "OK: feature-perf/mutable-globals/counter-hot-loop"
+
+clean:
+    rm -f out.wasm

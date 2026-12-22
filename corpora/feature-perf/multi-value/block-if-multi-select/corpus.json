@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/multi-value/block-if-multi-select",
+  "feature": "multi-value",
+  "feature_name": "Multi-Value",
+  "spec": "Wasm 2.0",
+  "name": "Multi-Value Block & If Stack Expressions",
+  "family": "multi-value",
+  "kind": "instruction-stress",
+  "category": "feature-perf/multi-value",
+  "description": "Stresses block (param ...)(result ...) and if (param ...)(result ...) carrying 3 values on the operand stack without local spills.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4294967295"
+  ],
+  "validate_features": "multi-value",
+  "spec_ops": [
+    "block (param i32 i32 i32) (result i32 i32 i32)",
+    "if (param i32 i32 i32) (result i32 i32 i32)"
+  ],
+  "license": "MIT"
+}

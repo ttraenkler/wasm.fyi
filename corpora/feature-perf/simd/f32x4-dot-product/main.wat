@@ -1,0 +1,31 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $pass i32) (local $x i32) (local $acc v128) (local $sum f32)
+    ;; Vector A at 0..16384, Vector B at 16384..32768 (4096 f32 each)
+    (local.set $x (i32.const 0x1234567))
+    (loop $init
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223)))
+      (f32.store (local.get $i) (f32.mul (f32.convert_i32_s (i32.shr_s (local.get $x) (i32.const 16))) (f32.const 0.0001)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 32768)))
+    )
+    (loop $outer
+      (local.set $acc (v128.const f32x4 0.0 0.0 0.0 0.0))
+      (local.set $i (i32.const 0))
+      (loop $inner
+        (local.set $acc (f32x4.add (local.get $acc)
+          (f32x4.mul (v128.load (local.get $i)) (v128.load (i32.add (local.get $i) (i32.const 16384))))))
+        (local.set $i (i32.add (local.get $i) (i32.const 16)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 16384)))
+      )
+      (local.set $sum (f32.add (local.get $sum)
+        (f32.add
+          (f32.add (f32x4.extract_lane 0 (local.get $acc)) (f32x4.extract_lane 1 (local.get $acc)))
+          (f32.add (f32x4.extract_lane 2 (local.get $acc)) (f32x4.extract_lane 3 (local.get $acc))))))
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 384)))
+    )
+    (i32.reinterpret_f32 (local.get $sum))
+  )
+)

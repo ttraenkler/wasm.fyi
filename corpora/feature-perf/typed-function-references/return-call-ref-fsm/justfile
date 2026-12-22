@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/typed-function-references/return-call-ref-fsm
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=function-references,tail-call out.wasm
+
+test: build
+    wasm-tools validate --features=function-references,tail-call out.wasm
+    @echo "OK: feature-perf/typed-function-references/return-call-ref-fsm"
+
+clean:
+    rm -f out.wasm

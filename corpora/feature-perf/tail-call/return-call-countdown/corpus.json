@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/tail-call/return-call-countdown",
+  "feature": "tail-call",
+  "feature_name": "Tail Call",
+  "spec": "Wasm 3.0",
+  "name": "Deep return_call Self-Recursion",
+  "family": "tail-call",
+  "kind": "instruction-stress",
+  "category": "feature-perf/tail-call",
+  "description": "150,000-deep self tail-recursion via return_call computing a data-dependent hash with O(1) stack.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2020084661"
+  ],
+  "validate_features": "tail-call",
+  "spec_ops": [
+    "return_call"
+  ],
+  "license": "MIT"
+}

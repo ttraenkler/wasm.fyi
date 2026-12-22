@@ -1,0 +1,40 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $pass i32)
+    (local $r0 v128) (local $r1 v128) (local $r2 v128) (local $r3 v128)
+    (local $t0 v128) (local $t1 v128) (local $t2 v128) (local $t3 v128)
+    (local $chk i32)
+    ;; 512 4x4 i32 blocks = 32768 bytes
+    (loop $init
+      (i32.store (local.get $i) (i32.mul (local.get $i) (i32.const 2654435761)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 32768)))
+    )
+    (loop $outer
+      (local.set $i (i32.const 0))
+      (loop $inner
+        (local.set $r0 (v128.load (local.get $i)))
+        (local.set $r1 (v128.load (i32.add (local.get $i) (i32.const 16))))
+        (local.set $r2 (v128.load (i32.add (local.get $i) (i32.const 32))))
+        (local.set $r3 (v128.load (i32.add (local.get $i) (i32.const 48))))
+        ;; Unpack 32-bit pairs
+        (local.set $t0 (i8x16.shuffle 0 1 2 3 16 17 18 19 4 5 6 7 20 21 22 23 (local.get $r0) (local.get $r1)))
+        (local.set $t1 (i8x16.shuffle 8 9 10 11 24 25 26 27 12 13 14 15 28 29 30 31 (local.get $r0) (local.get $r1)))
+        (local.set $t2 (i8x16.shuffle 0 1 2 3 16 17 18 19 4 5 6 7 20 21 22 23 (local.get $r2) (local.get $r3)))
+        (local.set $t3 (i8x16.shuffle 8 9 10 11 24 25 26 27 12 13 14 15 28 29 30 31 (local.get $r2) (local.get $r3)))
+        ;; Unpack 64-bit halves
+        (v128.store (local.get $i) (i8x16.shuffle 0 1 2 3 4 5 6 7 16 17 18 19 20 21 22 23 (local.get $t0) (local.get $t2)))
+        (v128.store (i32.add (local.get $i) (i32.const 16)) (i8x16.shuffle 8 9 10 11 12 13 14 15 24 25 26 27 28 29 30 31 (local.get $t0) (local.get $t2)))
+        (v128.store (i32.add (local.get $i) (i32.const 32)) (i8x16.shuffle 0 1 2 3 4 5 6 7 16 17 18 19 20 21 22 23 (local.get $t1) (local.get $t3)))
+        (v128.store (i32.add (local.get $i) (i32.const 48)) (i8x16.shuffle 8 9 10 11 12 13 14 15 24 25 26 27 28 29 30 31 (local.get $t1) (local.get $t3)))
+        (local.set $i (i32.add (local.get $i) (i32.const 64)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 32768)))
+      )
+      (local.set $chk (i32.xor (local.get $chk) (i32.load (i32.and (i32.mul (local.get $pass) (i32.const 68)) (i32.const 32764)))))
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 601)))
+    )
+    (local.get $chk)
+  )
+)

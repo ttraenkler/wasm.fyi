@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/wide-arithmetic/poly1305-mac-128",
+  "feature": "wide-arithmetic",
+  "feature_name": "Wide Arithmetic",
+  "spec": "Proposal (Phase 4)",
+  "name": "Poly1305-Style 128-bit MAC Accumulator",
+  "family": "wide-arithmetic",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/wide-arithmetic",
+  "description": "Poly1305-style 128-bit modular multiply-accumulate over 32 KiB of message blocks using i64.mul_wide_u, i64.add128, and i64.sub128.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3198916640"
+  ],
+  "validate_features": "wide-arithmetic",
+  "spec_ops": [
+    "i64.mul_wide_u",
+    "i64.add128",
+    "i64.sub128"
+  ],
+  "license": "MIT"
+}

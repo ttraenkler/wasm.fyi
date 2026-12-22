@@ -1,0 +1,37 @@
+(module
+  (type $op (func (param i32) (result i32)))
+  (table $t_dec 4 funcref)
+  (table $t_xform 4 funcref)
+  (table $t_hash 4 funcref)
+  (elem (table $t_dec) (i32.const 0) func $d0 $d1 $d2 $d3)
+  (elem (table $t_xform) (i32.const 0) func $x0 $x1 $x2 $x3)
+  (elem (table $t_hash) (i32.const 0) func $h0 $h1 $h2 $h3)
+
+  (func $d0 (type $op) (i32.add (local.get 0) (i32.const 13)))
+  (func $d1 (type $op) (i32.xor (local.get 0) (i32.const 0x33)))
+  (func $d2 (type $op) (i32.rotl (local.get 0) (i32.const 3)))
+  (func $d3 (type $op) (i32.sub (local.get 0) (i32.const 7)))
+
+  (func $x0 (type $op) (i32.mul (local.get 0) (i32.const 5)))
+  (func $x1 (type $op) (i32.xor (local.get 0) (i32.shr_u (local.get 0) (i32.const 4))))
+  (func $x2 (type $op) (i32.add (local.get 0) (i32.const 101)))
+  (func $x3 (type $op) (i32.rotr (local.get 0) (i32.const 5)))
+
+  (func $h0 (type $op) (i32.mul (local.get 0) (i32.const 16777619)))
+  (func $h1 (type $op) (i32.xor (local.get 0) (i32.const 0x9e3779b9)))
+  (func $h2 (type $op) (i32.add (local.get 0) (i32.shl (local.get 0) (i32.const 7))))
+  (func $h3 (type $op) (i32.xor (local.get 0) (i32.shr_u (local.get 0) (i32.const 11))))
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $v i32)
+    (local.set $v (i32.const 0x12345))
+    (loop $L
+      (local.set $v (call_indirect $t_dec (type $op) (local.get $v) (i32.and (local.get $i) (i32.const 3))))
+      (local.set $v (call_indirect $t_xform (type $op) (local.get $v) (i32.and (i32.shr_u (local.get $i) (i32.const 2)) (i32.const 3))))
+      (local.set $v (call_indirect $t_hash (type $op) (local.get $v) (i32.and (i32.shr_u (local.get $i) (i32.const 4)) (i32.const 3))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 80000)))
+    )
+    (local.get $v)
+  )
+)

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/multi-value/complex-fft-butterfly",
+  "feature": "multi-value",
+  "feature_name": "Multi-Value",
+  "spec": "Wasm 2.0",
+  "name": "Complex (f64, f64) FFT Butterfly Helpers",
+  "family": "multi-value",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-value",
+  "description": "Complex multiplication and radix-2 butterfly step implemented via multi-value (result f64 f64) / (result f64 f64 f64 f64) functions.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4201860090"
+  ],
+  "validate_features": "multi-value",
+  "spec_ops": [
+    "func (result f64 f64)",
+    "func (result f64 f64 f64 f64)"
+  ],
+  "license": "MIT"
+}

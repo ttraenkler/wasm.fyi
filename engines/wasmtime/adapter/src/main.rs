@@ -68,7 +68,13 @@ fn main() {
             "baseline-jit"
         }
         _ => {
-            config.strategy(Strategy::Cranelift);
+            config
+                .strategy(Strategy::Cranelift)
+                .wasm_gc(true)
+                .wasm_exceptions(true)
+                .wasm_threads(true)
+                .wasm_wide_arithmetic(true)
+                .wasm_custom_page_sizes(true);
             "jit"
         }
     };

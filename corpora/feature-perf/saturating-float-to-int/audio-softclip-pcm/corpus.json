@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/saturating-float-to-int/audio-softclip-pcm",
+  "feature": "saturating-float-to-int",
+  "feature_name": "Non-trapping Float-to-Int",
+  "spec": "Wasm 2.0",
+  "name": "DSP Audio Soft-Clip to i32 PCM",
+  "family": "saturating-float-to-int",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/saturating-float-to-int",
+  "description": "Applies gain overdrive and converts f32 audio samples with clipping spikes directly to signed i32 PCM via i32.trunc_sat_f32_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "535367609"
+  ],
+  "validate_features": "saturating-float-to-int",
+  "spec_ops": [
+    "i32.trunc_sat_f32_s"
+  ],
+  "license": "MIT"
+}

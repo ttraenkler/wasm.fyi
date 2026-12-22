@@ -1,0 +1,33 @@
+{
+  "id": "feature-perf/gc/gc-graph-bfs",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Adjacency-List Graph BFS",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Builds a 512-node directed graph using GC structs and reference arrays, then runs repeated breadth-first traversals.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2871669375"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.new_default",
+    "struct.new",
+    "array.get",
+    "array.set",
+    "struct.get",
+    "struct.set"
+  ],
+  "license": "MIT"
+}

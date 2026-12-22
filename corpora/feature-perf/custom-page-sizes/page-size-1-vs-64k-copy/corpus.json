@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/custom-page-sizes/page-size-1-vs-64k-copy",
+  "feature": "custom-page-sizes",
+  "feature_name": "Custom Page Sizes",
+  "spec": "Proposal (Phase 3)",
+  "name": "Cross-Memory Copy (pagesize 1 <-> 64 KiB)",
+  "family": "custom-page-sizes",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/custom-page-sizes",
+  "description": "Copies 4 KiB packets between a (pagesize 1) compact memory and a standard 64 KiB memory via multi-memory memory.copy.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "750650600"
+  ],
+  "validate_features": "custom-page-sizes,multi-memory,bulk-memory",
+  "spec_ops": [
+    "memory (pagesize 1)",
+    "memory.copy $m1 $m0"
+  ],
+  "license": "MIT"
+}

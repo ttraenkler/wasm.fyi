@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/relaxed-simd/v128-relaxed-laneselect-sort",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Branchless Relaxed Laneselect Compare-Exchange",
+  "family": "relaxed-simd",
+  "kind": "instruction-stress",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Vectorized branchless compare-exchange sorting network passes using i32x4.relaxed_laneselect and i32x4.gt_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "954088996"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "i32x4.relaxed_laneselect",
+    "i32x4.gt_s"
+  ],
+  "license": "MIT"
+}

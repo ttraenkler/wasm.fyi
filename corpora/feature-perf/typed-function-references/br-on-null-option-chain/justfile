@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/typed-function-references/br-on-null-option-chain
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=function-references out.wasm
+
+test: build
+    wasm-tools validate --features=function-references out.wasm
+    @echo "OK: feature-perf/typed-function-references/br-on-null-option-chain"
+
+clean:
+    rm -f out.wasm

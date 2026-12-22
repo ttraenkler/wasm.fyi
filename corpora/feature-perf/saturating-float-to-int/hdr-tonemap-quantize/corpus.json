@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/saturating-float-to-int/hdr-tonemap-quantize",
+  "feature": "saturating-float-to-int",
+  "feature_name": "Non-trapping Float-to-Int",
+  "spec": "Wasm 2.0",
+  "name": "HDR Image Tonemap & Pixel Quantization",
+  "family": "saturating-float-to-int",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/saturating-float-to-int",
+  "description": "Reinhard-style HDR f32 RGB exposure/tonemap kernel quantizing 4096 pixels across 32 frames to integer RGB via i32.trunc_sat_f32_u.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3054513888"
+  ],
+  "validate_features": "saturating-float-to-int",
+  "spec_ops": [
+    "i32.trunc_sat_f32_u",
+    "i32.trunc_sat_f32_s"
+  ],
+  "license": "MIT"
+}

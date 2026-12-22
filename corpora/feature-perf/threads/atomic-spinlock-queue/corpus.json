@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/threads/atomic-spinlock-queue",
+  "feature": "threads",
+  "feature_name": "Threads & Atomics",
+  "spec": "Proposal (Phase 4)",
+  "name": "Atomic Spinlock-Guarded Ring Queue",
+  "family": "threads",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/threads",
+  "description": "Acquires/releases an atomic xchg spinlock guarding push/pop on a shared-memory ring buffer 50k times.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2550785523"
+  ],
+  "validate_features": "threads",
+  "spec_ops": [
+    "i32.atomic.rmw.xchg",
+    "i32.atomic.store",
+    "i32.atomic.load"
+  ],
+  "license": "MIT"
+}

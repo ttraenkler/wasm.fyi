@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/reference-types/funcref-select-pipeline",
+  "feature": "reference-types",
+  "feature_name": "Reference Types",
+  "spec": "Wasm 2.0",
+  "name": "Typed select (result funcref) Routing",
+  "family": "reference-types",
+  "kind": "instruction-stress",
+  "category": "feature-perf/reference-types",
+  "description": "Branchless routing between 4 funcref handlers using typed select (result funcref) stored into a staging table slot.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1856522260"
+  ],
+  "validate_features": "reference-types",
+  "spec_ops": [
+    "select (result funcref)",
+    "ref.func",
+    "table.set",
+    "call_indirect"
+  ],
+  "license": "MIT"
+}

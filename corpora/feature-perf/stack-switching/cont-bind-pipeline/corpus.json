@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/stack-switching/cont-bind-pipeline",
+  "feature": "stack-switching",
+  "feature_name": "Stack Switching",
+  "spec": "Proposal (Phase 3)",
+  "name": "Continuation Spawn & cont.bind Churn",
+  "family": "stack-switching",
+  "kind": "instruction-stress",
+  "category": "feature-perf/stack-switching",
+  "description": "Repeatedly allocates continuations with cont.new, binds arguments via cont.bind, and resumes to completion.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "6009"
+  ],
+  "validate_features": "stack-switching,function-references,exceptions",
+  "spec_ops": [
+    "cont.new",
+    "cont.bind",
+    "resume",
+    "suspend"
+  ],
+  "license": "MIT"
+}

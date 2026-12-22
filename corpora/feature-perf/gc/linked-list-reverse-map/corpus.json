@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/linked-list-reverse-map",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Linked List Build, Reverse & Fold",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Builds a 20,000-node GC struct linked list, reverses it in-place with struct.set write barriers, and folds the values.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3642454269"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "struct.new",
+    "struct.get",
+    "struct.set",
+    "br_on_null"
+  ],
+  "license": "MIT"
+}

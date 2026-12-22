@@ -1,0 +1,20 @@
+(module
+  (type $fn (func (param i32) (result i32)))
+  (table $t64 i64 8 funcref)
+  (elem (table $t64) (i64.const 0) func $f0 $f1 $f2 $f3 $f0 $f1 $f2 $f3)
+  (func $f0 (type $fn) (i32.add (local.get 0) (i32.const 7)))
+  (func $f1 (type $fn) (i32.xor (local.get 0) (i32.const 0x55aa)))
+  (func $f2 (type $fn) (i32.rotl (local.get 0) (i32.const 3)))
+  (func $f3 (type $fn) (i32.mul (local.get 0) (i32.const 5)))
+
+  (func (export "run") (result i32)
+    (local $i i64) (local $acc i32)
+    (local.set $acc (i32.const 42))
+    (loop $L
+      (local.set $acc (call_indirect $t64 (type $fn) (local.get $acc) (i64.and (local.get $i) (i64.const 7))))
+      (local.set $i (i64.add (local.get $i) (i64.const 1)))
+      (br_if $L (i64.lt_u (local.get $i) (i64.const 150000)))
+    )
+    (local.get $acc)
+  )
+)

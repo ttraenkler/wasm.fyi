@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/sign-extension/i64-extend-throughput",
+  "feature": "sign-extension",
+  "feature_name": "Sign-Extension Operators",
+  "spec": "Wasm 2.0",
+  "name": "i64.extend8_s / 16_s / 32_s Throughput",
+  "family": "sign-extension",
+  "kind": "instruction-stress",
+  "category": "feature-perf/sign-extension",
+  "description": "64-bit sign-extension throughput chain exercising i64.extend8_s, i64.extend16_s, and i64.extend32_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3501041299"
+  ],
+  "validate_features": "sign-extension",
+  "spec_ops": [
+    "i64.extend8_s",
+    "i64.extend16_s",
+    "i64.extend32_s"
+  ],
+  "license": "MIT"
+}

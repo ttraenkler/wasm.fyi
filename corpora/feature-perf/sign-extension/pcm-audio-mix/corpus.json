@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/sign-extension/pcm-audio-mix",
+  "feature": "sign-extension",
+  "feature_name": "Sign-Extension Operators",
+  "spec": "Wasm 2.0",
+  "name": "Packed 8/16-bit Signed PCM Audio Mixer",
+  "family": "sign-extension",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/sign-extension",
+  "description": "Unpacks packed 8-bit and 16-bit signed audio frames from 32-bit words via i32.extend8_s/extend16_s, applies stereo gain, and accumulates energy.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "4283379328"
+  ],
+  "validate_features": "sign-extension",
+  "spec_ops": [
+    "i32.extend8_s",
+    "i32.extend16_s"
+  ],
+  "license": "MIT"
+}

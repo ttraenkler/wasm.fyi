@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/saturating-float-to-int/audio-softclip-pcm
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=saturating-float-to-int out.wasm
+
+test: build
+    wasm-tools validate --features=saturating-float-to-int out.wasm
+    @echo "OK: feature-perf/saturating-float-to-int/audio-softclip-pcm"
+
+clean:
+    rm -f out.wasm

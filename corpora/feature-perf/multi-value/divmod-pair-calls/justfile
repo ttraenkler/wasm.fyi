@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/multi-value/divmod-pair-calls
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=multi-value out.wasm
+
+test: build
+    wasm-tools validate --features=multi-value out.wasm
+    @echo "OK: feature-perf/multi-value/divmod-pair-calls"
+
+clean:
+    rm -f out.wasm

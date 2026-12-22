@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/threads/atomic-rmw-add-throughput",
+  "feature": "threads",
+  "feature_name": "Threads & Atomics",
+  "spec": "Proposal (Phase 4)",
+  "name": "Atomic i32/i64 RMW Add Throughput",
+  "family": "threads",
+  "kind": "instruction-stress",
+  "category": "feature-perf/threads",
+  "description": "Tight loop executing i32.atomic.rmw.add and i64.atomic.rmw.add on shared memory to measure uncontended atomic RMW latency.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "12973360"
+  ],
+  "validate_features": "threads",
+  "spec_ops": [
+    "shared memory",
+    "i32.atomic.rmw.add",
+    "i64.atomic.rmw.add"
+  ],
+  "license": "MIT"
+}

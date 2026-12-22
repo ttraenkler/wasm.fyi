@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/array-bulk-copy-fill",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC array.fill & array.copy Bulk Ops",
+  "family": "gc",
+  "kind": "instruction-stress",
+  "category": "feature-perf/gc",
+  "description": "Stresses GC array.fill, array.copy, and array.get_u on 16 KiB GC byte arrays.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "725718488"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.new",
+    "array.fill",
+    "array.copy",
+    "array.get_u"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/extended-const/computed-elem-dispatch",
+  "feature": "extended-const",
+  "feature_name": "Extended Constant Expressions",
+  "spec": "Wasm 3.0",
+  "name": "Computed Elem Table Offsets & Dispatch",
+  "family": "extended-const",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/extended-const",
+  "description": "Places function table segments at extended-const computed offsets and dispatches calls through the relocated table.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1638030083"
+  ],
+  "validate_features": "extended-const",
+  "spec_ops": [
+    "elem (i32.add (i32.mul ...))"
+  ],
+  "license": "MIT"
+}

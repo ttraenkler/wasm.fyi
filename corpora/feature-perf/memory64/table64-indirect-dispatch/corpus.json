@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/memory64/table64-indirect-dispatch",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Table64 64-bit Indexed call_indirect",
+  "family": "memory64",
+  "kind": "instruction-stress",
+  "category": "feature-perf/memory64",
+  "description": "Dispatches 150k indirect calls through a 64-bit indexed table (table i64 8 funcref).",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2235524191"
+  ],
+  "validate_features": "memory64",
+  "spec_ops": [
+    "table i64",
+    "call_indirect (i64 index)"
+  ],
+  "license": "MIT"
+}

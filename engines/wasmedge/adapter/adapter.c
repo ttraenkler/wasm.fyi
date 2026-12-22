@@ -95,6 +95,22 @@ int main(int argc, char **argv) {
   WasmEdge_LogOff();
   int is_aot = (strcmp(backend, "aot") == 0);
   WasmEdge_ConfigureContext *conf = WasmEdge_ConfigureCreate();
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_ImportExportMutGlobals);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_NonTrapFloatToIntConversions);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_SignExtensionOperators);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_MultiValue);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_BulkMemoryOperations);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_ReferenceTypes);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_SIMD);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_TailCall);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_ExtendedConst);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_FunctionReferences);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_GC);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_MultiMemories);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_RelaxSIMD);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_ExceptionHandling);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_Memory64);
+  WasmEdge_ConfigureAddProposal(conf, WasmEdge_Proposal_Threads);
   WasmEdge_CompilerContext *compiler = NULL;
   if (is_aot) {
     WasmEdge_ConfigureSetRunMode(conf, WasmEdge_RunMode_AOT);

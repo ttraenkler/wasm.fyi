@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/bulk-memory/memory-copy-overlap-shift",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Gap-Buffer Overlapping memory.copy Shift",
+  "family": "bulk-memory",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/bulk-memory",
+  "description": "Text-editor gap-buffer simulation shifting overlapping 4 KiB slices forward and backward via memory.copy (memmove semantics).",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1883236009"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "memory.copy"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/typed-function-references/return-call-ref-fsm",
+  "feature": "typed-function-references",
+  "feature_name": "Typed Function References",
+  "spec": "Wasm 3.0",
+  "name": "Typed return_call_ref State Machine",
+  "family": "typed-function-references",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/typed-function-references",
+  "description": "Tail-recursive 3-state machine transitioning via return_call_ref with typed non-nullable (ref $state) references.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2879275196"
+  ],
+  "validate_features": "function-references,tail-call",
+  "spec_ops": [
+    "return_call_ref",
+    "(ref $state)"
+  ],
+  "license": "MIT"
+}

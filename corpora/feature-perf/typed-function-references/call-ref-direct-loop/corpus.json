@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/typed-function-references/call-ref-direct-loop",
+  "feature": "typed-function-references",
+  "feature_name": "Typed Function References",
+  "spec": "Wasm 3.0",
+  "name": "Monomorphic call_ref Hot Loop",
+  "family": "typed-function-references",
+  "kind": "instruction-stress",
+  "category": "feature-perf/typed-function-references",
+  "description": "Tight loop invoking a non-nullable typed (ref $fn) via call_ref to measure typed indirect call overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2008395363"
+  ],
+  "validate_features": "function-references",
+  "spec_ops": [
+    "call_ref",
+    "ref.func"
+  ],
+  "license": "MIT"
+}

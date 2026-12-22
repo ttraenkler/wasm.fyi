@@ -1,0 +1,31 @@
+(module
+  (type $fn2 (func (param i32 i32) (result i32)))
+  (type $fn1 (func (param i32) (result i32)))
+  (type $ct2 (cont $fn2))
+  (type $ct1 (cont $fn1))
+  (tag $ask (param i32) (result i32))
+  (elem declare func $worker)
+
+  (func $worker (type $fn2) (param $a i32) (param $b i32) (result i32)
+    (i32.xor (i32.add (local.get $a) (local.get $b)) (suspend $ask (i32.mul (local.get $a) (i32.const 3))))
+  )
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $acc i32) (local $c (ref $ct1)) (local $k (ref $ct1)) (local $q i32)
+    (loop $L
+      (local.set $c (cont.bind $ct2 $ct1 (local.get $i) (cont.new $ct2 (ref.func $worker))))
+      (block $done
+        (block $on_ask (result i32 (ref $ct1))
+          (local.set $acc (i32.xor (local.get $acc) (resume $ct1 (on $ask $on_ask) (local.get $acc) (local.get $c))))
+          (br $done)
+        )
+        (local.set $k)
+        (local.set $q)
+        (local.set $acc (i32.xor (local.get $acc) (resume $ct1 (i32.add (local.get $q) (i32.const 11)) (local.get $k))))
+      )
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 3000)))
+    )
+    (local.get $acc)
+  )
+)

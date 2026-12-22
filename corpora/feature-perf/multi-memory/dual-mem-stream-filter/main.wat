@@ -1,0 +1,31 @@
+(module
+  (memory $in 1)
+  (memory $out 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $w i32) (local $x i32) (local $v i32) (local $pass i32) (local $chk i32)
+    (local.set $x (i32.const 0x13572468))
+    (loop $init
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223)))
+      (i32.store $in (local.get $i) (local.get $x))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 32768)))
+    )
+    (loop $outer
+      (local.set $i (i32.const 0))
+      (local.set $w (i32.const 0))
+      (loop $inner
+        (local.set $v (i32.load $in (local.get $i)))
+        (if (i32.and (local.get $v) (i32.const 1))
+          (then
+            (i32.store $out (local.get $w) (i32.xor (local.get $v) (local.get $pass)))
+            (local.set $w (i32.add (local.get $w) (i32.const 4)))))
+        (local.set $i (i32.add (local.get $i) (i32.const 4)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 32768)))
+      )
+      (local.set $chk (i32.add (i32.rotl (local.get $chk) (i32.const 1)) (i32.add (local.get $w) (i32.load $out (i32.sub (local.get $w) (i32.const 4))))))
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 96)))
+    )
+    (local.get $chk)
+  )
+)

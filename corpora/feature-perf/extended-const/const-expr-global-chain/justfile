@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/extended-const/const-expr-global-chain
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=extended-const out.wasm
+
+test: build
+    wasm-tools validate --features=extended-const out.wasm
+    @echo "OK: feature-perf/extended-const/const-expr-global-chain"
+
+clean:
+    rm -f out.wasm

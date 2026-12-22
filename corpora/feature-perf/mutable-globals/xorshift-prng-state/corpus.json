@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/mutable-globals/xorshift-prng-state",
+  "feature": "mutable-globals",
+  "feature_name": "Import/Export Mutable Globals",
+  "spec": "Wasm 2.0",
+  "name": "Xorshift128+ PRNG in Exported Globals",
+  "family": "mutable-globals",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/mutable-globals",
+  "description": "Xorshift128+ pseudorandom stream whose state lives in exported mutable i64 globals, folding 250k generated words.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "3938218458"
+  ],
+  "validate_features": "mutable-global",
+  "spec_ops": [
+    "export (mut i64)",
+    "global.get",
+    "global.set"
+  ],
+  "license": "MIT"
+}

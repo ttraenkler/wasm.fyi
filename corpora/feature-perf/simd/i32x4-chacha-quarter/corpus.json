@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/simd/i32x4-chacha-quarter",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD 4-Way ChaCha20 ARX Quarter-Round",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "4-lane parallel ChaCha20-style ARX cipher rounds exercising i32x4.add, v128.xor, i32x4.shl, and i32x4.shr_u.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1955224406"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i32x4.add",
+    "v128.xor",
+    "i32x4.shl",
+    "i32x4.shr_u",
+    "v128.or"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/threads/atomic-bitmap-bitset",
+  "feature": "threads",
+  "feature_name": "Threads & Atomics",
+  "spec": "Proposal (Phase 4)",
+  "name": "Atomic Bitset Set/Clear/Toggle (rmw.or/and/xor)",
+  "family": "threads",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/threads",
+  "description": "Concurrent-safe 32,768-bit bitmap toggling bits via i32.atomic.rmw.or, i32.atomic.rmw.and, and i32.atomic.rmw.xor.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "867454160"
+  ],
+  "validate_features": "threads",
+  "spec_ops": [
+    "i32.atomic.rmw.or",
+    "i32.atomic.rmw.and",
+    "i32.atomic.rmw.xor"
+  ],
+  "license": "MIT"
+}

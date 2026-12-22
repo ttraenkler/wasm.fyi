@@ -1,0 +1,11 @@
+# Feature Performance Benchmark Suite (corpora/feature-perf)
+set quiet
+
+build:
+    python3 build.py
+
+verify:
+    python3 build.py --verify-only
+
+only features:
+    python3 build.py --only {{features}}

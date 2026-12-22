@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/simd/i16x8-fir-filter",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD 8-Tap Integer FIR Audio Filter",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "8-tap 16-bit integer FIR filter over 8192 samples x 32 passes using i32x4.dot_i16x8_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "26604032"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i32x4.dot_i16x8_s",
+    "i32x4.add",
+    "i32x4.shr_s"
+  ],
+  "license": "MIT"
+}

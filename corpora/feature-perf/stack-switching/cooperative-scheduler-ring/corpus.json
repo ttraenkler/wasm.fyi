@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/stack-switching/cooperative-scheduler-ring",
+  "feature": "stack-switching",
+  "feature_name": "Stack Switching",
+  "spec": "Proposal (Phase 3)",
+  "name": "4-Fiber Cooperative Round-Robin Scheduler",
+  "family": "stack-switching",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/stack-switching",
+  "description": "Round-robin cooperative scheduler multiplexing 2 independent continuations via cont.new, cont.bind, resume, and suspend.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "957935745"
+  ],
+  "validate_features": "stack-switching,function-references,exceptions",
+  "spec_ops": [
+    "cont.new",
+    "cont.bind",
+    "resume",
+    "suspend"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/multi-memory/dual-mem-stream-filter",
+  "feature": "multi-memory",
+  "feature_name": "Multiple Memories",
+  "spec": "Wasm 3.0",
+  "name": "Dual-Memory Stream Filter & Transform",
+  "family": "multi-memory",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/multi-memory",
+  "description": "Streams 8192 records from input memory $in, filters by predicate, transforms and writes compact output into $out across 32 passes.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1590976816"
+  ],
+  "validate_features": "multi-memory",
+  "spec_ops": [
+    "i32.load $in",
+    "i32.store $out"
+  ],
+  "license": "MIT"
+}

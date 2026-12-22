@@ -1,0 +1,32 @@
+{
+  "id": "feature-perf/reference-types/table-get-set-churn",
+  "feature": "reference-types",
+  "feature_name": "Reference Types",
+  "spec": "Wasm 2.0",
+  "name": "funcref table.get / table.set Churn",
+  "family": "reference-types",
+  "kind": "instruction-stress",
+  "category": "feature-perf/reference-types",
+  "description": "High-frequency table.get, table.set, ref.func, ref.null, and ref.is_null operations rotating handlers in a 64-slot funcref table.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "64"
+  ],
+  "validate_features": "reference-types",
+  "spec_ops": [
+    "table.get",
+    "table.set",
+    "ref.func",
+    "ref.null",
+    "ref.is_null"
+  ],
+  "license": "MIT"
+}

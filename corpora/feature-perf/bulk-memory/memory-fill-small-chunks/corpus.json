@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/bulk-memory/memory-fill-small-chunks",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Small-Chunk memory.fill Overhead",
+  "family": "bulk-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/bulk-memory",
+  "description": "100k small variable-length (16-128 B) memory.fill calls stressing inline vs runtime-helper dispatch overhead.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "12742320"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "memory.fill"
+  ],
+  "license": "MIT"
+}

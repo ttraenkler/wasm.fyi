@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/relaxed-simd/f64x2-fma-poly",
+  "feature": "relaxed-simd",
+  "feature_name": "Relaxed SIMD",
+  "spec": "Wasm 3.0",
+  "name": "Relaxed SIMD f64x2 Horner Polynomial",
+  "family": "relaxed-simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/relaxed-simd",
+  "description": "Evaluates a degree-5 polynomial over 2048 f64 pairs x 64 passes using f64x2.relaxed_madd.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "237688"
+  ],
+  "validate_features": "simd,relaxed-simd",
+  "spec_ops": [
+    "f64x2.relaxed_madd",
+    "f64x2.relaxed_nmadd"
+  ],
+  "license": "MIT"
+}

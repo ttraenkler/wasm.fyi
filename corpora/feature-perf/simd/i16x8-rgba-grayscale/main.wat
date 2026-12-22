@@ -1,0 +1,36 @@
+(module
+  (memory 2)
+  (func (export "run") (result i32)
+    (local $i i32) (local $x i32) (local $pass i32)
+    (local $a v128) (local $b v128) (local $lo v128) (local $hi v128) (local $w1 v128) (local $w2 v128) (local $chk i32)
+    (local.set $w1 (v128.const i16x8 20000 20000 20000 20000 20000 20000 20000 20000))
+    (local.set $w2 (v128.const i16x8 12767 12767 12767 12767 12767 12767 12767 12767))
+    (local.set $x (i32.const 0x22446688))
+    (loop $init
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1664525)) (i32.const 1013904223)))
+      (i32.store (local.get $i) (local.get $x))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 65536)))
+    )
+    (loop $outer
+      (local.set $i (i32.const 0))
+      (loop $inner
+        (local.set $a (v128.load (local.get $i)))
+        (local.set $b (v128.load (i32.add (local.get $i) (i32.const 32768))))
+        (local.set $lo (i16x8.add_sat_u
+          (i16x8.q15mulr_sat_s (i16x8.extend_low_i8x16_u (local.get $a)) (local.get $w1))
+          (i16x8.q15mulr_sat_s (i16x8.extend_low_i8x16_u (local.get $b)) (local.get $w2))))
+        (local.set $hi (i16x8.add_sat_u
+          (i16x8.q15mulr_sat_s (i16x8.extend_high_i8x16_u (local.get $a)) (local.get $w1))
+          (i16x8.q15mulr_sat_s (i16x8.extend_high_i8x16_u (local.get $b)) (local.get $w2))))
+        (v128.store (i32.add (local.get $i) (i32.const 65536)) (i8x16.narrow_i16x8_u (local.get $lo) (local.get $hi)))
+        (local.set $i (i32.add (local.get $i) (i32.const 16)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 32768)))
+      )
+      (local.set $chk (i32.xor (local.get $chk) (i32.load (i32.add (i32.const 65536) (i32.shl (local.get $pass) (i32.const 6))))))
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 150)))
+    )
+    (local.get $chk)
+  )
+)

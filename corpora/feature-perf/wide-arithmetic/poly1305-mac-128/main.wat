@@ -1,0 +1,35 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $pass i32) (local $x i64)
+    (local $h0 i64) (local $h1 i64) (local $r0 i64) (local $r1 i64)
+    (local $t0 i64) (local $t1 i64) (local $u0 i64) (local $u1 i64)
+    (local.set $x (i64.const 0x123456789abcdef0))
+    (loop $init
+      (local.set $x (i64.add (i64.mul (local.get $x) (i64.const 6364136223846793005)) (i64.const 1)))
+      (i64.store (local.get $i) (local.get $x))
+      (local.set $i (i32.add (local.get $i) (i32.const 8)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 32768)))
+    )
+    (local.set $r0 (i64.const 0x0ffffffc0fffffff))
+    (local.set $r1 (i64.const 0x0ffffffc0ffffffc))
+    (loop $outer
+      (local.set $i (i32.const 0))
+      (loop $inner
+        ;; h += block
+        (i64.add128 (local.get $h0) (local.get $h1) (i64.load (local.get $i)) (i64.load (i32.add (local.get $i) (i32.const 8))))
+        (local.set $h1) (local.set $h0)
+        ;; h = (h0 * r0) + ((h1 * r1) << 1) folded
+        (i64.mul_wide_u (local.get $h0) (local.get $r0)) (local.set $t1) (local.set $t0)
+        (i64.mul_wide_u (local.get $h1) (local.get $r1)) (local.set $u1) (local.set $u0)
+        (i64.add128 (local.get $t0) (local.get $t1) (local.get $u0) (local.get $u1))
+        (local.set $h1) (local.set $h0)
+        (local.set $i (i32.add (local.get $i) (i32.const 16)))
+        (br_if $inner (i32.lt_u (local.get $i) (i32.const 32768)))
+      )
+      (local.set $pass (i32.add (local.get $pass) (i32.const 1)))
+      (br_if $outer (i32.lt_u (local.get $pass) (i32.const 40)))
+    )
+    (i32.xor (i32.wrap_i64 (local.get $h0)) (i32.wrap_i64 (local.get $h1)))
+  )
+)

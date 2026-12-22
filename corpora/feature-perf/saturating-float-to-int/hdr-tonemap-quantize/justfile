@@ -1,0 +1,13 @@
+# Standalone build & verification for feature-perf/saturating-float-to-int/hdr-tonemap-quantize
+set quiet
+
+build:
+    wasm-tools parse main.wat -o out.wasm
+    wasm-tools validate --features=saturating-float-to-int out.wasm
+
+test: build
+    wasm-tools validate --features=saturating-float-to-int out.wasm
+    @echo "OK: feature-perf/saturating-float-to-int/hdr-tonemap-quantize"
+
+clean:
+    rm -f out.wasm

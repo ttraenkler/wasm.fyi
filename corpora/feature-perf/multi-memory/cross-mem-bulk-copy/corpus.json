@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/multi-memory/cross-mem-bulk-copy",
+  "feature": "multi-memory",
+  "feature_name": "Multiple Memories",
+  "spec": "Wasm 3.0",
+  "name": "Cross-Memory Bulk memory.copy Bandwidth",
+  "family": "multi-memory",
+  "kind": "instruction-stress",
+  "category": "feature-perf/multi-memory",
+  "description": "Ping-pong 64 KiB memory.copy transfers between two separate linear memories ($m0 and $m1).",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "984951824"
+  ],
+  "validate_features": "multi-memory,bulk-memory",
+  "spec_ops": [
+    "multiple memories",
+    "memory.copy $dst $src"
+  ],
+  "license": "MIT"
+}

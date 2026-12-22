@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/bulk-memory/memory-init-tile-blit",
+  "feature": "bulk-memory",
+  "feature_name": "Bulk Memory Operations",
+  "spec": "Wasm 2.0",
+  "name": "Passive Segment Sprite/Tile Blitter",
+  "family": "bulk-memory",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/bulk-memory",
+  "description": "Blits a 64-byte passive data segment sprite repeatedly into a 32 KiB framebuffer via memory.init and hashes the result.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "704759144"
+  ],
+  "validate_features": "bulk-memory",
+  "spec_ops": [
+    "passive data",
+    "memory.init"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,28 @@
+(module
+  (global $s0 (export "rng_s0") (mut i64) (i64.const 0))
+  (global $s1 (export "rng_s1") (mut i64) (i64.const 0))
+
+  (func $next_u64 (result i64)
+    (local $x i64) (local $y i64)
+    (local.set $x (global.get $s0))
+    (local.set $y (global.get $s1))
+    (global.set $s0 (local.get $y))
+    (local.set $x (i64.xor (local.get $x) (i64.shl (local.get $x) (i64.const 23))))
+    (local.set $x (i64.xor (local.get $x) (i64.shr_u (local.get $x) (i64.const 17))))
+    (local.set $x (i64.xor (local.get $x) (i64.xor (local.get $y) (i64.shr_u (local.get $y) (i64.const 26)))))
+    (global.set $s1 (local.get $x))
+    (i64.add (local.get $x) (local.get $y))
+  )
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $acc i64)
+    (global.set $s0 (i64.const 0x853c49e6748fea9b))
+    (global.set $s1 (i64.const 0xda3e39cb94b95bdb))
+    (loop $L
+      (local.set $acc (i64.xor (i64.rotl (local.get $acc) (i64.const 7)) (call $next_u64)))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 250000)))
+    )
+    (i32.xor (i32.wrap_i64 (local.get $acc)) (i32.wrap_i64 (i64.shr_u (local.get $acc) (i64.const 32))))
+  )
+)

@@ -394,14 +394,16 @@ type Dataset struct {
 	Revision       string
 	LoadedAt       string
 	Adapters       []*adapter.Manifest
-	Corpus         *corpus.Manifest
-	FeatureCorpus  *features.TestManifest
-	Machines       map[string]machine.Info
-	MachineSpecs   map[string]machine.Declaration
-	MachineOrder   []string
-	Latest         map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
-	History        map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
-	FeatureReports map[string]map[string]*features.EngineFeatureReport   // machineID -> engineID -> report
+	Corpus            *corpus.Manifest
+	FeatureCorpus     *features.TestManifest
+	FeaturePerfCorpus *corpus.Manifest
+	Machines          map[string]machine.Info
+	MachineSpecs      map[string]machine.Declaration
+	MachineOrder      []string
+	Latest            map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
+	History           map[string]map[string]map[string]*runner.EngineReport // machineID -> date -> engineID -> report
+	FeatureReports    map[string]map[string]*features.EngineFeatureReport   // machineID -> engineID -> report
+	FeaturePerf       map[string]map[string]*runner.EngineReport            // machineID -> engineID -> report
 }
 
 // LoadMachineSpecs loads canonical machine declarations from machines/<tier>/*.json
@@ -475,6 +477,7 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 		Latest:         map[string]map[string]*runner.EngineReport{},
 		History:        map[string]map[string]map[string]*runner.EngineReport{},
 		FeatureReports: map[string]map[string]*features.EngineFeatureReport{},
+		FeaturePerf:    map[string]map[string]*runner.EngineReport{},
 	}
 	enabledAdapters := map[string]bool{}
 	if adaptersDir != "" {
@@ -501,6 +504,9 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 		}
 		if fm, err := features.LoadManifest(corporaDir); err == nil {
 			ds.FeatureCorpus = fm
+		}
+		if fpm, err := corpus.Load(filepath.Join(corporaDir, "feature-perf")); err == nil {
+			ds.FeaturePerfCorpus = fpm
 		}
 	}
 
@@ -565,6 +571,36 @@ func (s *Store) LoadAll(adaptersDir, corporaDir string) (*Dataset, error) {
 				}
 				ds.History[mid][date][rep.Engine.ID] = &rep
 			}
+		}
+	}
+
+	// Load feature performance benchmark reports from data/feature-perf/results/<machine>/latest/*.json.
+	fpRoot := filepath.Join(s.Dir, "feature-perf", "results")
+	fpMachs, _ := os.ReadDir(fpRoot)
+	for _, me := range fpMachs {
+		if !me.IsDir() || strings.HasPrefix(me.Name(), ".") {
+			continue
+		}
+		mid := me.Name()
+		ds.FeaturePerf[mid] = map[string]*runner.EngineReport{}
+		files, _ := os.ReadDir(filepath.Join(fpRoot, mid, "latest"))
+		for _, fe := range files {
+			if fe.IsDir() || (!strings.HasSuffix(fe.Name(), ".json") && !strings.HasSuffix(fe.Name(), ".json.gz")) {
+				continue
+			}
+			b, err := readMaybeGzip(filepath.Join(fpRoot, mid, "latest", fe.Name()))
+			if err != nil {
+				continue
+			}
+			var rep runner.EngineReport
+			if err := json.Unmarshal(b, &rep); err != nil {
+				continue
+			}
+			if !reportEnabled(&rep) {
+				continue
+			}
+			h.Write(b)
+			ds.FeaturePerf[mid][rep.Engine.ID] = &rep
 		}
 	}
 

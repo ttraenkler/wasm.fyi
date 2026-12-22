@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/subtyping-ast-eval",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Polymorphic AST Evaluator (br_on_cast)",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Evaluates a GC expression tree with subtyping hierarchy ($expr -> $lit, $add, $mul) dispatched via br_on_cast.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "0"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "sub",
+    "sub final",
+    "br_on_cast",
+    "struct.get"
+  ],
+  "license": "MIT"
+}

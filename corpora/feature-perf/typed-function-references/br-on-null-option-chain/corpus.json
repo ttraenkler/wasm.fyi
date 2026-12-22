@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/typed-function-references/br-on-null-option-chain",
+  "feature": "typed-function-references",
+  "feature_name": "Typed Function References",
+  "spec": "Wasm 3.0",
+  "name": "Nullable Typed Table Dispatch (br_on_null / br_on_non_null)",
+  "family": "typed-function-references",
+  "kind": "instruction-stress",
+  "category": "feature-perf/typed-function-references",
+  "description": "Dispatches over a sparse nullable (ref null $fn) table using br_on_null and br_on_non_null without runtime type checks.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2027443637"
+  ],
+  "validate_features": "function-references",
+  "spec_ops": [
+    "br_on_null",
+    "br_on_non_null",
+    "call_ref"
+  ],
+  "license": "MIT"
+}

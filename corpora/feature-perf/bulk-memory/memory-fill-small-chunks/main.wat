@@ -1,0 +1,15 @@
+(module
+  (memory 1)
+  (func (export "run") (result i32)
+    (local $i i32) (local $off i32) (local $len i32) (local $sum i32)
+    (loop $L
+      (local.set $off (i32.and (i32.mul (local.get $i) (i32.const 73)) (i32.const 32767)))
+      (local.set $len (i32.add (i32.const 16) (i32.and (local.get $i) (i32.const 127))))
+      (memory.fill (local.get $off) (i32.and (local.get $i) (i32.const 255)) (local.get $len))
+      (local.set $sum (i32.add (local.get $sum) (i32.load8_u (i32.add (local.get $off) (i32.shr_u (local.get $len) (i32.const 1))))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 100000)))
+    )
+    (local.get $sum)
+  )
+)

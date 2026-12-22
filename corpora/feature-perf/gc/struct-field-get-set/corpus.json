@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/gc/struct-field-get-set",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Mutable & Packed Struct Field Access",
+  "family": "gc",
+  "kind": "instruction-stress",
+  "category": "feature-perf/gc",
+  "description": "Hot mutation of i32, i64, and packed i8/i16 GC struct fields via struct.get, struct.set, struct.get_s, and struct.get_u.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "226685001"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "struct.get",
+    "struct.set",
+    "struct.get_s",
+    "struct.get_u"
+  ],
+  "license": "MIT"
+}

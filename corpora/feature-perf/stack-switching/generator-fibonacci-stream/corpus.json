@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/stack-switching/generator-fibonacci-stream",
+  "feature": "stack-switching",
+  "feature_name": "Stack Switching",
+  "spec": "Proposal (Phase 3)",
+  "name": "Lazy Coroutine Stream Generator",
+  "family": "stack-switching",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/stack-switching",
+  "description": "Producer coroutine lazily yielding 20,000 Fibonacci/LCG stream values via suspend while consumer folds them.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 3)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1958966751"
+  ],
+  "validate_features": "stack-switching,function-references,exceptions",
+  "spec_ops": [
+    "cont.new",
+    "resume",
+    "suspend"
+  ],
+  "license": "MIT"
+}

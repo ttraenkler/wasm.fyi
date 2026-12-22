@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/i16x8-rgba-grayscale",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD i16x8 Image Blend & Narrow",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "Widens 8-bit pixel planes to i16x8, applies weighted fixed-point blend with i16x8.q15mulr_sat_s, and narrows back with i8x16.narrow_i16x8_u.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "2904228112"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "i16x8.extend_low_i8x16_u",
+    "i16x8.extend_high_i8x16_u",
+    "i16x8.q15mulr_sat_s",
+    "i8x16.narrow_i16x8_u"
+  ],
+  "license": "MIT"
+}

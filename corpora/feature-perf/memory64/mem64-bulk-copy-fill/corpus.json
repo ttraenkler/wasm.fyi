@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/memory64/mem64-bulk-copy-fill",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Memory64 Bulk memory.fill & memory.copy",
+  "family": "memory64",
+  "kind": "instruction-stress",
+  "category": "feature-perf/memory64",
+  "description": "64-bit addressed memory.fill and memory.copy over 64 KiB regions in memory64.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1836805570"
+  ],
+  "validate_features": "memory64,bulk-memory",
+  "spec_ops": [
+    "memory i64",
+    "memory.fill (i64)",
+    "memory.copy (i64)"
+  ],
+  "license": "MIT"
+}

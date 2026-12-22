@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/memory64/mem64-hash-table",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Memory64 Open-Addressing Hash Table",
+  "family": "memory64",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/memory64",
+  "description": "Linear-probing open-addressing hash table in memory64 inserting 4096 keys and executing 40k lookups.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "13120"
+  ],
+  "validate_features": "memory64,bulk-memory",
+  "spec_ops": [
+    "memory i64",
+    "memory.fill (i64)",
+    "i32.load (i64)",
+    "i32.store (i64)"
+  ],
+  "license": "MIT"
+}

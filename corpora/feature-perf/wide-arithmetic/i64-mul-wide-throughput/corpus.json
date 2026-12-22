@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/wide-arithmetic/i64-mul-wide-throughput",
+  "feature": "wide-arithmetic",
+  "feature_name": "Wide Arithmetic",
+  "spec": "Proposal (Phase 4)",
+  "name": "i64.mul_wide_u / i64.mul_wide_s Throughput",
+  "family": "wide-arithmetic",
+  "kind": "instruction-stress",
+  "category": "feature-perf/wide-arithmetic",
+  "description": "Data-dependent 64x64->128-bit widening multiplication chain exercising i64.mul_wide_u and i64.mul_wide_s.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Proposal (Phase 4)",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1437170220"
+  ],
+  "validate_features": "wide-arithmetic",
+  "spec_ops": [
+    "i64.mul_wide_u",
+    "i64.mul_wide_s"
+  ],
+  "license": "MIT"
+}

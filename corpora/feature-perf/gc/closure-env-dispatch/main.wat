@@ -1,0 +1,27 @@
+(module
+  (rec
+    (type $closure (struct (field (ref $fn)) (field i32) (field i32)))
+    (type $fn (func (param (ref $closure) i32) (result i32)))
+  )
+  (elem declare func $affine $xor_mul)
+  (func $affine (type $fn) (param $env (ref $closure)) (param $x i32) (result i32)
+    (i32.add (i32.mul (local.get $x) (struct.get $closure 1 (local.get $env))) (struct.get $closure 2 (local.get $env)))
+  )
+  (func $xor_mul (type $fn) (param $env (ref $closure)) (param $x i32) (result i32)
+    (i32.mul (i32.xor (local.get $x) (struct.get $closure 1 (local.get $env))) (struct.get $closure 2 (local.get $env)))
+  )
+
+  (func (export "run") (result i32)
+    (local $c0 (ref $closure)) (local $c1 (ref $closure)) (local $cur (ref $closure)) (local $i i32) (local $acc i32)
+    (local.set $c0 (struct.new $closure (ref.func $affine) (i32.const 3) (i32.const 11)))
+    (local.set $c1 (struct.new $closure (ref.func $xor_mul) (i32.const 0x5a5a) (i32.const 7)))
+    (local.set $acc (i32.const 1))
+    (loop $L
+      (local.set $cur (select (result (ref $closure)) (local.get $c0) (local.get $c1) (i32.and (local.get $i) (i32.const 1))))
+      (local.set $acc (call_ref $fn (local.get $cur) (local.get $acc) (struct.get $closure 0 (local.get $cur))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 100000)))
+    )
+    (local.get $acc)
+  )
+)

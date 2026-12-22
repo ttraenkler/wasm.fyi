@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/saturating-float-to-int/f64-trunc-sat-clamp",
+  "feature": "saturating-float-to-int",
+  "feature_name": "Non-trapping Float-to-Int",
+  "spec": "Wasm 2.0",
+  "name": "f64 Saturating Truncation Stress",
+  "family": "saturating-float-to-int",
+  "kind": "instruction-stress",
+  "category": "feature-perf/saturating-float-to-int",
+  "description": "Exercises i32.trunc_sat_f64_s/u and i64.trunc_sat_f64_s/u including NaN, +-Inf, and boundary-saturating doubles.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1299418372"
+  ],
+  "validate_features": "saturating-float-to-int",
+  "spec_ops": [
+    "i32.trunc_sat_f64_s",
+    "i32.trunc_sat_f64_u",
+    "i64.trunc_sat_f64_s",
+    "i64.trunc_sat_f64_u"
+  ],
+  "license": "MIT"
+}

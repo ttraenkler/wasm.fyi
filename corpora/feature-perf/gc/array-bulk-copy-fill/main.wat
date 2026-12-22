@@ -1,0 +1,18 @@
+(module
+  (type $bytes (array (mut i8)))
+  (func (export "run") (result i32)
+    (local $a (ref $bytes)) (local $b (ref $bytes)) (local $i i32) (local $chk i32)
+    (local.set $a (array.new $bytes (i32.const 0x33) (i32.const 16384)))
+    (local.set $b (array.new $bytes (i32.const 0x77) (i32.const 16384)))
+    (loop $L
+      (array.fill $bytes (local.get $a) (i32.and (i32.mul (local.get $i) (i32.const 31)) (i32.const 4095)) (local.get $i) (i32.const 4096))
+      (array.copy $bytes $bytes (local.get $b) (i32.const 0) (local.get $a) (i32.const 0) (i32.const 16384))
+      (array.copy $bytes $bytes (local.get $a) (i32.const 16) (local.get $b) (i32.const 0) (i32.const 16368))
+      (local.set $chk (i32.xor (i32.rotl (local.get $chk) (i32.const 3))
+        (array.get_u $bytes (local.get $a) (i32.and (i32.mul (local.get $i) (i32.const 97)) (i32.const 16383)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $L (i32.lt_u (local.get $i) (i32.const 250)))
+    )
+    (local.get $chk)
+  )
+)

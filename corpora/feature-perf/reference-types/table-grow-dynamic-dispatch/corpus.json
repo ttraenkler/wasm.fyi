@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/reference-types/table-grow-dynamic-dispatch",
+  "feature": "reference-types",
+  "feature_name": "Reference Types",
+  "spec": "Wasm 2.0",
+  "name": "Dynamic Table Grow & Fill Registry",
+  "family": "reference-types",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/reference-types",
+  "description": "Grows a funcref table dynamically via table.grow, populates slots with table.fill/table.set, and dispatches across registered handlers.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "559288576"
+  ],
+  "validate_features": "reference-types",
+  "spec_ops": [
+    "table.grow",
+    "table.size",
+    "table.fill",
+    "table.set"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/simd/f32x4-minmax-clamp-blur",
+  "feature": "simd",
+  "feature_name": "Fixed-Width SIMD (128-bit)",
+  "spec": "Wasm 2.0",
+  "name": "SIMD f32x4 1D Box Blur & Clamped Rounding",
+  "family": "simd",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/simd",
+  "description": "1D 3-tap box blur with f32x4.min, f32x4.max, f32x4.abs, and f32x4.nearest rounding over 4096 floats x 64 passes.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 2.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1270797960"
+  ],
+  "validate_features": "simd",
+  "spec_ops": [
+    "f32x4.min",
+    "f32x4.max",
+    "f32x4.abs",
+    "f32x4.nearest"
+  ],
+  "license": "MIT"
+}

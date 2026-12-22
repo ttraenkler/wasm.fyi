@@ -1,0 +1,31 @@
+{
+  "id": "feature-perf/exceptions/parser-backtrack-exn",
+  "feature": "exceptions",
+  "feature_name": "Exception Handling (exnref)",
+  "spec": "Wasm 3.0",
+  "name": "Parser Backtracking with Mixed Happy & Throw Paths",
+  "family": "exceptions",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/exceptions",
+  "description": "Simulated parser validating 50k records where ~95% succeed on the happy path and ~5% backtrack via tagged exceptions.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1148012803"
+  ],
+  "validate_features": "exceptions",
+  "spec_ops": [
+    "try_table",
+    "catch",
+    "throw",
+    "tag"
+  ],
+  "license": "MIT"
+}

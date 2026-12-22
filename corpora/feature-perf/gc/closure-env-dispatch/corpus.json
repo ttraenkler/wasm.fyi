@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/gc/closure-env-dispatch",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "WasmGC Closure Struct + call_ref Dispatch",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Functional closure objects pairing a GC environment struct with a typed (ref $fn) invoked via call_ref in a hot map-reduce loop.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1385209617"
+  ],
+  "validate_features": "gc,function-references",
+  "spec_ops": [
+    "struct.new",
+    "struct.get",
+    "call_ref"
+  ],
+  "license": "MIT"
+}

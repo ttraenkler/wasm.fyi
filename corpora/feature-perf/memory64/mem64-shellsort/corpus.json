@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/memory64/mem64-shellsort",
+  "feature": "memory64",
+  "feature_name": "Memory64",
+  "spec": "Wasm 3.0",
+  "name": "Memory64 In-Place i32 Array Shellsort",
+  "family": "memory64",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/memory64",
+  "description": "In-place Shellsort over 8192 i32 keys stored in a 64-bit linear memory.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "790288321"
+  ],
+  "validate_features": "memory64",
+  "spec_ops": [
+    "memory i64",
+    "i32.load (i64)",
+    "i32.store (i64)"
+  ],
+  "license": "MIT"
+}

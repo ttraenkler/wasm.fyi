@@ -1,0 +1,30 @@
+{
+  "id": "feature-perf/exceptions/throw-catch-deep-unwind",
+  "feature": "exceptions",
+  "feature_name": "Exception Handling (exnref)",
+  "spec": "Wasm 3.0",
+  "name": "Deep Stack Unwinding (12 Frames)",
+  "family": "exceptions",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/exceptions",
+  "description": "Throws from 12 recursive frames deep and catches at the root 4,000 times to measure multi-frame stack unwinding cost.",
+  "language": "WAT",
+  "compiler": "wasm-tools",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.wat",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1307771392"
+  ],
+  "validate_features": "exceptions",
+  "spec_ops": [
+    "throw",
+    "try_table",
+    "catch (deep unwind)"
+  ],
+  "license": "MIT"
+}

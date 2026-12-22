@@ -1,0 +1,38 @@
+(module
+  (memory 1)
+  (type $op (func (param i32) (result i32)))
+  (elem declare func $hash1 $hash2 $hash3)
+  (func $hash1 (type $op) (i32.mul (i32.xor (local.get 0) (i32.const 0x27d4eb2d)) (i32.const 1664525)))
+  (func $hash2 (type $op) (i32.xor (local.get 0) (i32.shr_u (local.get 0) (i32.const 15))))
+  (func $hash3 (type $op) (i32.add (i32.rotl (local.get 0) (i32.const 7)) (i32.const 1013904223)))
+
+  (func $map_reduce (param $len i32) (param $f (ref $op)) (result i32)
+    (local $i i32) (local $v i32) (local $acc i32)
+    (loop $L
+      (local.set $v (call_ref $op (i32.load (local.get $i)) (local.get $f)))
+      (i32.store (local.get $i) (local.get $v))
+      (local.set $acc (i32.xor (local.get $acc) (local.get $v)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $L (i32.lt_u (local.get $i) (local.get $len)))
+    )
+    (local.get $acc)
+  )
+
+  (func (export "run") (result i32)
+    (local $i i32) (local $chk i32)
+    (loop $init
+      (i32.store (local.get $i) (i32.add (local.get $i) (i32.const 1)))
+      (local.set $i (i32.add (local.get $i) (i32.const 4)))
+      (br_if $init (i32.lt_u (local.get $i) (i32.const 16384)))
+    )
+    (local.set $i (i32.const 0))
+    (loop $passes
+      (local.set $chk (i32.xor (local.get $chk) (call $map_reduce (i32.const 16384) (ref.func $hash1))))
+      (local.set $chk (i32.xor (local.get $chk) (call $map_reduce (i32.const 16384) (ref.func $hash2))))
+      (local.set $chk (i32.xor (local.get $chk) (call $map_reduce (i32.const 16384) (ref.func $hash3))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $passes (i32.lt_u (local.get $i) (i32.const 48)))
+    )
+    (local.get $chk)
+  )
+)
