@@ -1,18 +1,39 @@
 <script lang="ts">
 	import { GLORP_TIERS, glorpScore, type GlorpResult } from '$lib/api/glorp-results';
-	import { heatPassRate } from '$lib/heat';
+	import { heatColor, heatPassRate } from '$lib/heat';
 
 	let { row, breakdown = false }: { row: GlorpResult; breakdown?: boolean } = $props();
 	const scores = $derived(GLORP_TIERS.map((tier) => {
 		const s = glorpScore(row.tiers[tier]);
+		const failures = Object.fromEntries(
+			Object.entries(row.tiers[tier]).filter(([outcome, count]) =>
+				outcome !== 'pass' && outcome !== 'not-run' && count > 0)
+		);
 		return {
 			tier,
 			...s,
 			bg: s.attempted > 0 ? heatPassRate(s.passed, s.attempted) : 'transparent',
-			failures: Object.entries(row.tiers[tier]).filter(([outcome, count]) =>
-				outcome !== 'pass' && outcome !== 'not-run' && count > 0)
+			failures
 		};
 	}));
+
+	const failureKinds = $derived.by(() => {
+		const totals = new Map<string, number>();
+		for (const s of scores) {
+			for (const [k, n] of Object.entries(s.failures)) {
+				totals.set(k, (totals.get(k) ?? 0) + n);
+			}
+		}
+		return [...totals.entries()]
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+			.map(([k]) => k);
+	});
+
+	const maxFailure = $derived(
+		Math.max(1, ...scores.flatMap((s) => Object.values(s.failures)))
+	);
+
+	const kindLabel = (k: string) => k.replaceAll('-', ' ');
 </script>
 
 <dl class="tiles scores" aria-label="Glorp pass rates">
@@ -27,12 +48,38 @@
 		</div>
 	{/each}
 </dl>
-{#if breakdown && scores.some((score) => score.failures.length)}
+{#if breakdown && failureKinds.length}
 	<details class="small">
 		<summary class="fg2">Failure breakdown</summary>
-		{#each scores.filter((score) => score.failures.length) as score (score.tier)}
-			<p class="fg2"><strong class="fg">Wasm {score.tier}</strong> · {score.failures.map(([kind, n]) => `${n.toLocaleString('en-US')} ${kind.replaceAll('-', ' ')}`).join(' · ')}</p>
-		{/each}
+		<div class="fb-wrap">
+			<table class="fb-tbl">
+				<thead>
+					<tr>
+						<th class="fb-stick">Tier</th>
+						{#each failureKinds as kind (kind)}
+							<th class="r">{kindLabel(kind)}</th>
+						{/each}
+					</tr>
+				</thead>
+				<tbody>
+					{#each scores as score (score.tier)}
+						<tr>
+							<th class="fb-stick" scope="row">Wasm {score.tier}</th>
+							{#each failureKinds as kind (kind)}
+								{@const n = score.failures[kind] ?? 0}
+								<td
+									class="mono r"
+									class:fg3={n === 0}
+									style:background={n > 0 ? heatColor('bad', 0.06 + 0.24 * Math.sqrt(n / maxFailure)) : 'transparent'}
+								>
+									{n > 0 ? n.toLocaleString('en-US') : '—'}
+								</td>
+							{/each}
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</details>
 {/if}
 
@@ -70,7 +117,45 @@
 	summary {
 		cursor: pointer;
 	}
-	details p {
-		margin: 4px 0 0;
+	.fb-wrap {
+		margin-top: 6px;
+		overflow-x: auto;
+		border: 1px solid var(--line);
+	}
+	.fb-tbl {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 11px;
+	}
+	.fb-tbl th,
+	.fb-tbl td {
+		padding: 4px 8px;
+		border-bottom: 1px solid var(--line);
+		white-space: nowrap;
+	}
+	.fb-tbl tbody tr:last-child th,
+	.fb-tbl tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	.fb-tbl thead th {
+		font-weight: 500;
+		color: var(--fg3);
+		background: var(--bg2);
+		text-transform: capitalize;
+	}
+	.fb-tbl tbody th {
+		font-weight: 500;
+		color: var(--fg);
+		text-align: left;
+		background: var(--bg);
+	}
+	.fb-stick {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		border-right: 1px solid var(--line);
+	}
+	.r {
+		text-align: right;
 	}
 </style>
