@@ -334,6 +334,7 @@ function deriveWasi(features?: Record<string, AdapterFeatureManifest>): string {
 	if (!features) return 'not measured';
 	const p1 = features['wasi-p1']?.status;
 	const p2 = features['wasi-p2']?.status;
+	const p3 = features['wasi-p3']?.status;
 	const fmtVer = (ver: string, st?: string) => {
 		if (st === 'default') return ver;
 		if (st === 'plugin') return `${ver} (plugin)`;
@@ -342,7 +343,7 @@ function deriveWasi(features?: Record<string, AdapterFeatureManifest>): string {
 		if (st === 'in-progress') return `${ver} (in progress)`;
 		return null;
 	};
-	const parts = [fmtVer('0.1', p1), fmtVer('0.2', p2)].filter((x): x is string => Boolean(x));
+	const parts = [fmtVer('0.1', p1), fmtVer('0.2', p2), fmtVer('0.3', p3)].filter((x): x is string => Boolean(x));
 	if (parts.length) return parts.join(' · ');
 	if ((p1 === 'unsupported' || p1 === 'not-planned') && (p2 === 'unsupported' || p2 === 'not-planned')) return '—';
 	return 'not measured';
