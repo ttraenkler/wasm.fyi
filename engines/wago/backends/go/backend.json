@@ -106,10 +106,10 @@
       "note": "Available via the wago-org/wasi plugin."
     },
     "wasi-p3": {
-      "status": "flag",
+      "status": "plugin",
       "plugin": "wago-org/wasi",
       "flag": "wago add wago-org/wasi",
-      "note": "Supported behind a flag via the official wago-org/wasi plugin"
+      "note": "Provided by official wago-org/wasi plugin"
     },
     "component-model": {
       "status": "plugin",
