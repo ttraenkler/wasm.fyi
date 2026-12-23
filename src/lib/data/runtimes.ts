@@ -104,18 +104,19 @@ const configurations: Cfg[] = [...applicationCFG, ...additionalCFG, ...aotCFG];
 // Iterates in the reader's engine order when one is set; otherwise the array itself.
 let orderedCache: { ids: readonly string[]; length: number; generation: number; view: Cfg[] } | undefined;
 function orderedConfigurations(): Cfg[] {
+	const base = configurations.filter((c) => c.rt !== 'wago');
 	const ids = engineOrder.ids;
-	if (!ids.length) return configurations;
+	if (!ids.length) return base;
 	const generation = datasetView.generation;
-	if (orderedCache && orderedCache.ids === ids && orderedCache.length === configurations.length && orderedCache.generation === generation) {
+	if (orderedCache && orderedCache.ids === ids && orderedCache.length === base.length && orderedCache.generation === generation) {
 		return orderedCache.view;
 	}
 	const rank = new Map(ids.map((id, i) => [id, i]));
-	const view = configurations
+	const view = base
 		.map((c, i) => ({ c, i }))
 		.sort((a, b) => (rank.get(a.c.id) ?? ids.length + a.i) - (rank.get(b.c.id) ?? ids.length + b.i))
 		.map((x) => x.c);
-	orderedCache = { ids, length: configurations.length, generation, view };
+	orderedCache = { ids, length: base.length, generation, view };
 	return view;
 }
 
