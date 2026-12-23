@@ -24,10 +24,10 @@ Original, source-built, strictly feature-gated performance suite covering **19 W
 | `extended-const` (Extended Constant Expressions) | Wasm 3.0 | 3 | 1 / 2 | 0.13–0.23 ms |
 | `multi-memory` (Multiple Memories) | Wasm 3.0 | 5 | 2 / 3 | 0.17–0.29 ms |
 | `relaxed-simd` (Relaxed SIMD) | Wasm 3.0 | 6 | 1 / 5 | 0.08–0.17 ms |
-| `gc` (Garbage Collection (WasmGC)) | Wasm 3.0 | 16 | 3 / 13 | 0.10–88.30 ms |
+| `gc` (Garbage Collection (WasmGC)) | Wasm 3.0 | 10 | 3 / 7 | 0.10–0.42 ms |
 | `typed-function-references` (Typed Function References) | Wasm 3.0 | 5 | 2 / 3 | 0.12–0.28 ms |
 | `memory64` (Memory64) | Wasm 3.0 | 6 | 4 / 2 | 0.10–0.48 ms |
-| `exceptions` (Exception Handling (exnref)) | Wasm 3.0 | 5 | 2 / 3 | 0.25–2.64 ms |
+| `exceptions` (Exception Handling (exnref)) | Wasm 3.0 | 11 | 2 / 9 | 0.25–97.96 ms |
 | `threads` (Threads & Atomics) | Proposal (Phase 4) | 5 | 2 / 3 | 0.12–0.26 ms |
 | `wide-arithmetic` (Wide Arithmetic) | Proposal (Phase 4) | 4 | 2 / 2 | wasmtime-only |
 | `custom-page-sizes` (Custom Page Sizes) | Proposal (Phase 3) | 3 | 1 / 2 | wasmtime-only |

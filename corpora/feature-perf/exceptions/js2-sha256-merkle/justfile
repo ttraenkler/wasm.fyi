@@ -1,0 +1,26 @@
+# Standalone js2wasm build & verification for feature-perf/exceptions/js2-sha256-merkle
+set quiet
+
+suite := "../../suites/js2"
+js2 := env("JS2_ROOT", env("HOME") / ".cache/wasmfyi/js2-linear")
+features := "--enable-reference-types --enable-exception-handling --enable-nontrapping-float-to-int --enable-sign-ext --enable-multivalue --enable-bulk-memory --enable-mutable-globals --enable-simd"
+
+install:
+    {{suite}}/restore-linear.sh "{{js2}}"
+
+build:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="{{js2}}/node_modules/.bin:$PATH" # tsx, wasm-opt, wasm-merge
+    OUT=$(mktemp -d)
+    trap 'rm -rf "$OUT"' EXIT
+    tsx {{suite}}/compile-linear.mjs "{{js2}}" main.js "$OUT/main.wasm"
+    wasm-tools parse {{suite}}/run-i32.wat -o "$OUT/run.wasm"
+    wasm-merge "$OUT/run.wasm" run "$OUT/main.wasm" js --rename-export-conflicts {{features}} -o out.wasm
+    wasm-tools validate --features=exceptions out.wasm
+
+test: build
+    @echo "OK: feature-perf/exceptions/js2-sha256-merkle"
+
+clean:
+    rm -f out.wasm

@@ -96,7 +96,7 @@ WT_FLAGS = {
     "stack-switching": ["stack-switching=y", "function-references=y", "exceptions=y"],
     "threads": ["threads=y"],
     "memory64": ["memory64=y", "multi-memory=y"],
-    "gc": ["gc=y", "function-references=y", "tail-call=y", "exceptions=y"],
+    "gc": ["gc=y", "function-references=y", "tail-call=y"],
     "typed-function-references": ["function-references=y", "tail-call=y"],
     "exceptions": ["exceptions=y"],
     "relaxed-simd": ["relaxed-simd=y"],
