@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
 use std::time::Instant;
 use wasmer::{imports, Function, Instance, Module, Store, Type, Value as WVal};
-use wasmer::sys::{Cranelift, CraneliftOptLevel, Singlepass};
+use wasmer::sys::{Cranelift, CraneliftOptLevel, LLVMOptLevel, Singlepass, LLVM};
 
 #[derive(Deserialize)]
 struct Request {
@@ -59,10 +59,19 @@ fn main() {
 
     let (mut store, kind) = match backend.as_str() {
         "singlepass" => (Store::new(Singlepass::default()), "baseline-jit"),
-        _ => {
+        "llvm" => {
+            let mut llvm = LLVM::default();
+            llvm.opt_level(LLVMOptLevel::Aggressive);
+            (Store::new(llvm), "jit")
+        }
+        "cranelift" => {
             let mut cranelift = Cranelift::default();
             cranelift.opt_level(CraneliftOptLevel::Speed);
             (Store::new(cranelift), "jit")
+        }
+        other => {
+            eprintln!("unsupported wasmer backend: {}", other);
+            std::process::exit(2);
         }
     };
 

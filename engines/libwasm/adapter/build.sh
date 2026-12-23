@@ -18,8 +18,11 @@ if [ ! -d "$SRC/.git" ]; then
     Libraries/LibWasm \
     Libraries/LibJS/Flap \
     Libraries/LibJS/JIT/Rust \
-    Libraries/LibJS/Rust/macros \
-    Meta/RustBuildSupport
+    Libraries/LibJS/Rust \
+    Libraries/LibWeb \
+    Meta/Generators \
+    Meta/RustBuildSupport \
+    Meta/Utils
   git -C "$SRC" checkout "$REF"
   # Also ensure top-level RustDemangle.rs and RustPanic.rs are present
   git -C "$SRC" checkout "$REF" -- RustDemangle.rs RustPanic.rs 2>/dev/null || true

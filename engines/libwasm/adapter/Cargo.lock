@@ -7,6 +7,7 @@ name = "ak"
 version = "0.1.0"
 dependencies = [
  "cc",
+ "ladybird_build_support",
  "libc",
 ]
 
@@ -230,6 +231,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "ladybird_build_support"
+version = "0.1.0"
+dependencies = [
+ "cbindgen",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -255,10 +263,10 @@ name = "libwasm_engine"
 version = "0.1.0"
 dependencies = [
  "ak",
- "cbindgen",
  "cc",
  "flapc",
  "getrandom",
+ "ladybird_build_support",
  "libc",
  "libwasm_jit",
  "libwasm_module",

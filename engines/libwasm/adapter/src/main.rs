@@ -1,4 +1,4 @@
-use libwasm_engine::runtime::{ExternValue, InstanceAddress, Store, Value};
+use libwasm_engine::runtime::{ExternValue, InstanceAddress, MarkedValues, Store, Value};
 use libwasm_engine::types::{FuncType, ValType};
 use libwasm_engine::Module;
 use serde::Deserialize;
@@ -158,7 +158,7 @@ fn main() {
                                         Some(Value::I32(v)) => *v,
                                         _ => 0,
                                     };
-                                    Ok(vec![Value::I32(x)])
+                                    Ok(MarkedValues::without_references(&[Value::I32(x)]))
                                 }),
                             );
                             import_vals.push(ExternValue::Function(addr));
@@ -178,7 +178,7 @@ fn main() {
                                         Some(Value::I32(x)) => *x,
                                         _ => 0,
                                     };
-                                    Ok(vec![Value::I32(a.wrapping_add(b))])
+                                    Ok(MarkedValues::without_references(&[Value::I32(a.wrapping_add(b))]))
                                 }),
                             );
                             import_vals.push(ExternValue::Function(addr));
