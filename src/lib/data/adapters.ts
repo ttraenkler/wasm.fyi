@@ -428,7 +428,7 @@ export function allAdapters(): AdapterManifest[] {
 }
 
 export function enabledAdapters(): AdapterManifest[] {
-	return allAdapters().filter((a) => a.enabled !== false);
+	return allAdapters().filter((a) => a.enabled !== false && a.id !== 'wago');
 }
 
 export function getAdapter(id: string): AdapterManifest | undefined {

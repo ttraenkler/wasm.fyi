@@ -97,7 +97,7 @@ export function visibleFeaturePerfEngines(payload: FeaturePerfPayload | null, hi
 	const used = new Set<string>();
 	for (const c of FEATURE_CFG) {
 		if (hide[c.id]) continue;
-		if (getAdapter(c.rt)?.enabled === false) continue;
+		if (c.rt === 'wago' || getAdapter(c.rt)?.enabled === false) continue;
 		const row = matchFeaturePerfEngine(payload, c);
 		if (!row || row.passed <= 0 || used.has(row.id)) continue;
 		used.add(row.id);
