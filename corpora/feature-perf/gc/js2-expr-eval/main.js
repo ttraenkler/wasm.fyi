@@ -1,58 +1,51 @@
-class Expr {
-  constructor(kind, value, left, right) {
-    this.kind = kind;
-    this.value = value;
-    this.left = left;
-    this.right = right;
+function node(kind, value, left, right) {
+  return { kind: kind, value: value, left: left, right: right };
+}
+
+function peek(p) {
+  return p.pos < p.src.length ? p.src.charCodeAt(p.pos) : 0;
+}
+
+function skipWs(p) {
+  while (peek(p) === 32) p.pos = p.pos + 1;
+}
+
+function parseAtom(p) {
+  skipWs(p);
+  if (peek(p) === 40) {
+    p.pos = p.pos + 1;
+    const e = parseAdd(p);
+    skipWs(p);
+    if (peek(p) === 41) p.pos = p.pos + 1;
+    return e;
+  }
+  let v = 0;
+  while (peek(p) >= 48 && peek(p) <= 57) {
+    v = v * 10 + (peek(p) - 48);
+    p.pos = p.pos + 1;
+  }
+  return node(0, v, null, null);
+}
+
+function parseMul(p) {
+  let left = parseAtom(p);
+  while (true) {
+    skipWs(p);
+    const c = peek(p);
+    if (c !== 42 && c !== 47) return left;
+    p.pos = p.pos + 1;
+    left = node(c, 0, left, parseAtom(p));
   }
 }
 
-class Parser {
-  constructor(src) {
-    this.src = src;
-    this.pos = 0;
-  }
-  peek() {
-    return this.pos < this.src.length ? this.src.charCodeAt(this.pos) : 0;
-  }
-  skipWs() {
-    while (this.peek() === 32) this.pos = this.pos + 1;
-  }
-  parseAtom() {
-    this.skipWs();
-    if (this.peek() === 40) {
-      this.pos = this.pos + 1;
-      const e = this.parseAdd();
-      this.skipWs();
-      if (this.peek() === 41) this.pos = this.pos + 1;
-      return e;
-    }
-    let v = 0;
-    while (this.peek() >= 48 && this.peek() <= 57) {
-      v = v * 10 + (this.peek() - 48);
-      this.pos = this.pos + 1;
-    }
-    return new Expr(0, v, null, null);
-  }
-  parseMul() {
-    let left = this.parseAtom();
-    while (true) {
-      this.skipWs();
-      const c = this.peek();
-      if (c !== 42 && c !== 47) return left;
-      this.pos = this.pos + 1;
-      left = new Expr(c, 0, left, this.parseAtom());
-    }
-  }
-  parseAdd() {
-    let left = this.parseMul();
-    while (true) {
-      this.skipWs();
-      const c = this.peek();
-      if (c !== 43 && c !== 45) return left;
-      this.pos = this.pos + 1;
-      left = new Expr(c, 0, left, this.parseMul());
-    }
+function parseAdd(p) {
+  let left = parseMul(p);
+  while (true) {
+    skipWs(p);
+    const c = peek(p);
+    if (c !== 43 && c !== 45) return left;
+    p.pos = p.pos + 1;
+    left = node(c, 0, left, parseMul(p));
   }
 }
 
@@ -84,8 +77,7 @@ export function run() {
   let acc = 2166136261;
   for (let iter = 0; iter < 200; iter++) {
     for (let i = 0; i < EXPRS.length; i++) {
-      const p = new Parser(EXPRS[i]);
-      const ast = p.parseAdd();
+      const ast = parseAdd({ src: EXPRS[i], pos: 0 });
       acc = mul32((acc ^ evaluate(ast)) >>> 0, 16777619);
     }
   }

@@ -24,7 +24,7 @@ Original, source-built, strictly feature-gated performance suite covering **19 W
 | `extended-const` (Extended Constant Expressions) | Wasm 3.0 | 3 | 1 / 2 | 0.13–0.23 ms |
 | `multi-memory` (Multiple Memories) | Wasm 3.0 | 5 | 2 / 3 | 0.17–0.29 ms |
 | `relaxed-simd` (Relaxed SIMD) | Wasm 3.0 | 6 | 1 / 5 | 0.08–0.17 ms |
-| `gc` (Garbage Collection (WasmGC)) | Wasm 3.0 | 16 | 3 / 13 | 0.10–41.01 ms |
+| `gc` (Garbage Collection (WasmGC)) | Wasm 3.0 | 16 | 3 / 13 | 0.10–88.30 ms |
 | `typed-function-references` (Typed Function References) | Wasm 3.0 | 5 | 2 / 3 | 0.12–0.28 ms |
 | `memory64` (Memory64) | Wasm 3.0 | 6 | 4 / 2 | 0.10–0.48 ms |
 | `exceptions` (Exception Handling (exnref)) | Wasm 3.0 | 5 | 2 / 3 | 0.25–2.64 ms |

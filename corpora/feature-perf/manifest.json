@@ -3,7 +3,7 @@
   "generated_at": "2026-12-22T07:27:27Z",
   "feature_count": 19,
   "count": 107,
-  "total_bytes": 387259,
+  "total_bytes": 406609,
   "workloads": [
     {
       "id": "feature-perf/mutable-globals/counter-hot-loop",
@@ -2916,10 +2916,10 @@
         "array.set"
       ],
       "license": "Apache-2.0",
-      "bytes": 72160,
-      "sha256": "39bd52e563b182a5e451d230de2eb4b615298448c8f66fc462556c780564cba9",
+      "bytes": 72324,
+      "sha256": "4d70376432c77f5ec68c0c57c9a21f6566ad71f648129dba7f80a5785b0990a5",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 41.0085
+      "v8_median_ms": 30.4975
     },
     {
       "id": "feature-perf/gc/js2-expr-eval",
@@ -2950,10 +2950,10 @@
         "struct.set"
       ],
       "license": "Apache-2.0",
-      "bytes": 75826,
-      "sha256": "51cfdaa2eaf3bd197484398cb009ddb09ae091bef44db204ea303d7e90e131ad",
+      "bytes": 95230,
+      "sha256": "15427b2476abeed6ac409321deeb93d1a2a0b8636992586cc83ea3d49f59dc49",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 7.0346
+      "v8_median_ms": 88.2985
     },
     {
       "id": "feature-perf/gc/js2-lz77-codec",
@@ -2983,10 +2983,10 @@
         "array.set"
       ],
       "license": "Apache-2.0",
-      "bytes": 84178,
-      "sha256": "647419f114a953aed808837e59afe201885cff750494ae4ce1c1178cb9b67af9",
+      "bytes": 83960,
+      "sha256": "3a4fde5e740f20939919c82e80e6b75a8d6a25f85d067e8f914d94417da8f226",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 8.8262
+      "v8_median_ms": 12.3777
     },
     {
       "id": "feature-perf/gc/js2-nbody-sim",
@@ -3019,7 +3019,7 @@
       "bytes": 4835,
       "sha256": "2328c73170d15d0ca2dace442816373550fcfd25450b3986fa5478b5fa31a5f3",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 4.6137
+      "v8_median_ms": 6.8133
     },
     {
       "id": "feature-perf/gc/js2-raytracer",
@@ -3051,7 +3051,7 @@
       "bytes": 58714,
       "sha256": "eaf69c56314cfea05451dfbb1ac0d85c7adc5d684f77dcbca03442506174f7fa",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 1.7326
+      "v8_median_ms": 2.0025
     },
     {
       "id": "feature-perf/gc/js2-sha256-merkle",
@@ -3084,7 +3084,7 @@
       "bytes": 63883,
       "sha256": "c13d344da7508db440c441e82a0c00fc91228ee42147885019c1fb6cfaac3864",
       "oracle": "v8+wasmtime",
-      "v8_median_ms": 29.6738
+      "v8_median_ms": 32.76
     },
     {
       "id": "feature-perf/threads/atomic-rmw-add-throughput",

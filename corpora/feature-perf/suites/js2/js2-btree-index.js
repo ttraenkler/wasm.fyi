@@ -72,7 +72,7 @@ function insert(k, v) {
   if (NODE_N[root] === MAX_KEYS) {
     const s = allocNode(0);
     NODE_CHILD[s * 16] = root;
-    root = s;
+    root = s | 0;
     splitChild(s, 0);
   }
   insertNonFull(root, k, v);
@@ -94,7 +94,7 @@ export function run() {
   let acc = 2166136261;
   for (let iter = 0; iter < 4; iter++) {
     nodeCount = 0;
-    root = allocNode(1);
+    root = allocNode(1) | 0;
     let s = 0x12345678 + iter;
     for (let i = 0; i < 4096; i++) {
       s = (mul32(s, 1664525) + 1013904223) >>> 0;
