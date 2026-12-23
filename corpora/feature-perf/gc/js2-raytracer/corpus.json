@@ -1,0 +1,28 @@
+{
+  "id": "feature-perf/gc/js2-raytracer",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "Sphere Raytracer (js2wasm)",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Renders a 64x64 multi-sphere scene with recursive reflections. Same algorithm and checksum as graphics/moonbit-raytracer.",
+  "language": "JavaScript",
+  "compiler": "js2wasm 0.71.0 (97c609c97b) --target standalone -O3",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.js",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1368594"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.get"
+  ],
+  "license": "Apache-2.0"
+}

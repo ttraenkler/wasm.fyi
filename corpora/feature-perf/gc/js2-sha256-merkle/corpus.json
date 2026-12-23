@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/gc/js2-sha256-merkle",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "SHA-256 Merkle Tree (js2wasm)",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Computes a 256-leaf SHA-256 Merkle root six times over typed arrays. Same algorithm and checksum as crypto/as-sha256-merkle.",
+  "language": "JavaScript",
+  "compiler": "js2wasm 0.71.0 (97c609c97b) --target standalone -O3",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.js",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "1125811324"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.get",
+    "array.set"
+  ],
+  "license": "Apache-2.0"
+}

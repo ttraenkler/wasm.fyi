@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/gc/js2-lz77-codec",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "LZ77 Codec (js2wasm)",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "LZ77 sliding-window compression and decompression of a JSON document. Same algorithm and checksum as compression/as-lz77-codec.",
+  "language": "JavaScript",
+  "compiler": "js2wasm 0.71.0 (97c609c97b) --target standalone -O3",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.js",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "699252029"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.get",
+    "array.set"
+  ],
+  "license": "Apache-2.0"
+}

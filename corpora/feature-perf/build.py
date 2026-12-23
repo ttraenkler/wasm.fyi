@@ -7,10 +7,11 @@ WebAssembly Feature Performance Benchmark Suite in corpora/feature-perf/.
 
 Every workload:
   - Lives in corpora/feature-perf/<feature>/<case>/ with:
-      main.wat    (hand-crafted original WebAssembly Text source)
+      main.wat    (hand-crafted original WebAssembly Text source), or
+      main.js     (JavaScript source compiled by js2wasm, suites/js2.py)
       corpus.json (wasm.fyi-compatible workload metadata)
       justfile    (standalone `just build` / `just test` recipe)
-      out.wasm    (compiled binary via `wasm-tools parse`)
+      out.wasm    (compiled binary via `wasm-tools parse` or js2wasm)
   - Passes positive `wasm-tools validate --features=<required>`
   - FAILS negative `wasm-tools validate --features=all,<neg-flags>` (proves feature use)
   - Is strictly pure core Wasm (0 host imports) and idempotent across repeated `run()` calls
@@ -37,9 +38,10 @@ sys.path.insert(0, ROOT)
 
 from suites.wasm2 import WORKLOADS as WASM2_WORKLOADS
 from suites.wasm3 import WORKLOADS as WASM3_WORKLOADS
+from suites.js2 import JUSTFILE_TEMPLATE as JS2_JUSTFILE_TEMPLATE, WORKLOADS as JS2_WORKLOADS
 from suites.proposals import WORKLOADS as PROPOSAL_WORKLOADS
 
-ALL_WORKLOADS = WASM2_WORKLOADS + WASM3_WORKLOADS + PROPOSAL_WORKLOADS
+ALL_WORKLOADS = WASM2_WORKLOADS + WASM3_WORKLOADS + JS2_WORKLOADS + PROPOSAL_WORKLOADS
 
 FEATURE_META = {
     # Wasm 2.0
@@ -94,7 +96,7 @@ WT_FLAGS = {
     "stack-switching": ["stack-switching=y", "function-references=y", "exceptions=y"],
     "threads": ["threads=y"],
     "memory64": ["memory64=y", "multi-memory=y"],
-    "gc": ["gc=y", "function-references=y", "tail-call=y"],
+    "gc": ["gc=y", "function-references=y", "tail-call=y", "exceptions=y"],
     "typed-function-references": ["function-references=y", "tail-call=y"],
     "exceptions": ["exceptions=y"],
     "relaxed-simd": ["relaxed-simd=y"],
@@ -193,7 +195,7 @@ def write_readme(entries):
         "",
         "## Design Principles",
         "- **Hybrid coverage**: Each feature pairs targeted **instruction-stress** kernels with **real-world mini-workloads**.",
-        "- **Built from source**: Every workload directory contains `main.wat`, `corpus.json`, `justfile`, and `out.wasm`.",
+        "- **Built from source**: Every workload directory contains `main.wat` (or `main.js`, compiled by js2wasm), `corpus.json`, `justfile`, and `out.wasm`.",
         "- **Strict feature gating**: Every binary passes `wasm-tools validate --features=<minimal>` and **fails** `wasm-tools validate --features=all,-<feature>`.",
         "- **Pure core Wasm & idempotent**: Zero host imports; repeated `run()` calls in the same instance return the exact same data-dependent `i32` checksum (preventing DCE and constant-folding).",
         "- **Dual-oracle verified**: Exact `i32` output verified across V8 (Node) and Wasmtime.",
@@ -258,18 +260,24 @@ def main():
 
         cdir = os.path.join(ROOT, fid, cid)
         os.makedirs(cdir, exist_ok=True)
-        wat_path = os.path.join(cdir, "main.wat")
+        lang = "js" if "js" in w else "wat"
+        source = f"main.{lang}"
+        src_path = os.path.join(cdir, source)
         wasm_path = os.path.join(cdir, "out.wasm")
         jf_path = os.path.join(cdir, "justfile")
         cj_path = os.path.join(cdir, "corpus.json")
 
         vfeats = w["validate_features"]
         if not args.verify_only:
-            with open(wat_path, "w") as f:
-                f.write(w["wat"].strip() + "\n")
+            with open(src_path, "w") as f:
+                f.write(w[lang].strip() + "\n")
+            template = JS2_JUSTFILE_TEMPLATE if lang == "js" else JUSTFILE_TEMPLATE
             with open(jf_path, "w") as f:
-                f.write(JUSTFILE_TEMPLATE.format(fid=fid, cid=cid, vfeats=vfeats))
-            subprocess.check_call(["wasm-tools", "parse", wat_path, "-o", wasm_path])
+                f.write(template.format(fid=fid, cid=cid, vfeats=vfeats))
+            if lang == "js":
+                subprocess.check_call(["just", "build"], cwd=cdir)
+            else:
+                subprocess.check_call(["wasm-tools", "parse", src_path, "-o", wasm_path])
 
         # 1. Positive feature validation
         subprocess.check_call(["wasm-tools", "validate", f"--features={vfeats}", wasm_path])
@@ -299,6 +307,9 @@ def main():
         else:
             raise RuntimeError(f"Neither V8 nor Wasmtime ran {wid}: v8={nr['err']} | wt={wr['err']}")
 
+        if "expected" in w:
+            assert expected == w["expected"], f"Oracle mismatch on {wid}: got {expected}, want {w['expected']}"
+
         spec_ver, feat_name = FEATURE_META[fid]
         v8_ms = nr.get("ms") if nr["ok"] else None
 
@@ -312,19 +323,19 @@ def main():
             "kind": w["kind"],
             "category": f"feature-perf/{fid}",
             "description": w["description"],
-            "language": "WAT",
-            "compiler": "wasm-tools",
+            "language": w.get("language", "WAT"),
+            "compiler": w.get("compiler", "wasm-tools"),
             "wasm_version": spec_ver,
             "abi": "core",
             "imports": "none",
             "wasm": "out.wasm",
-            "source": "main.wat",
+            "source": source,
             "export": "run",
             "args": [],
             "expected": [expected],
             "validate_features": vfeats,
             "spec_ops": w["spec_ops"],
-            "license": "MIT",
+            "license": w.get("license", "MIT"),
         }
         if not args.verify_only:
             with open(cj_path, "w") as f:
@@ -333,7 +344,7 @@ def main():
 
         entry = dict(corpus_meta)
         entry["wasm"] = f"{fid}/{cid}/out.wasm"
-        entry["source"] = f"{fid}/{cid}/main.wat"
+        entry["source"] = f"{fid}/{cid}/{source}"
         entry["bytes"] = len(raw)
         entry["sha256"] = sha
         entry["oracle"] = oracle_src

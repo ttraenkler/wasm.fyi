@@ -1,0 +1,29 @@
+{
+  "id": "feature-perf/gc/js2-btree-index",
+  "feature": "gc",
+  "feature_name": "Garbage Collection (WasmGC)",
+  "spec": "Wasm 3.0",
+  "name": "B-Tree Index (js2wasm)",
+  "family": "gc",
+  "kind": "real-world-kernel",
+  "category": "feature-perf/gc",
+  "description": "Inserts and looks up 4,096 keys, four times over, in a B-tree stored in typed arrays. Same algorithm and checksum as engines/as-btree-index.",
+  "language": "JavaScript",
+  "compiler": "js2wasm 0.71.0 (97c609c97b) --target standalone -O3",
+  "wasm_version": "Wasm 3.0",
+  "abi": "core",
+  "imports": "none",
+  "wasm": "out.wasm",
+  "source": "main.js",
+  "export": "run",
+  "args": [],
+  "expected": [
+    "893033925"
+  ],
+  "validate_features": "gc",
+  "spec_ops": [
+    "array.get",
+    "array.set"
+  ],
+  "license": "Apache-2.0"
+}
