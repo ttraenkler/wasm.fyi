@@ -200,4 +200,23 @@ WRAPPER
       printf 'WASMFYI_TRACKER_RUNTIME_VERSION=%s\n' "$TRACKER_ENGINE_VERSION"
     } >> "$GITHUB_ENV"
     ;;
+  wasmer-*:linux/*)
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+      if ! dpkg -s llvm-23-dev >/dev/null 2>&1; then
+        curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg
+        codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+        echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] http://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list >/dev/null
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends llvm-23-dev libclang-23-dev libpolly-23-dev
+      fi
+      printf 'LLVM_SYS_231_PREFIX=/usr/lib/llvm-23\n' >> "$GITHUB_ENV"
+    fi
+    ;;
+  wasmer-*:darwin/*)
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+      require_brew_formula llvm
+      llvm_prefix=$(brew --prefix llvm)
+      printf 'LLVM_SYS_231_PREFIX=%s\n' "$llvm_prefix" >> "$GITHUB_ENV"
+    fi
+    ;;
 esac
