@@ -2,6 +2,7 @@
   "$schema": "../manifest.schema.json",
   "schema": 1,
   "id": "wago",
+  "enabled": false,
   "name": "Wago",
   "language": "Go",
   "license": "MPL-2.0",
