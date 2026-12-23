@@ -935,6 +935,15 @@
 
 		const fams = COMPAT[1]?.fams ?? [];
 		// Feature support (spec tests) & feature performance summary for this backend
+		type TierBar = {
+			label: string;
+			level: number;
+			box: { x: number; w: number; med: number };
+			whisker: [number, number];
+			dots: { x: number; y: number; self: boolean; col: string; hollow: boolean; tip: string }[];
+			loL: string;
+			hiL: string;
+		};
 		let featurePerfSummary: {
 			specPassed: number;
 			specTotal: number;
@@ -942,7 +951,8 @@
 			totalFams: number;
 			perfPassed: number;
 			perfTotal: number;
-			tiers: { label: string; v: string; sub: string; top: boolean }[];
+			bars: TierBar[];
+			partial: { label: string; text: string }[];
 			rows: { id: string; name: string; spec: string; support: 'full' | 'partial' | 'none'; supportText: string; steady: string; perfSub: string }[];
 		} | null = null;
 		if (chosen) {
@@ -953,39 +963,67 @@
 			const avgVals = (vals: number[]) =>
 				!vals.length ? null : s.average === 'mean' ? vals.reduce((a, b) => a + b, 0) / vals.length : Math.exp(vals.reduce((a, b) => a + Math.log(b), 0) / vals.length);
 
-			const tierStat = (label: string, prefix: string) => {
-				if (!fpPayload || !fpRow) return null;
+			const bars: TierBar[] = [];
+			const partial: { label: string; text: string }[] = [];
+
+			const addTierBar = (label: string, prefix: string) => {
+				if (!fpPayload || !fpRow) return;
 				const groups = fpPayload.features.filter((g) => g.spec.startsWith(prefix));
 				const wls = groups.flatMap((g) => g.workloads.map((w) => ({ fid: g.id, wid: w.id })));
-				if (!wls.length) return null;
+				if (!wls.length) return;
 				const myVals: number[] = [];
 				for (const { fid, wid } of wls) {
 					const wc = fpRow.features[fid]?.workloads[wid];
 					if (wc?.status === 'ok' && wc.steady_ms != null && wc.steady_ms > 0) myVals.push(wc.steady_ms);
 				}
 				if (myVals.length < wls.length) {
-					return { label, v: `${myVals.length}/${wls.length}`, sub: 'workloads passed', top: false };
+					partial.push({ label, text: `${myVals.length}/${wls.length} passed` });
+					return;
 				}
-				const mine = avgVals(myVals)!;
-				const peerAvgs = fpVisible
+				const pts = fpVisible
 					.map(({ cfg, row }) => {
 						const vs: number[] = [];
 						for (const { fid, wid } of wls) {
 							const wc = row.features[fid]?.workloads[wid];
 							if (wc?.status === 'ok' && wc.steady_ms != null && wc.steady_ms > 0) vs.push(wc.steady_ms);
 						}
-						return vs.length === wls.length ? { id: cfg.id, v: avgVals(vs)! } : null;
+						return vs.length === wls.length ? { c: cfg, v: avgVals(vs)! } : null;
 					})
-					.filter((x): x is { id: CfgId; v: number } => x != null)
-					.sort((a, b) => a.v - b.v);
-				const place = peerAvgs.findIndex((p) => p.id === chosen.id) + 1;
-				return {
-					label,
-					v: `~${fmtU(mine, 'ms')}`,
-					sub: place > 0 ? `${ordinal(place)} of ${peerAvgs.length}` : `${wls.length}/${wls.length}`,
-					top: place === 1
+					.filter((x): x is { c: Cfg; v: number } => x != null);
+				const mine = (c: Cfg) => c.id === chosen.id;
+				if (pts.length < 2 || !pts.some((p) => mine(p.c))) {
+					partial.push({ label, text: `~${fmtU(avgVals(myVals)!, 'ms')}` });
+					return;
+				}
+				const logs = pts.map((p) => Math.log(p.v)).sort((a, b) => a - b);
+				const lo = logs[0], hi = logs[logs.length - 1];
+				const q = (f: number) => {
+					const i = (logs.length - 1) * f, a = Math.floor(i);
+					return logs[a] + (logs[Math.ceil(i)] - logs[a]) * (i - a);
 				};
+				const X = (v: number) => (hi === lo ? 210 : 16 + ((v - lo) / (hi - lo)) * 388);
+				const myV = pts.find((p) => mine(p.c))!.v;
+				const f = hi === lo ? 0.5 : (Math.log(myV) - lo) / (hi - lo);
+				const level = f < 0.08 ? 3 : f < 0.22 ? 2 : f < 0.38 ? 1 : f < 0.62 ? 0 : f < 0.78 ? -1 : f < 0.92 ? -2 : -3;
+				bars.push({
+					label,
+					level,
+					box: { x: X(q(0.25)), w: Math.max(2, X(q(0.75)) - X(q(0.25))), med: X(q(0.5)) },
+					whisker: [X(lo), X(hi)],
+					dots: [...pts.filter((p) => !mine(p.c)), ...pts.filter((p) => mine(p.c))].map((p, k) => ({
+						x: X(Math.log(p.v)),
+						y: 14 + (mine(p.c) ? 0 : ((k % 3) - 1) * 4),
+						self: mine(p.c),
+						col: p.c.col,
+						hollow: p.c.hollow,
+						tip: `${p.c.rt} ${p.c.be}: ~${fmtU(p.v, 'ms')}`
+					})),
+					loL: fmtU(Math.exp(lo), 'ms'),
+					hiL: fmtU(Math.exp(hi), 'ms')
+				});
 			};
+			addTierBar('Wasm 2.0', 'Wasm 2.0');
+			addTierBar('Wasm 3.0', 'Wasm 3.0');
 
 			type ProfileFeatureRow = { id: string; name: string; spec: string; support: 'full' | 'partial' | 'none'; supportText: string; steady: string; perfSub: string };
 			const featureRows: ProfileFeatureRow[] = [];
@@ -1021,11 +1059,7 @@
 				featureRows.push({ id: f.id, name: f.name, spec: f.phase, support, supportText, steady, perfSub });
 			}
 
-			const tiers = [
-				...(specTotal > 0 ? [{ label: 'Spec tests', v: `${specPassed}/${specTotal}`, sub: `${fullFams}/${totalFams} families`, top: fullFams === totalFams && totalFams > 0 }] : []),
-				...[tierStat('Wasm 2.0 perf', 'Wasm 2.0'), tierStat('Wasm 3.0 perf', 'Wasm 3.0')].filter((x): x is NonNullable<typeof x> => x != null)
-			];
-			if (tiers.length || featureRows.length) {
+			if (bars.length || partial.length || featureRows.length) {
 				featurePerfSummary = {
 					specPassed,
 					specTotal,
@@ -1033,7 +1067,8 @@
 					totalFams,
 					perfPassed: fpRow?.passed ?? 0,
 					perfTotal: fpRow?.total ?? 0,
-					tiers,
+					bars,
+					partial,
 					rows: featureRows
 				};
 			}
@@ -1786,19 +1821,34 @@
 					{@const fs = profile.featurePerfSummary}
 					<section class="sect">
 						<div class="between">
-							<h3 class="kicker">Feature support &amp; perf <span class="fg3">· {profile.machine}</span></h3>
+							<h3 class="kicker">Feature support &amp; perf <span class="fg3">· {profile.machine}{#if fs.specTotal > 0} · {fs.specPassed}/{fs.specTotal} spec tests{/if}</span></h3>
 							<a class="small rlink" href={siteHref('/features#feature-perf')}>Features →</a>
 						</div>
-						{#if fs.tiers.length}
-							<dl class="tiles ptiles" style:grid-template-columns={`repeat(${fs.tiers.length}, minmax(0, 1fr))`}>
-								{#each fs.tiers as t (t.label)}
-									<div class:lead-tile={t.top}>
-										<dt class="small fg3">{t.label}</dt>
-										<dd class="mono">{t.v}</dd>
-										<dd class="mono micro fg3">{t.sub}</dd>
-									</div>
-								{/each}
-							</dl>
+						{#each fs.bars as m (m.label)}
+							<div class="cmp">
+								<span class="small fg3 cmp-label">{m.label}</span>
+								<div>
+									<svg viewBox="0 0 440 28" class="dist" role="img" aria-label="{m.label} feature perf across shown runtimes">
+										<line x1={m.whisker[0]} x2={m.whisker[1]} y1="14" y2="14" style="stroke:var(--fg3)" />
+										<line x1={m.whisker[0]} x2={m.whisker[0]} y1="9" y2="19" style="stroke:var(--fg3)" />
+										<line x1={m.whisker[1]} x2={m.whisker[1]} y1="9" y2="19" style="stroke:var(--fg3)" />
+										<rect x={m.box.x} width={m.box.w} y="6" height="16" style="fill:var(--bg3);stroke:var(--fg3)" />
+										<line x1={m.box.med} x2={m.box.med} y1="4" y2="24" style="stroke:var(--fg);stroke-width:1.5" />
+										{#each m.dots as p, i (i)}
+											{#if p.self}<circle cx={p.x} cy={p.y} r="7.5" style="fill:none;stroke:var(--fg);stroke-width:1.25" />{/if}
+											<circle cx={p.x} cy={p.y} r={p.self ? 4.5 : 3} style:fill={p.hollow ? 'var(--bg2)' : p.col} style:stroke={p.col} style="stroke-width:1.5" opacity={p.self ? 1 : 0.85} class="dot" />
+										{/each}
+										{#each hitRadii(m.dots, 6, 20) as r, i (i)}<circle class="hit" cx={m.dots[i].x} cy={m.dots[i].y} {r} data-tip={m.dots[i].tip} />{/each}
+										{@render rating(m.level)}
+									</svg>
+									<div class="minmax mono cmp-axis"><span>{m.loL}</span><span></span><span>{m.hiL}</span></div>
+								</div>
+							</div>
+						{/each}
+						{#if fs.partial.length}
+							<div class="small fg3 mono" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px">
+								{#each fs.partial as pt (pt.label)}<span>{pt.label}: {pt.text}</span>{/each}
+							</div>
 						{/if}
 						{#if fs.rows.length}
 							<details class="fp-prof-details">
