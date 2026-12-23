@@ -38,7 +38,7 @@
 
 	const engines = $derived(
 		FEATURE_CFG.filter((c) => {
-			if (ui.scope.hide[c.id]) return false;
+			if (c.rt === 'wago' || ui.scope.hide[c.id]) return false;
 			const hasMeasured = channels.some((ch) => engineFeatureVersions(c.rt, ui.scope, ch, c.id).length > 0);
 			const isPrimary = FEATURE_CFG.find((x) => x.rt === c.rt)?.id === c.id;
 			const hasDeclared = isPrimary && FEATURE_ROWS.some((f) => Boolean(declaredFeature(c.rt, f.id)));
