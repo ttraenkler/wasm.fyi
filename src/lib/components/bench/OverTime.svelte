@@ -85,7 +85,7 @@ import MarkerKey from '../MarkerKey.svelte';
 	const rows = $derived.by(() => {
 		const s = ui.scope;
 		const { fv, chg, col } = seriesFmt(ui.otMetric,ui.deltaFormat);
-		return CFG.filter((c) => !s.hide[c.id] && !compileExcluded(s, c, ui.otMetric) && (isVisible(s, c) || otSeries(s,c.id,ui.otMetric))).map((c) => {
+		return CFG.filter((c) => c.rt !== 'wago' && !s.hide[c.id] && !compileExcluded(s, c, ui.otMetric) && (isVisible(s, c) || otSeries(s,c.id,ui.otMetric))).map((c) => {
 			const vals = otSeries(s, c.id, ui.otMetric);
 			if (!vals) return { c, na: true as const, now: isOff(s, c.id) ? 'unavailable' : '—' };
 			const finite=vals.filter(Number.isFinite);

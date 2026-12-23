@@ -10,7 +10,7 @@
 	import QuadrantChart from '$lib/components/bench/QuadrantChart.svelte';
 	import Select from '$lib/components/Select.svelte';
 	import Swatch from '$lib/components/Swatch.svelte';
-	import { allAdapters, declaredFeature, type BindingEcosystem } from '$lib/data/adapters';
+	import { enabledAdapters, declaredFeature, type BindingEcosystem } from '$lib/data/adapters';
 	import { FEATS } from '$lib/data/features';
 	import { CFG, execOf } from '$lib/data/runtimes';
 	import { fmtU } from '$lib/format';
@@ -260,7 +260,7 @@
 		const s = { ...ui.scope, hide: {}, cohortMode: 'per-engine' as const };
 		const q = ui.q.trim().toLowerCase();
 		const featScores = new Map(featureSupport(s).engines.map((e) => [e.c.rt, e]));
-		const entries = allAdapters().flatMap((a) => {
+		const entries = enabledAdapters().flatMap((a) => {
 			if (a.id === 'wago') {
 				return [
 					{
