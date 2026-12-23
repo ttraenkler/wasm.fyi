@@ -70,18 +70,16 @@
       "status": "na"
     },
     "threads": {
-      "status": "flag",
-      "flag": "wago.WithThreads(true)",
-      "note": "Opt-in runtime setting even when compiled in"
+      "status": "default"
     },
     "wide-arithmetic": {
       "status": "default"
     },
     "custom-page-sizes": {
-      "status": "unsupported"
+      "status": "default"
     },
     "stack-switching": {
-      "status": "unsupported"
+      "status": "default"
     },
     "jspi": {
       "status": "na"
