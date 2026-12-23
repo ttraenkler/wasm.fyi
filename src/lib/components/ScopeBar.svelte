@@ -30,7 +30,8 @@
 	const featureComparison = $derived(page.route.id === '/features');
 	$effect(() => { ui.filterFeatures = featureComparison; });
 
-	const onMachine = $derived(CFG.filter((c) => c.rt !== 'wago' && viewData.hosts[ui.machine].configurations[c.id]));
+	import { hideWagoInUI } from '$lib/data/adapters';
+	const onMachine = $derived(CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && viewData.hosts[ui.machine].configurations[c.id]));
 	const shown = $derived(onMachine.filter((c) => !ui.scope.hide[c.id]));
 	const why = $derived(exclusions(onMachine.map((c) => c.id)));
 	const availableByExec = $derived(ui.exec === 'all' ? onMachine : onMachine.filter((c) => execOf(c) === ui.exec));

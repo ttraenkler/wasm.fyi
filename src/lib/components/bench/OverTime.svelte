@@ -9,6 +9,7 @@
 	import { siteHref } from '$lib/links';
 	import { goto } from '$lib/navigation';
 	import { CFG } from '$lib/data/runtimes';
+	import { hideWagoInUI } from '$lib/data/adapters';
 	import { OTM, OTM_KEYS, SNAPS, verAt } from '$lib/data/snapshot';
 	import type { CfgId } from '$lib/data/types';
 	import { pc } from '$lib/format';
@@ -85,7 +86,7 @@ import MarkerKey from '../MarkerKey.svelte';
 	const rows = $derived.by(() => {
 		const s = ui.scope;
 		const { fv, chg, col } = seriesFmt(ui.otMetric,ui.deltaFormat);
-		return CFG.filter((c) => c.rt !== 'wago' && !s.hide[c.id] && !compileExcluded(s, c, ui.otMetric) && (isVisible(s, c) || otSeries(s,c.id,ui.otMetric))).map((c) => {
+		return CFG.filter((c) => !(c.rt === 'wago' && hideWagoInUI()) && !s.hide[c.id] && !compileExcluded(s, c, ui.otMetric) && (isVisible(s, c) || otSeries(s,c.id,ui.otMetric))).map((c) => {
 			const vals = otSeries(s, c.id, ui.otMetric);
 			if (!vals) return { c, na: true as const, now: isOff(s, c.id) ? 'unavailable' : '—' };
 			const finite=vals.filter(Number.isFinite);

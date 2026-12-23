@@ -13,7 +13,7 @@
 	import { siteHref } from '$lib/links';
 	import { FEATURE_ROWS } from '$lib/data/features';
 	import { FEATURE_CFG } from '$lib/data/runtimes';
-	import { declaredFeature } from '$lib/data/adapters';
+	import { declaredFeature, hideWagoInUI } from '$lib/data/adapters';
 	import { heatPassRate } from '$lib/heat';
 	import { ST } from '$lib/data/status';
 	import { featureContracts } from '$lib/model';
@@ -38,7 +38,7 @@
 
 	const engines = $derived(
 		FEATURE_CFG.filter((c) => {
-			if (c.rt === 'wago' || ui.scope.hide[c.id]) return false;
+			if ((c.rt === 'wago' && hideWagoInUI()) || ui.scope.hide[c.id]) return false;
 			const hasMeasured = channels.some((ch) => engineFeatureVersions(c.rt, ui.scope, ch, c.id).length > 0);
 			const isPrimary = FEATURE_CFG.find((x) => x.rt === c.rt)?.id === c.id;
 			const hasDeclared = isPrimary && FEATURE_ROWS.some((f) => Boolean(declaredFeature(c.rt, f.id)));

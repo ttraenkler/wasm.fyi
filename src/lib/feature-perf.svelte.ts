@@ -1,5 +1,5 @@
 /** Shared reactive loader for /api/feature-perf, used by FeatureLeaders and FeaturePerfMatrix. */
-import { getAdapter } from '$lib/data/adapters';
+import { getAdapter, hideWagoInUI } from '$lib/data/adapters';
 import { FEATURE_CFG } from '$lib/data/runtimes';
 import type { Cfg } from '$lib/data/types';
 
@@ -97,7 +97,7 @@ export function visibleFeaturePerfEngines(payload: FeaturePerfPayload | null, hi
 	const used = new Set<string>();
 	for (const c of FEATURE_CFG) {
 		if (hide[c.id]) continue;
-		if (c.rt === 'wago' || getAdapter(c.rt)?.enabled === false) continue;
+		if ((c.rt === 'wago' && hideWagoInUI()) || getAdapter(c.rt)?.enabled === false) continue;
 		const row = matchFeaturePerfEngine(payload, c);
 		if (!row || row.passed <= 0 || used.has(row.id)) continue;
 		used.add(row.id);

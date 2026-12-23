@@ -73,8 +73,10 @@ export const cn = (c: Cfg) => `${c.rt} ${c.be}`;
 
 export const mf = (m: MachineId, id: CfgId) => MACH[m].f[id] ?? 1;
 export const isOff = (s: Scope, id: CfgId) => !!MACH[s.machine].off[id];
+import { hideWagoInUI } from './data/adapters';
+
 export const isVisible = (s: Scope, c: Cfg) => {
-	if (c.rt === 'wago') return false;
+	if (c.rt === 'wago' && hideWagoInUI()) return false;
   if(!viewData.hosts[s.machine].configurations[c.id])return false;
   return !s.hide[c.id];
 };
