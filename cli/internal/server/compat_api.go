@@ -48,13 +48,17 @@ func mapEngineToUI(engineID string) string {
 		return "wazero"
 	case "wago-railshot":
 		return "wago-go"
-	case "v8-turbofan", "v8-default":
+	case "v8-turbofan":
 		return "v8"
+	case "v8-default":
+		return "v8-default"
 	case "wasmi-interpreter":
 		return "wasmi"
 	case "wasm3-interpreter":
 		return "wasm3"
-	case "jsc-default", "jsc-omg":
+	case "jsc-default":
+		return "jsc-default"
+	case "jsc-omg":
 		return "jsc"
 	case "spidermonkey-default", "spidermonkey-ion":
 		return "spidermonkey"
